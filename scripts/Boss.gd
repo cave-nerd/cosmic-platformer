@@ -20,7 +20,10 @@ func _ready() -> void:
 
 func _think(delta: float) -> void:
 	var pct = health / float(max_health)
+	var was = phase
 	phase = 3 if pct < 0.3 else (2 if pct < 0.6 else 1)
+	# Every new phase opens with a slam, so even a quick fight shows it.
+	if phase > was and not _slamming: _slam_timer = CROUCH
 	contact_damage = 1 if phase < 3 else 2
 	if phase >= 2:
 		if _slam(delta): return

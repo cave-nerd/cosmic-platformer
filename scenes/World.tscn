@@ -9,12 +9,9 @@
 [ext_resource type="Script" path="res://scripts/Boss.gd" id="4_h1bdy"]
 [ext_resource type="Script" path="res://scripts/MiniBoss.gd" id="5_7c4bj"]
 [ext_resource type="Script" uid="uid://546owcenihmr" path="res://scripts/DeathZone.gd" id="6_hlk0d"]
-[ext_resource type="Script" path="res://scripts/RangedEnemy.gd" id="6_nthub"]
-[ext_resource type="Script" path="res://scripts/ShieldedEnemy.gd" id="7_44lqw"]
 [ext_resource type="Script" path="res://scripts/WeaponPickup.gd" id="8_b3faq"]
 [ext_resource type="Script" path="res://scripts/LevelExit.gd" id="11_nrtoj"]
 [ext_resource type="Script" path="res://scripts/CrumblingPlatform.gd" id="14_dwmkc"]
-[ext_resource type="Script" path="res://scripts/LaserBeam.gd" id="15_30fn3"]
 [ext_resource type="Script" path="res://scripts/SpikeTrap.gd" id="16_dgldv"]
 [ext_resource type="Script" path="res://scripts/BouncePad.gd" id="17_rm3lh"]
 [ext_resource type="Script" path="res://scripts/PowerUp.gd" id="18_yncth"]
@@ -274,10 +271,6 @@ script = ExtResource("2_0uv0p")
 position = Vector2(380, 240)
 script = ExtResource("2_1lgw5")
 
-[node name="Enemy2" type="CharacterBody2D" parent="Enemies" unique_id=2090361860]
-position = Vector2(620, 160)
-script = ExtResource("2_1lgw5")
-
 [node name="Enemy3" type="CharacterBody2D" parent="Enemies" unique_id=1823537900]
 position = Vector2(1120, 450)
 script = ExtResource("2_1lgw5")
@@ -290,16 +283,8 @@ script = ExtResource("2_1lgw5")
 position = Vector2(2020, 310)
 script = ExtResource("2_1lgw5")
 
-[node name="Enemy6" type="CharacterBody2D" parent="Enemies" unique_id=1053184274]
-position = Vector2(2230, 220)
-script = ExtResource("2_1lgw5")
-
 [node name="Enemy7" type="CharacterBody2D" parent="Enemies" unique_id=1326725880]
 position = Vector2(2820, 450)
-script = ExtResource("2_1lgw5")
-
-[node name="Enemy8" type="CharacterBody2D" parent="Enemies" unique_id=593229208]
-position = Vector2(3050, 450)
 script = ExtResource("2_1lgw5")
 
 [node name="Enemy9" type="CharacterBody2D" parent="Enemies" unique_id=1454088261]
@@ -317,26 +302,6 @@ script = ExtResource("4_h1bdy")
 [node name="MiniBoss" type="CharacterBody2D" parent="Enemies" unique_id=1770702323]
 position = Vector2(3300, 460)
 script = ExtResource("5_7c4bj")
-
-[node name="RangedEnemy1" type="CharacterBody2D" parent="Enemies" unique_id=4791588]
-position = Vector2(880, 280)
-script = ExtResource("6_nthub")
-
-[node name="RangedEnemy2" type="CharacterBody2D" parent="Enemies" unique_id=1780669217]
-position = Vector2(1750, 300)
-script = ExtResource("6_nthub")
-
-[node name="RangedEnemy3" type="CharacterBody2D" parent="Enemies" unique_id=1647274610]
-position = Vector2(2820, 330)
-script = ExtResource("6_nthub")
-
-[node name="ShieldedEnemy1" type="CharacterBody2D" parent="Enemies" unique_id=1693418835]
-position = Vector2(1400, 420)
-script = ExtResource("7_44lqw")
-
-[node name="ShieldedEnemy2" type="CharacterBody2D" parent="Enemies" unique_id=644085129]
-position = Vector2(3250, 450)
-script = ExtResource("7_44lqw")
 
 [node name="Collectibles" type="Node2D" parent="." unique_id=1682703535]
 
@@ -437,26 +402,6 @@ script = ExtResource("14_dwmkc")
 [node name="CrumbPlat4" type="StaticBody2D" parent="Hazards" unique_id=1521196723]
 position = Vector2(2600, 375)
 script = ExtResource("14_dwmkc")
-
-[node name="Laser1" type="Node2D" parent="Hazards" unique_id=2145266919]
-position = Vector2(1200, 460)
-script = ExtResource("15_30fn3")
-
-[node name="Laser2" type="Node2D" parent="Hazards" unique_id=1607464795]
-position = Vector2(2299, 315)
-script = ExtResource("15_30fn3")
-
-[node name="Laser3" type="Node2D" parent="Hazards" unique_id=542160251]
-position = Vector2(3100, 375)
-script = ExtResource("15_30fn3")
-
-[node name="Spike1" type="Area2D" parent="Hazards" unique_id=303241889]
-position = Vector2(3600, 462)
-script = ExtResource("16_dgldv")
-
-[node name="Spike2" type="Area2D" parent="Hazards" unique_id=2052763393]
-position = Vector2(1745, 328)
-script = ExtResource("16_dgldv")
 
 [node name="Spike3" type="Area2D" parent="Hazards" unique_id=481479695]
 position = Vector2(2300, 462)

@@ -23,14 +23,14 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 ### Hand-made Levels
 | Level | Name | Idea |
 |-------|------|------|
-| 1 | First Crossing | Teaches the controls |
+| 1 | First Crossing | Teaches the controls; only soldiers, so levels 3, 4 and 6 introduce the rest |
 | 2 | The Broken Bridge | A crumbling high road with a richer low road underneath |
 | 3 | The Watchtower | Zigzag up a tower full of shooters, then down the far side |
 | 4 | The Sunken Hall | Shield guards in roofed halls, or a way over the roof |
 | 5 | Sentinel's Gate | Mini-boss arena with ledges and springboards |
 | 6 | The Laser Locks | Beam corridors to time or dash through |
 | 7 | Springboard Gardens | Islands high in the air, reached by bounce pads |
-| 8 | The Drift | Moving platforms with hardly any ground |
+| 8 | The Drift | Moving platforms with hardly any ground and one rest island |
 | 9 | The Long Fall | Starts at the top of the world and drops to the bottom |
 | 10 | The Guardian's Throne | Golden stairs to a tiered boss arena |
 
@@ -94,17 +94,19 @@ When the Dagger is equipped:
 - A hanging stone that shakes, then slams down when the player walks underneath. It can't be destroyed
 
 ### Mini-Boss (levels 5, 15, 25, 35, 45)
-- **Nebula Sentinel** — HP: 10–18 (scales with zone)
+- **Nebula Sentinel** — HP: 15–23 (scales with zone)
 - Phase 1: Patrol + dash attack
 - Phase 2 (<40% HP): Faster dashes, brief shield (invincible) on each dash
+- Opens phase 2 with a shielded dash
 - Drops 3 orbs on death
 
 ### Boss (levels 10, 20, 30, 40, 50)
-- **Void Guardian** — HP: 20–40 (scales with zone)
+- **Void Guardian** — HP: 30–50 (scales with zone)
 - Phase 1: Patrol + fires 1 projectile burst
 - Phase 2 (<60% HP): Chases player, fires 2-shot burst
 - Phase 3 (<30% HP): Fast chase, 3-shot spread burst
 - From phase 2: turns gold, leaps and sends a shockwave along the floor both ways. Ledges are safe and a blade can deflect it
+- Opens each new phase with a slam
 - Drops 5 orbs on death
 - Boss health bar shown at top of HUD
 
@@ -180,7 +182,7 @@ When the Dagger is equipped:
 
 - **Orbs** — scattered through levels and dropped by enemies/bosses
 - Shown in HUD as running count
-- Spent in the shop between levels: max HP and dash charges last for the run, speed and damage for the next level
+- Spent in the shop between levels, one of each item per visit: max HP (8 orbs, then 3 more each time, up to 8 HP) and dash charges (12, then 18, up to 4) last for the run; speed (6) and double damage (10) last for the next level
 
 ---
 

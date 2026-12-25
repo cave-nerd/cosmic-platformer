@@ -15,7 +15,10 @@ func _ready() -> void:
 	_build_bar(60.0, -78.0, Color(0.75, 0.1, 1.0))
 
 func _think(delta: float) -> void:
+	var was = phase
 	phase = 2 if health < max_health * 0.4 else 1
+	# The second phase opens with a shielded dash, so even a quick fight shows it.
+	if phase > was: _dash_timer = 0.0
 	_shield_timer = max(_shield_timer - delta, 0.0)
 
 	_dash_timer -= delta

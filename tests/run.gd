@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -117,9 +117,9 @@ func test_shop():
 	await put(player, 3720, 470)
 	await frames(5)
 	check(paused, "shop pauses the game")
-	gm.orb_count = 20
+	gm.orb_count = 40
 	for k in [KEY_1, KEY_2, KEY_2, KEY_3, KEY_4]: await press(k)
-	check(gm.orb_count == 4, "charged once per upgrade, %d orbs left" % gm.orb_count)
+	check(gm.orb_count == 4, "charged 36, once per upgrade, %d orbs left" % gm.orb_count)
 	await press(KEY_ENTER)
 	await frames(5)
 	check(not paused and gm.current_level == 2, "Enter leaves the shop for level 2")
@@ -234,9 +234,9 @@ func test_healing():
 	for mode in ["adventure", "rogue"]:
 		gm.mode = mode
 		gm.checkpoint = 0
-		await load_level(1)
+		await load_level(3)
 		var before = world.get_node("PowerUps").get_child_count()
-		var foe = world.get_node("Enemies/RangedEnemy1")
+		var foe = world.get_node("Enemies").get_children().filter(func(n): return n.get_script().resource_path.ends_with("RangedEnemy.gd"))[0]
 		check(foe.mending_chance == 0.25, "ranged enemies can drop mending")
 		foe.mending_chance = 1.0
 		foe.die()
@@ -382,13 +382,16 @@ func test_shots():
 	check(is_instance_valid(shot) and shot.from_player and shot.direction == 1.0, "dagger deflects shots")
 
 func test_hazards():
+	await load_level(6)
+	var beams = world.get_node("Hazards").get_children().filter(func(n): return n.get_script().resource_path.ends_with("LaserBeam.gd"))
+	check(absf(beams[0]._timer - beams[1]._timer) > 0.5, "lasers are out of step")
+	await load_level(1)
 	await clear_enemies()
 	await put(player, 2300, 460)
 	await frames(20)
 	check(player.health == 2, "spikes hurt")
 	await frames(75)
 	check(player.health == 1, "spikes keep hurting")
-	check(abs(world.get_node("Hazards/Laser1")._timer - world.get_node("Hazards/Laser2")._timer) > 1.0, "lasers are out of step")
 	player.health = 3
 	await put(player, 2953, 456)
 	await frames(6)
@@ -1268,6 +1271,56 @@ func test_practice_victory():
 	await press(KEY_ENTER)
 	await frames(5)
 	check(current_scene.name == "Title" and not gm.practice and not paused, "winning in practice returns to the title")
+
+# Plays the shop with every orb in levels 1 to 10, always buying the cheapest lasting upgrade first.
+func test_shop_pace():
+	var shop = load("res://scripts/OrbShop.gd")
+	var maxed_at = 0
+	for level in range(1, 11):
+		await load_level(level)
+		var orbs = world.get_node("Collectibles").get_child_count()
+		for foe in world.get_node("Enemies").get_children(): orbs += foe.orb_drops
+		var start = orbs
+		for option in ([1, 3] if shop.price(1) <= shop.price(3) else [3, 1]):
+			if shop.is_maxed(option) or orbs < shop.price(option): continue
+			orbs -= shop.price(option)
+			if option == 1: gm.player_max_health += 1
+			else: gm.max_dash_charges += 1
+		if not maxed_at and shop.is_maxed(1) and shop.is_maxed(3): maxed_at = level
+		print("level %d: %d orbs, %d left, %d HP, %d dashes" % [level, start, orbs, gm.player_max_health, gm.max_dash_charges])
+		check(start >= shop.SPEED_COST + 5, "level %d has enough orbs to buy something" % level)
+	check(maxed_at == 0 or maxed_at >= 6, "even a perfect player isn't maxed before level 6, was at %d" % maxed_at)
+
+func test_boss_phases():
+	await load_level(5)
+	var boss = get_nodes_in_group("bosses")[0]
+	check(boss.max_health == 15, "the sentinel has 15 HP")
+	await put(player, 1300, 468)
+	player.invincible_timer = 99.0
+	await frames(5)
+	boss.take_damage(10)
+	await frames(3)
+	check(boss.phase == 2 and boss._shield_timer > 0.0, "the sentinel opens its second phase with a shield")
+	await load_level(10)
+	boss = get_nodes_in_group("bosses")[0]
+	check(boss.max_health == 30, "the guardian has 30 HP")
+	await put(player, 1500, 468)
+	for damage in [13, 9]:
+		player.invincible_timer = 99.0
+		await frames(5)
+		boss.take_damage(damage)
+		var slammed = false
+		for i in 60:
+			await physics_frame
+			slammed = slammed or boss._slamming
+		check(slammed, "the guardian opens phase %d with a slam" % boss.phase)
+		await frames(90)
+
+func test_level_1_calm():
+	for foe in world.get_node("Enemies").get_children():
+		check(foe.get_script().resource_path.ends_with("/Enemy.gd"), "level 1 has only soldiers, not %s" % foe.name)
+	check(world.get_node("Enemies").get_child_count() <= 7, "level 1 has no more enemies than level 2")
+	for node in world.get_node("Hazards").get_children(): check(not node.name.begins_with("Laser"), "level 1 has no lasers")
 
 func shape_box(body: Node2D) -> Rect2:
 	var shape = body.get_children().filter(func(n): return n is CollisionShape2D)[0]

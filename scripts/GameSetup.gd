@@ -355,10 +355,8 @@ func _setup_moving_platforms(root):
 	_mover("SanctumFloat", root, 180, -80, 0.60, 0.0)
 
 func _setup_enemies(root):
-	for i in range(1, 11):
-		root.get_node("Enemies/Enemy" + str(i))._speed = 55.0
-	for name in ["ShieldedEnemy1", "ShieldedEnemy2"]:
-		root.get_node("Enemies/" + name).health = 3
+	for foe in root.get_node("Enemies").get_children():
+		if not foe.has_method("activate"): foe._speed = 55.0
 	for name in ["Boss", "MiniBoss"]:
 		root.get_node("Enemies/" + name).queue_free()
 
@@ -377,24 +375,17 @@ func _setup_weapon_pickups(root):
 	if vb and vb.has_method("setup"): vb.setup("void_blade")
 
 func _setup_hazards(root):
+	# The first pad stands over the pit, so give it something to stand on.
+	var post = Art.tiles(Art.GROUND, 64.0, 64.0, 3)
+	post.position += Vector2(745, 477)
+	post.modulate = Color(GameManager.get_zone_theme()["plat"] * 0.75, 1.0)
+	root.get_node("Platforms").add_child(post)
 	for name in ["CrumbPlat1", "CrumbPlat2", "CrumbPlat3", "CrumbPlat4"]:
 		var cp = root.get_node_or_null("Hazards/" + name)
 		if cp and cp.has_method("configure"):
 			cp.configure(80.0 if name == "CrumbPlat3" else 120.0, 14.0, Color(0.45, 0.35, 0.55))
 
-	var laser_cfgs = [
-		["Laser1", 220.0, 0.0,  1.8, 1.4, 0.0],
-		["Laser2", 180.0, 90.0, 1.8, 1.4, 0.5],
-		["Laser3", 200.0, 0.0,  1.44, 1.4, 0.0],
-	]
-	for cfg in laser_cfgs:
-		var laser = root.get_node_or_null("Hazards/" + cfg[0])
-		if laser and laser.has_method("configure"):
-			laser.configure(cfg[1], cfg[2], cfg[3], cfg[4], cfg[5])
-
 	var spike_cfgs = [
-		["Spike1", 80.0,  12.0, "up"],
-		["Spike2", 36.0,  12.0, "up"],
 		["Spike3", 100.0, 12.0],
 		["Spike4", 80.0,  12.0, "up"],
 	]

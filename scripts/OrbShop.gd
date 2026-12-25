@@ -4,10 +4,21 @@ signal shop_closed
 
 const MAX_HEALTH = 8
 const MAX_DASHES = 4
+const SPEED_COST = 6
+const DAMAGE_COST = 10
 const ORIGIN = Vector2(336, 154)
+const ITEMS = [
+	["1 / Up", "+1 Max HP", Color(0.5, 1.0, 0.6)],
+	["2 / Left", "+30% speed, next level", Color(0.3, 0.9, 0.5)],
+	["3 / Right", "+1 Dash charge", Color(0.4, 0.8, 1.0)],
+	["4 / Down", "Double damage, next level", Color(1.0, 0.65, 0.2)],
+]
 
 var _orb_label: Label
 var _info_label: Label
+var _item_labels: Array = []
+# Each item sells once per visit, so orbs from one good level can't buy everything.
+var _sold: Array = []
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -21,17 +32,15 @@ func _build_ui():
 
 	_label("=== COSMIC SHOP ===", 15, Color(0.8, 0.75, 1.0))
 	_orb_label = _label("", 45, Color(1.0, 0.88, 0.3))
-	_label("[1 / Up]  +1 Max HP  —  5 orbs", 85, Color(0.5, 1.0, 0.6))
-	_label("[2 / Left]  +30% speed, next level  —  3 orbs", 119, Color(0.3, 0.9, 0.5))
-	_label("[3 / Right]  +1 Dash charge  —  4 orbs", 153, Color(0.4, 0.8, 1.0))
-	_label("[4 / Down]  Double damage, next level  —  4 orbs", 187, Color(1.0, 0.65, 0.2))
+	for i in ITEMS.size():
+		_item_labels.append(_label("", 85 + 34 * i, ITEMS[i][2]))
 	_info_label = _label("", 235, Color(1.0, 0.9, 0.4))
 	var results = "Time %d:%02d     Deaths %d" % [int(PlayLog.seconds) / 60, int(PlayLog.seconds) % 60, PlayLog.deaths]
 	if GameManager.current_level <= GameManager.RELIC_LEVELS:
 		results += "     Relic " + ("found" if GameManager.current_level in GameManager.relics else "still hidden")
 	_label(results, 265, Color(0.7, 0.85, 1.0))
 	_label("[Enter / Start]  Continue to next level", 295, Color(0.6, 0.6, 0.8))
-	_refresh_orb_count()
+	_refresh()
 
 func _rect(pos: Vector2, size: Vector2, color: Color):
 	var rect = ColorRect.new()
@@ -48,8 +57,13 @@ func _label(text: String, y: float, color: Color) -> Label:
 	add_child(label)
 	return label
 
-func _refresh_orb_count():
+func _refresh():
 	_orb_label.text = "Your orbs: " + str(GameManager.orb_count)
+	for i in ITEMS.size():
+		var option = i + 1
+		var state = "most you can carry" if is_maxed(option) else "sold" if option in _sold else "%d orbs" % price(option)
+		_item_labels[i].text = "[%s]  %s  —  %s" % [ITEMS[i][0], ITEMS[i][1], state]
+		_item_labels[i].modulate.a = 0.45 if is_maxed(option) or option in _sold or GameManager.orb_count < price(option) else 1.0
 
 func _input(event):
 	if event is InputEventJoypadButton and event.pressed:
@@ -72,37 +86,46 @@ func _input(event):
 		_: return
 	get_viewport().set_input_as_handled()
 
+# What the two lasting upgrades cost goes up with every one bought.
+static func price(option: int) -> int:
+	match option:
+		1: return 8 + 3 * (GameManager.player_max_health - GameManager.START_HEALTH)
+		2: return SPEED_COST
+		3: return 12 + 6 * (GameManager.max_dash_charges - GameManager.START_DASHES)
+	return DAMAGE_COST
+
+static func is_maxed(option: int) -> bool:
+	return option == 1 and GameManager.player_max_health >= MAX_HEALTH or option == 3 and GameManager.max_dash_charges >= MAX_DASHES
+
 func _buy(option: int):
+	if not _pay(option): return
 	match option:
 		1:
-			if _pay(5, GameManager.player_max_health >= MAX_HEALTH):
-				GameManager.player_max_health += 1
-				GameManager.player_health += 1
-				_info_label.text = "Max HP increased!"
+			GameManager.player_max_health += 1
+			GameManager.player_health += 1
+			_info_label.text = "Max HP increased!"
 		2:
-			if _pay(3, GameManager.next_speed_mult > 1.0):
-				GameManager.next_speed_mult = 1.3
-				_info_label.text = "Faster on the next level!"
+			GameManager.next_speed_mult = 1.3
+			_info_label.text = "Faster on the next level!"
 		3:
-			if _pay(4, GameManager.max_dash_charges >= MAX_DASHES):
-				GameManager.max_dash_charges += 1
-				_info_label.text = "Extra dash charge!"
+			GameManager.max_dash_charges += 1
+			_info_label.text = "Extra dash charge!"
 		4:
-			if _pay(4, GameManager.next_damage_mult > 1):
-				GameManager.next_damage_mult = 2
-				_info_label.text = "Double damage on the next level!"
-	_refresh_orb_count()
+			GameManager.next_damage_mult = 2
+			_info_label.text = "Double damage on the next level!"
+	_refresh()
 
-func _pay(cost: int, already_maxed: bool) -> bool:
-	if already_maxed:
+func _pay(option: int) -> bool:
+	var problem = ""
+	if is_maxed(option): problem = "You already have the most you can carry."
+	elif option in _sold: problem = "Sold out until the next shop."
+	elif GameManager.orb_count < price(option): problem = "Not enough orbs (need %d)" % price(option)
+	if problem:
 		Sound.play("deny")
-		_info_label.text = "You already have the most you can carry."
+		_info_label.text = problem
 		return false
-	if GameManager.orb_count < cost:
-		Sound.play("deny")
-		_info_label.text = "Not enough orbs (need %d)" % cost
-		return false
-	GameManager.orb_count -= cost
+	GameManager.orb_count -= price(option)
+	_sold.append(option)
 	Sound.play("buy")
 	return true
 
