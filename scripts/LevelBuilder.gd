@@ -148,6 +148,7 @@ func _add_foes():
 		var boss = _root.get_node("Enemies/" + name)
 		if name == "Boss" and _plan.is_boss or name == "MiniBoss" and _plan.is_miniboss:
 			boss.position = _plan.boss_spot
-			boss.activate(25 + _plan.zone * 5 if _plan.is_boss else 13 + _plan.zone * 2)
+			var arena = _plan.path.filter(func(f): return f.kind == "ground").back()
+			boss.activate(25 + _plan.zone * 5 if _plan.is_boss else 13 + _plan.zone * 2, arena.x - arena.w / 2.0)
 		else:
 			boss.queue_free()

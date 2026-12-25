@@ -28,8 +28,10 @@ func open():
 
 func _physics_process(_delta: float):
 	if not is_open or _used or _grown < 1.0: return
-	if has_overlapping_bodies():
+	for body in get_overlapping_bodies():
+		if body.health <= 0: continue
 		_used = true
+		body.invincible_timer = maxf(body.invincible_timer, 1.0)
 		entered.emit()
 
 func _process(delta: float):

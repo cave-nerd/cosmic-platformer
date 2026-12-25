@@ -42,10 +42,13 @@ func _physics_process(delta):
 
 	if locked or _triggered: return
 	for body in get_overlapping_bodies():
+		if body.health <= 0: continue
 		_triggered = true
 		_finish_level(body)
 
 func _finish_level(player):
+	# Nothing may kill the player in the same moment.
+	player.invincible_timer = maxf(player.invincible_timer, 1.0)
 	PlayLog.add("clear", player.position.x, "health %s orbs %d" % [player.health, GameManager.orb_count])
 	Sound.play("victory" if GameManager.current_level >= GameManager.LAST_LEVEL else "level_clear")
 	GameManager.player_health = player.health

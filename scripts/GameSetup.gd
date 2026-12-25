@@ -73,12 +73,11 @@ func _ready():
 	_show_hints(_level_1_hints() if level == 1 else plan.hints)
 	if GameManager.checkpoint == 0 and level in HandmadeLevels.NAMES:
 		_hud.show_message(HandmadeLevels.NAMES[level].to_upper(), Color(0.85, 0.9, 1.0))
-	var is_boss = GameManager.is_boss_level() or GameManager.is_miniboss_level()
 	if _in_garden:
 		Sound.music("garden")
 		PlayLog.add("garden")
 		return
-	Sound.music("boss" if is_boss else "zone%d" % GameManager.get_zone())
+	Sound.music("zone%d" % GameManager.get_zone())
 	var came_back = GameManager.visit == "back"
 	GameManager.visit = ""
 	if came_back: return

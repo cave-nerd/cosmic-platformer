@@ -14,6 +14,7 @@ const JUMP2_VELOCITY  = -650.0
 const GRAVITY         = 980.0
 const DASH_SPEED      = 520.0
 const DASH_DURATION   = 0.14
+const DASH_REST       = 0.25
 const WALL_SLIDE_MAX  = 80.0
 const WALL_JUMP_VX    = 280.0
 const WALL_JUMP_VY    = -490.0
@@ -94,6 +95,7 @@ var dash_charges: int = 2
 var _dashing: bool    = false
 var _dash_timer: float = 0.0
 var _dash_dir: float   = 1.0
+var _dash_rest: float  = 0.0
 
 # Wall jump
 var _wall_sliding: bool  = false
@@ -154,7 +156,8 @@ func _physics_process(delta):
 			velocity.y += GRAVITY * delta
 		else:
 			jumps_remaining = 2
-			dash_charges    = max_dash_charges
+			# A short rest first, or dashing over and over would never leave the player open.
+			if _dash_rest <= 0.0: dash_charges = max_dash_charges
 			_wall_sliding   = false
 
 	# --- Wall slide ---
@@ -183,6 +186,7 @@ func _physics_process(delta):
 			jumps_remaining -= 1
 
 	# --- Dash ---
+	if _dash_rest > 0.0: _dash_rest -= delta
 	if _dashing:
 		_dash_timer -= delta
 		velocity.x   = _dash_dir * DASH_SPEED
@@ -280,6 +284,7 @@ func respawn(point: Vector2):
 	_wall_sliding = false
 	jumps_remaining = 2
 	dash_charges = max_dash_charges
+	_dash_rest = 0.0
 	_swing_timer = 0.0
 	attack_area.monitoring = false
 	_body_sprite.modulate = Color.WHITE
@@ -305,6 +310,7 @@ func _start_dash():
 	_dashing       = true
 	_dash_dir      = _facing
 	_dash_timer    = DASH_DURATION
+	_dash_rest     = DASH_DURATION + DASH_REST
 	dash_charges  -= 1
 	Sound.play("dash")
 	invincible_timer = max(invincible_timer, DASH_DURATION + 0.05)
@@ -369,7 +375,7 @@ func _projectile_attack(weapon: Dictionary):
 		proj.life        = weapon.get("proj_life", proj.life)
 		proj.pierce      = weapon.get("pierce", false)
 		proj.from_player = true
-		proj.position    = global_position + Vector2(_facing * 24.0, -38.0)
+		proj.position    = global_position + Vector2(_facing * 24.0, -28.0)
 		get_tree().current_scene.add_child(proj)
 
 func _on_attack_hit(body):

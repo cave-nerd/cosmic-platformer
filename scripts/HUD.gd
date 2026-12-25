@@ -74,10 +74,12 @@ func show_boss_bar(boss_name: String):
 
 func update_boss_health(hp: int, max_hp: int):
 	boss_bar_fg.size.x = 300.0 * float(max(hp, 0)) / float(max_hp)
-	if hp <= 0:
-		boss_bar_bg.visible = false
-		boss_bar_fg.visible = false
-		boss_name_lbl.visible = false
+	if hp <= 0: hide_boss_bar()
+
+func hide_boss_bar():
+	boss_bar_bg.visible = false
+	boss_bar_fg.visible = false
+	boss_name_lbl.visible = false
 
 func show_message(msg: String, color: Color = Color.WHITE):
 	pickup_label.add_theme_color_override("font_color", color)

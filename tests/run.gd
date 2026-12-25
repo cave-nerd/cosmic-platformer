@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -442,14 +442,15 @@ func test_bosses():
 	for level in [5, 10]:
 		await load_level(level)
 		var boss = get_nodes_in_group("bosses")[0]
-		check(world.get_node("HUD/BossBarBG").visible, "boss bar shows on level %d" % level)
 		player.invincible_timer = 99.0
 		await go_to_exit()
+		check(world.get_node("HUD/BossBarBG").visible, "boss bar shows on level %d" % level)
 		check(not paused, "exit is locked on level %d" % level)
 		await put(player, 200, 470)
 		player.invincible_timer = 99.0
 		await frames(900)
 		check(is_instance_valid(boss) and boss.global_position.y < 480, "boss stays on its platform")
+		await go_to_exit()
 		boss.health = 1
 		if level == 5: boss._shield_timer = 0.0
 		boss.take_damage(1)
@@ -633,6 +634,8 @@ func test_sounds():
 	for id in used: check(ResourceLoader.exists("res://sounds/%s.wav" % id), "sound %s exists" % id)
 	var sound = root.get_node("Sound")
 	await load_level(5)
+	check(sound.track == "zone1", "the way to a boss keeps the zone's music")
+	await go_to_exit()
 	check(sound.track == "boss", "bosses have their own music")
 	get_nodes_in_group("bosses")[0].die()
 	check(sound.track == "zone1", "zone music returns after the boss")
@@ -1461,6 +1464,84 @@ func test_crumble_return():
 	await put(player, home.x, home.y - 150.0)
 	await frames(5)
 	check(not plat._collision.disabled and plat.visible and plat.position == home, "then it comes back")
+
+func test_boss_sleep():
+	for level in range(5, 51, 5):
+		gm.checkpoint = 0
+		await load_level(level)
+		var boss = get_nodes_in_group("bosses")[0]
+		var home = boss.position
+		var arena = world.get_node("GameSetup").plan.respawns.back().x - 60.0
+		player.set_physics_process(false)
+		player.invincible_timer = 99.0
+		await put(player, arena - 60.0, 300)
+		await frames(120)
+		boss.take_damage(5)
+		var shots = world.get_children().filter(func(n): return n is Area2D and "proj_size" in n)
+		check(boss.position.distance_to(home) < 10.0 and shots.is_empty() and not world.get_node("HUD/BossBarBG").visible, "level %d boss sleeps until the player arrives" % level)
+		check(boss.health == boss.max_health, "level %d boss can't be hurt from outside the arena" % level)
+		await put(player, arena + 60.0, 460)
+		await frames(60)
+		check(absf(boss.position.x - home.x) > 10.0 and world.get_node("HUD/BossBarBG").visible, "level %d boss wakes in the arena" % level)
+		boss.take_damage(1)
+		check(boss.health < boss.max_health, "level %d boss can be hurt in the arena" % level)
+		await put(player, arena - 60.0, 300)
+		boss.restart()
+		await frames(60)
+		check(absf(boss.position.x - home.x) < 10.0 and boss.phase == 1 and not world.get_node("HUD/BossBarBG").visible and root.get_node("Sound").track != "boss", "level %d boss sleeps again after starting over" % level)
+
+func test_low_shots():
+	for weapon in ["pulse_gun", "nebula_scatter", "star_cannon"]:
+		var hopper = await lone_foe("Hopper.gd", 1260)
+		hopper.health = 9
+		await frames(20)
+		hopper.set_physics_process(false)
+		await put(player, 1180, 470)
+		await frames(20)
+		player.current_weapon = weapon
+		player._facing = 1.0
+		player._attack()
+		await frames(30)
+		check(hopper.health < 9, "%s hits a hopper on flat ground" % weapon)
+
+func test_dash_rest():
+	await clear_enemies()
+	for charges in [2, 4]:
+		player.max_dash_charges = charges
+		player.respawn(Vector2(1150, 475))
+		player.invincible_timer = 0.0
+		await frames(5)
+		var open = 0
+		var dashes = 0
+		for i in 240:
+			player._facing = 1.0 if player.global_position.x < 1300 else -1.0
+			if player.dash_charges > 0 and not player._dashing:
+				player._start_dash()
+				dashes += 1
+			await physics_frame
+			if player.invincible_timer <= 0.0: open += 1
+		check(open > 30, "%d dashes on the ground leave the player open, %d frames of 240" % [charges, open])
+		check(dashes > charges * 2, "dashes still come back, %d in 4 seconds" % dashes)
+
+func test_exit_death():
+	await clear_enemies()
+	player.set_physics_process(false)
+	player.health = 0
+	await go_to_exit()
+	check(not paused, "a dead player can't open the shop")
+	player.health = 1
+	await frames(3)
+	check(paused, "a living one can")
+	player.take_damage(1)
+	check(player.health == 1, "nothing kills the player once the level is finished")
+	await load_level(7)
+	var gate = find_script("GardenGate.gd")
+	gate.open()
+	player.set_physics_process(false)
+	player.health = 0
+	await put(player, gate.position.x, gate.position.y)
+	await frames(90)
+	check(gm.visit == "", "a dead player can't enter the garden")
 
 func test_f11():
 	var full = settings.values.fullscreen

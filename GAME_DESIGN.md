@@ -74,6 +74,7 @@ When the Dagger is equipped:
 - Veil **breaks for 0.5s** when the player attacks
 - Taking damage also reveals the player (invincibility flash overrides veil)
 - Boss enemies **ignore the veil** — they always detect the player
+- Bosses sleep until the player steps into the arena, and can't be hurt from outside it
 
 ---
 
@@ -118,7 +119,7 @@ When the Dagger is equipped:
   - First jump: moderate height (~138px)
   - Double jump: extra lift (~215px from apex)
 - **Attack**: Z, X, J or left click; hold to keep attacking
-- **Dash**: Shift or K; from a wall slide it goes away from the wall
+- **Dash**: Shift or K; from a wall slide it goes away from the wall. Dashes come back on the ground, a quarter second after the last one ends
 - **Cycle weapon**: E key
 - **Starting HP**: 3 (max 3; clearing a level restores 1, or everything after levels 5, 10, 15... in Adventure)
 - **Respawn**: Falling returns the player to the furthest solid ground reached
