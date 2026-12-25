@@ -1,0 +1,131 @@
+extends RefCounted
+# Turns a LevelPlan into nodes, replacing the hand-made level 1 in World.tscn.
+
+const Art = preload("res://scripts/Art.gd")
+const LevelPlan = preload("res://scripts/LevelPlan.gd")
+const Orb = preload("res://scripts/Orb.gd")
+const MovingPlatform = preload("res://scripts/MovingPlatform.gd")
+const CrumblingPlatform = preload("res://scripts/CrumblingPlatform.gd")
+const BouncePad = preload("res://scripts/BouncePad.gd")
+const SpikeTrap = preload("res://scripts/SpikeTrap.gd")
+const LaserBeam = preload("res://scripts/LaserBeam.gd")
+const PowerUp = preload("res://scripts/PowerUp.gd")
+const Crusher = preload("res://scripts/Crusher.gd")
+const SecretWall = preload("res://scripts/SecretWall.gd")
+const WeaponPickup = preload("res://scripts/WeaponPickup.gd")
+const FOES = {
+	"soldier": preload("res://scripts/Enemy.gd"),
+	"ranged": preload("res://scripts/RangedEnemy.gd"),
+	"shielded": preload("res://scripts/ShieldedEnemy.gd"),
+	"wisp": preload("res://scripts/Wisp.gd"),
+	"hopper": preload("res://scripts/Hopper.gd"),
+}
+const BOSSES = ["Boss", "MiniBoss"]
+
+var _root: Node
+var _plan: LevelPlan
+var _tint: Color
+
+func build(root: Node, plan: LevelPlan, theme: Dictionary, weapon: String):
+	_root = root
+	_plan = plan
+	_tint = Color.WHITE.lerp(Color(theme["peak"], 1.0), 0.0 if plan.zone == 1 else 0.45)
+	for group in ["Platforms", "Enemies", "Collectibles", "Hazards", "PowerUps", "WeaponPickups"]:
+		for child in root.get_node(group).get_children():
+			if child.name not in BOSSES:
+				child.free()
+
+	for column in plan.columns:
+		var art = Art.tiles(Art.GROUND, column.size.x, 40.0, ceili(column.size.y / 40.0))
+		art.position += Vector2(column.get_center().x, column.position.y)
+		art.modulate = Color(_tint * 0.42, 1.0)
+		root.get_node("Platforms").add_child(art)
+	for foothold in plan.path:
+		foothold["node"] = _add_foothold(foothold)
+	for ledge in plan.ledges:
+		_add_foothold(ledge)
+	_add_hazards()
+	_add_foes()
+	for pos in plan.orbs:
+		_add("Collectibles", Orb.new(), pos)
+	for item in plan.power_ups:
+		# Mending only affects checkpoint flags, which Rogue doesn't have.
+		var useless = item.kind == "mending_core" and GameManager.mode == "rogue"
+		_add("PowerUps", PowerUp.new(), item.pos).setup("shield" if useless else item.kind)
+	if weapon != "":
+		_add("WeaponPickups", WeaponPickup.new(), plan.weapon_spot).setup(weapon)
+	else:
+		_add("Collectibles", Orb.new(), plan.weapon_spot)
+
+func _add(group: String, node: Node2D, pos: Vector2) -> Node2D:
+	node.position = pos
+	_root.get_node(group).add_child(node)
+	return node
+
+func _add_foothold(f: Dictionary) -> Node2D:
+	match f.get("kind"):
+		"block":
+			return _add_solid(f, f.h, Art.tiles(Art.GROUND, f.w, 32.0, roundi(f.h / 32.0)), _tint)
+		"ground":
+			return _add_solid(f, 32.0, Art.tiles(Art.GROUND, f.w, 64.0, roundi(f.get("depth", 256.0) / 64.0)), _tint)
+		"mover":
+			var mover = MovingPlatform.new()
+			mover.configure(f.travel, f.speed, f.phase)
+			return _add("Platforms", mover, Vector2(f.x, f.y + 16.0))
+		"crumble":
+			var plank = CrumblingPlatform.new()
+			plank.configure(f.w, 14.0, Color(0.45, 0.35, 0.55))
+			return _add("Hazards", plank, Vector2(f.x, f.y + 7.0))
+		"bounce":
+			var pad = BouncePad.new()
+			pad.configure(f.w, 880.0 + (_plan.zone - 1) * 20.0)
+			return _add("Hazards", pad, Vector2(f.x, f.y + 7.0))
+	return _add_platform(f)
+
+func _add_platform(f: Dictionary) -> Node2D:
+	match f.get("art", {3: "isle", 5: "sanctum"}.get(_plan.zone, "crystal")):
+		"isle": return _add_solid(f, 18.0, Art.isle(f.w), _tint)
+		"sanctum": return _add_solid(f, 20.0, Art.tiles(Art.SANCTUM, f.w, 34.0), Color.WHITE)
+	return _add_solid(f, 18.0, Art.tiles(Art.CRYSTAL, f.w, 32.0), _tint)
+
+func _add_solid(f: Dictionary, h: float, art: CanvasItem, tint: Color) -> Node2D:
+	var body = StaticBody2D.new()
+	art.modulate = tint
+	body.add_child(art)
+	var col = CollisionShape2D.new()
+	col.shape = RectangleShape2D.new()
+	col.shape.size = Vector2(f.w, h)
+	col.position.y = h / 2.0
+	body.add_child(col)
+	return _add("Platforms", body, Vector2(f.x, f.y))
+
+func _add_hazards():
+	var on_time = 1.8 - (_plan.zone - 1) * 0.1
+	var off_time = 1.6 - (_plan.zone - 1) * 0.1
+	for item in _plan.spikes:
+		var trap = SpikeTrap.new()
+		trap.configure(item.w, 12.0)
+		_add("Hazards", trap, item.pos)
+	for item in _plan.lasers:
+		var laser = LaserBeam.new()
+		laser.configure(item.get("length", 186.0), item.get("angle", 90.0), on_time, off_time, item.phase)
+		_add("Hazards", laser, item.pos)
+
+	for item in _plan.crushers:
+		_add("Hazards", Crusher.new(), item.pos).setup(item.drop)
+	for area in _plan.secrets:
+		_add("Hazards", SecretWall.new(), area.get_center()).setup(area.size, _tint)
+
+func _add_foes():
+	for item in _plan.foes:
+		var foe = _add("Enemies", FOES[item.kind].new(), item.pos)
+		foe.health = _plan.zone + (2 if item.kind == "shielded" else 1)
+		if item.kind == "soldier":
+			foe._speed = 55.0 + (_plan.zone - 1) * 12.0
+	for name in BOSSES:
+		var boss = _root.get_node("Enemies/" + name)
+		if name == "Boss" and _plan.is_boss or name == "MiniBoss" and _plan.is_miniboss:
+			boss.position = _plan.boss_spot
+			boss.activate(15 + _plan.zone * 5 if _plan.is_boss else 8 + _plan.zone * 2)
+		else:
+			boss.queue_free()

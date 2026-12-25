@@ -1,0 +1,61 @@
+extends "res://scripts/BossBase.gd"
+
+const SLAM_EVERY: float = 4.5
+const CROUCH: float = 0.55
+
+var _shoot_timer: float = 2.0
+var _slam_timer: float = SLAM_EVERY
+var _slamming: bool = false
+
+func _ready() -> void:
+	super()
+	display_name = "Void Guardian"
+	defeat_message = "BOSS DEFEATED!"
+	orb_drops = 5
+	hit_color = Color(1.6, 0.4, 0.4)
+	_build_body(Art.BOSS, Vector2(56, 88))
+	_build_bar(90.0, -104.0, Color(1.0, 0.1, 0.1))
+
+func _think(delta: float) -> void:
+	var pct = health / float(max_health)
+	phase = 3 if pct < 0.3 else (2 if pct < 0.6 else 1)
+	contact_damage = 1 if phase < 3 else 2
+	if phase >= 2:
+		if _slam(delta): return
+	_chase(70.0 + phase * 35.0)
+
+	_shoot_timer -= delta
+	if _shoot_timer <= 0.0:
+		for i in phase:
+			var spread = (i - (phase - 1) * 0.5) * 14.0
+			_shoot(300.0 + phase * 50.0, Vector2(36, -34 + spread), Color(1.0, 0.25, 0.05), Vector2(24, 8))
+		_shoot_timer = 2.8 - phase * 0.6
+
+# From the second phase it leaps and sends a shockwave along the floor both ways. Any ledge is safe.
+func _slam(delta: float) -> bool:
+	_slam_timer -= delta
+	if _slamming:
+		if is_on_floor() and velocity.y >= 0.0:
+			_slamming = false
+			_slam_timer = SLAM_EVERY - phase * 0.5
+			Sound.play("slam")
+			get_node("/root/World/Camera2D").shake(9.0)
+			for side in [-1.0, 1.0]:
+				direction = side
+				_shoot(270.0, Vector2(40, -14), Color(1.0, 0.7, 0.2), Vector2(18, 26))
+		return true
+	if _slam_timer > CROUCH: return false
+	velocity.x = 0.0
+	if _slam_timer <= 0.0 and is_on_floor():
+		_slamming = true
+		velocity.y = -430.0
+	return true
+
+func _tint() -> Color:
+	if _slam_timer < CROUCH and not _slamming and phase >= 2: return Color(1.7, 1.3, 0.5)
+	return super()
+
+func restart() -> void:
+	super()
+	_slamming = false
+	_slam_timer = SLAM_EVERY

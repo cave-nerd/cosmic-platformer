@@ -1,0 +1,377 @@
+extends CharacterBody2D
+
+signal died
+
+const Burst = preload("res://scripts/Burst.gd")
+const Art = preload("res://scripts/Art.gd")
+const Layers = preload("res://scripts/Layers.gd")
+const Projectile = preload("res://scripts/Projectile.gd")
+
+const SPEED           = 240.0
+const JUMP_VELOCITY   = -520.0
+const JUMP2_VELOCITY  = -650.0
+const GRAVITY         = 980.0
+const DASH_SPEED      = 520.0
+const DASH_DURATION   = 0.14
+const WALL_SLIDE_MAX  = 80.0
+const WALL_JUMP_VX    = 280.0
+const WALL_JUMP_VY    = -490.0
+const WALL_JUMP_LOCK  = 0.18
+
+var WEAPONS: Dictionary = {}
+
+func _build_weapon_table():
+	WEAPONS = {
+		"dagger": {
+			"name":          "Dagger",
+			"type":          "melee",
+			"damage":        1,
+			"cooldown":      0.22,
+			"hitbox_size":   Vector2(28, 28),
+			"hitbox_offset": 32.0,
+			"active_time":   0.12,
+			"color_flash":   Color(0.85, 0.95, 1.0),
+			"desc":          "Fast. Silent. Deadly up close.",
+		},
+		"void_blade": {
+			"name":          "Void Blade",
+			"type":          "melee",
+			"damage":        2,
+			"cooldown":      0.55,
+			"hitbox_size":   Vector2(62, 44),
+			"hitbox_offset": 42.0,
+			"active_time":   0.22,
+			"knockback":     300.0,
+			"color_flash":   Color(0.65, 0.05, 0.95),
+			"desc":          "Ancient. Sweeps wide. Knocks foes back.",
+		},
+		"pulse_gun": {
+			"name":       "Alien Pulse Gun",
+			"type":       "projectile",
+			"damage":     1,
+			"cooldown":   0.36,
+			"proj_speed": 600.0,
+			"proj_color": Color(0.1, 0.95, 0.70),
+			"proj_size":  Vector2(18, 5),
+			"desc":       "Rapid alien fire. Tag enemies from anywhere.",
+		},
+		"nebula_scatter": {
+			"name":       "Nebula Scatter",
+			"type":       "projectile",
+			"damage":     1,
+			"cooldown":   0.70,
+			"proj_speed": 520.0,
+			"proj_color": Color(1.0, 0.35, 0.85),
+			"proj_size":  Vector2(10, 6),
+			"proj_life":  0.32,
+			"angles":     [-16.0, -8.0, 0.0, 8.0, 16.0],
+			"desc":       "A burst of stardust. Get close.",
+		},
+		"star_cannon": {
+			"name":       "Star Cannon",
+			"type":       "projectile",
+			"damage":     4,
+			"cooldown":   1.20,
+			"proj_speed": 420.0,
+			"proj_color": Color(1.0, 0.85, 0.25),
+			"proj_size":  Vector2(28, 16),
+			"pierce":     true,
+			"desc":       "Slow and heavy. Goes straight through.",
+		},
+	}
+
+var health: float    = 3.0
+var attack_cooldown  = 0.0
+var invincible_timer = 0.0
+var jumps_remaining  = 2
+var _facing          = 1.0
+var level_width      = 3800.0
+
+# Dash
+var max_dash_charges: int = 2
+var dash_charges: int = 2
+var _dashing: bool    = false
+var _dash_timer: float = 0.0
+var _dash_dir: float   = 1.0
+
+# Wall jump
+var _wall_sliding: bool  = false
+var _wall_jump_lock: float = 0.0
+
+# Misty veil
+var misty_veil_active:  bool  = false
+var _veil_break_timer: float  = 0.0
+
+# Bought in the shop, lasts for the level
+var level_speed_mult: float = 1.0
+var level_damage_mult: int  = 1
+
+# Power-up state
+var _power_speed_timer:  float = 0.0
+var _power_speed_mult:   float = 1.0
+var _power_damage_timer: float = 0.0
+var _power_damage_mult:  int   = 1
+
+# Mending items make checkpoint flags heal more for a while
+var mend_bonus: float = 0.0
+var mend_timer: float = 0.0
+
+var current_weapon: String = "dagger"
+var owned_weapons:  Array  = ["dagger"]
+
+var last_hit: String = ""
+var _fall_speed: float = 0.0
+var _swing_timer: float = 0.0
+var _swing_weapon: Dictionary = {}
+var _body_sprite: Sprite2D
+
+@onready var attack_area:      Area2D          = $AttackArea
+@onready var attack_collision: CollisionShape2D = $AttackArea/AttackCollision
+@onready var sprite:           ColorRect       = $Sprite
+
+func _ready():
+	_build_weapon_table()
+	collision_layer = Layers.PLAYER
+	collision_mask = Layers.WORLD
+	attack_area.collision_layer = 0
+	attack_area.collision_mask = Layers.ENEMY | Layers.SHOT
+	attack_area.monitoring = false
+	sprite.color = Color.TRANSPARENT
+	_body_sprite = Art.standing(Art.PLAYER, 64.0)
+	_body_sprite.position.y -= 7.0
+	sprite.add_child(_body_sprite)
+	show_suit()
+	attack_area.body_entered.connect(_on_attack_hit)
+	attack_area.area_entered.connect(_on_attack_area_hit)
+
+func _physics_process(delta):
+	# --- Gravity ---
+	if not _dashing:
+		if not is_on_floor():
+			velocity.y += GRAVITY * delta
+		else:
+			jumps_remaining = 2
+			dash_charges    = max_dash_charges
+			_wall_sliding   = false
+
+	# --- Wall slide ---
+	if is_on_wall() and not is_on_floor() and velocity.y > 0 and not _dashing:
+		velocity.y    = min(velocity.y, WALL_SLIDE_MAX)
+		_wall_sliding = true
+	elif is_on_floor() or not is_on_wall():
+		_wall_sliding = false
+
+	# --- Jump ---
+	if Input.is_action_just_pressed("jump"):
+		if _wall_sliding:
+			velocity.y    = WALL_JUMP_VY
+			_facing       = sign(get_wall_normal().x)
+			velocity.x    = _facing * WALL_JUMP_VX
+			_wall_jump_lock = WALL_JUMP_LOCK
+			_wall_sliding = false
+			jumps_remaining = 1
+			Sound.play("wall_jump")
+		elif jumps_remaining > 0:
+			Sound.play("jump" if jumps_remaining == 2 else "double_jump")
+			if jumps_remaining == 1: Burst.at(get_tree(), global_position, Color(0.5, 0.95, 1.0, 0.8), 8, 100.0)
+			velocity.y      = JUMP_VELOCITY if jumps_remaining == 2 else JUMP2_VELOCITY
+			jumps_remaining -= 1
+
+	# --- Dash ---
+	if _dashing:
+		_dash_timer -= delta
+		velocity.x   = _dash_dir * DASH_SPEED
+		velocity.y   = 0.0
+		if _dash_timer <= 0.0:
+			_dashing = false
+
+	# --- Horizontal movement ---
+	if _wall_jump_lock > 0.0:
+		_wall_jump_lock -= delta
+	elif not _dashing:
+		var dir = Input.get_axis("move_left", "move_right")
+		var spd = SPEED * max(_power_speed_mult, level_speed_mult)
+		if dir != 0.0:
+			_facing    = sign(dir)
+			velocity.x = dir * spd
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, spd)
+
+	# --- Attack cooldown tick ---
+	if attack_cooldown > 0.0:
+		attack_cooldown -= delta
+	if _swing_timer > 0.0:
+		_swing_timer -= delta
+		if _swing_timer <= 0.0:
+			attack_area.monitoring = false
+			_body_sprite.modulate = Color.WHITE
+
+	# --- Timers ---
+	if _veil_break_timer > 0.0:
+		_veil_break_timer -= delta
+	if _power_speed_timer > 0.0:
+		_power_speed_timer -= delta
+		if _power_speed_timer <= 0.0:
+			_power_speed_mult = 1.0
+	if _power_damage_timer > 0.0:
+		_power_damage_timer -= delta
+		if _power_damage_timer <= 0.0:
+			_power_damage_mult = 1
+
+	if mend_timer > 0.0:
+		mend_timer -= delta
+		if mend_timer <= 0.0:
+			mend_bonus = 0.0
+
+	# --- Misty veil state ---
+	misty_veil_active = (_veil_break_timer <= 0.0 and current_weapon == "dagger")
+
+	# --- Modulate (affects sprite texture via cascade) ---
+	if invincible_timer > 0.0:
+		invincible_timer -= delta
+		modulate = Color(1, 1, 1, 0.5) if fmod(invincible_timer, 0.2) > 0.1 else Color(1, 1, 1, 1)
+	elif _dashing:
+		modulate = Color(0.5, 0.85, 1.0, 0.72)
+	elif misty_veil_active:
+		modulate = Color(0.75, 0.90, 1.0, 0.50)
+	elif _damage_mult() > 1:
+		modulate = Color(1.0, 0.65, 0.2, 1.0)
+	elif _power_speed_timer > 0.0:
+		modulate = Color(0.4, 1.0, 0.5, 1.0)
+	else:
+		modulate = Color(1, 1, 1, 1)
+
+	_body_sprite.flip_h = _facing < 0.0
+	if not is_on_floor(): _fall_speed = velocity.y
+	move_and_slide()
+	if is_on_floor() and _fall_speed > 250.0:
+		Burst.at(get_tree(), global_position + Vector2(0, -7), Color(0.6, 0.65, 0.85, 0.7), 7, 80.0)
+	if is_on_floor(): _fall_speed = 0.0
+	global_position.x = clampf(global_position.x, 14.0, level_width - 14.0)
+
+func _unhandled_input(event):
+	if event.is_action_pressed("attack"):
+		if attack_cooldown <= 0.0:
+			_attack()
+	elif event.is_action_pressed("dash"):
+		if dash_charges > 0 and not _dashing:
+			_start_dash()
+	elif event.is_action_pressed("cycle_weapon"):
+		if owned_weapons.size() > 1:
+			_cycle_weapon()
+
+func show_suit():
+	if GameManager.relics.size() >= GameManager.RELIC_LEVELS:
+		_body_sprite.self_modulate = Color(1.9, 1.35, 0.45)
+
+func bounce(force: float):
+	_dashing = false
+	velocity.y = -force
+	Sound.play("bounce")
+	jumps_remaining = 2
+
+func respawn(point: Vector2):
+	_dashing = false
+	velocity = Vector2.ZERO
+	global_position = point
+	invincible_timer = max(invincible_timer, 1.0)
+
+func flag_heal() -> float:
+	return minf(GameManager.FLAG_HEAL + mend_bonus, GameManager.MAX_FLAG_HEAL)
+
+func add_mending(bonus: float, seconds: float):
+	mend_bonus = minf(mend_bonus + bonus, GameManager.MAX_FLAG_HEAL - GameManager.FLAG_HEAL)
+	mend_timer = maxf(mend_timer, seconds)
+
+func _damage_mult() -> int:
+	return max(_power_damage_mult, level_damage_mult)
+
+func _start_dash():
+	_dashing       = true
+	_dash_dir      = _facing
+	_dash_timer    = DASH_DURATION
+	dash_charges  -= 1
+	Sound.play("dash")
+	invincible_timer = max(invincible_timer, DASH_DURATION + 0.05)
+
+func _cycle_weapon():
+	var idx = owned_weapons.find(current_weapon)
+	current_weapon = owned_weapons[(idx + 1) % owned_weapons.size()]
+	Sound.play("menu")
+	_notify_hud_weapon(false)
+
+func collect_weapon(weapon_id: String):
+	if weapon_id not in owned_weapons:
+		owned_weapons.append(weapon_id)
+	current_weapon = weapon_id
+	Sound.play("weapon")
+	_notify_hud_weapon(true)
+
+func _notify_hud_weapon(just_picked_up: bool):
+	var hud = get_node_or_null("/root/World/HUD")
+	if not hud: return
+	var w = WEAPONS.get(current_weapon, {})
+	hud.update_weapon(w.get("name", ""), w.get("desc", ""), just_picked_up)
+
+func _attack():
+	var weapon = WEAPONS.get(current_weapon, {})
+	if weapon.is_empty(): return
+	attack_cooldown = weapon["cooldown"]
+	if weapon["type"] == "melee":
+		_melee_attack(weapon)
+	else:
+		_projectile_attack(weapon)
+
+func _melee_attack(weapon: Dictionary):
+	Sound.play("swing" if current_weapon == "dagger" else "heavy_swing")
+	if current_weapon == "dagger":
+		_veil_break_timer = 0.5
+		misty_veil_active = false
+
+	var shape = RectangleShape2D.new()
+	shape.size = weapon["hitbox_size"]
+	attack_collision.shape = shape
+	attack_area.position   = Vector2(weapon["hitbox_offset"] * _facing, -32)
+	_body_sprite.modulate  = weapon["color_flash"]
+	attack_area.monitoring = true
+	_swing_weapon = weapon
+	_swing_timer  = weapon["active_time"]
+
+func _projectile_attack(weapon: Dictionary):
+	Sound.play(current_weapon)
+	for angle in weapon.get("angles", [0.0]):
+		var proj = Projectile.new()
+		proj.speed       = weapon["proj_speed"]
+		proj.direction   = _facing
+		proj.angle       = deg_to_rad(angle)
+		proj.damage      = weapon["damage"] * _damage_mult()
+		proj.proj_color  = weapon["proj_color"]
+		proj.proj_size   = weapon["proj_size"]
+		proj.life        = weapon.get("proj_life", proj.life)
+		proj.pierce      = weapon.get("pierce", false)
+		proj.from_player = true
+		proj.position    = global_position + Vector2(_facing * 24.0, -38.0)
+		get_tree().current_scene.add_child(proj)
+
+func _on_attack_hit(body):
+	body.take_damage(_swing_weapon["damage"] * _damage_mult())
+	if _swing_weapon.has("knockback"):
+		body.knock_back(_facing * _swing_weapon["knockback"])
+
+func _on_attack_area_hit(area):
+	if area.has_method("deflect"):
+		area.deflect()
+		Sound.play("deflect")
+
+func take_damage(amount: int, source: String = ""):
+	if invincible_timer > 0.0 or health <= 0: return
+	health = snappedf(health - amount, 0.01)
+	last_hit = source
+	Sound.play("hurt" if health > 0 else "die")
+	var cam = get_node_or_null("/root/World/Camera2D")
+	if cam: cam.shake(7.0)
+	invincible_timer = 1.2
+	var hud = get_node_or_null("/root/World/HUD")
+	if hud: hud.update_health(health)
+	if health <= 0:
+		died.emit()

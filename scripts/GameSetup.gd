@@ -1,0 +1,348 @@
+extends Node2D
+
+const Art = preload("res://scripts/Art.gd")
+const Backdrop = preload("res://scripts/Backdrop.gd")
+const Relic = preload("res://scripts/Relic.gd")
+const Checkpoint = preload("res://scripts/Checkpoint.gd")
+const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
+const Hint = preload("res://scripts/Hint.gd")
+const LevelBuilder = preload("res://scripts/LevelBuilder.gd")
+const LevelPlan = preload("res://scripts/LevelPlan.gd")
+const Orb = preload("res://scripts/Orb.gd")
+const PauseMenu = preload("res://scripts/PauseMenu.gd")
+const Projectile = preload("res://scripts/Projectile.gd")
+
+var plan: LevelPlan
+const LEVEL_1_RELIC = Vector2(300, 20)
+
+# The level start, then one spot on each later stretch of solid ground.
+var spots: Array[Vector2] = [Vector2(200, 350), Vector2(1500, 458), Vector2(2000, 458), Vector2(2740, 458)]
+var _player: Node2D
+var _hud: Node
+
+func _ready():
+	var root = get_parent()
+	_player = root.get_node("Player")
+	_hud = root.get_node("HUD")
+	var level = GameManager.current_level
+	var theme = GameManager.get_zone_theme()
+	var width = 3800.0
+
+	_setup_player(root)
+	_setup_hud(root, level, theme)
+	if level == 1:
+		_setup_static_platforms(root)
+		_setup_moving_platforms(root)
+		_setup_enemies(root)
+		_setup_orbs(root)
+		_setup_weapon_pickups(root)
+		_setup_hazards(root)
+		_setup_power_ups(root)
+		root.get_node("LevelExit").position = Vector2(3720, 468)
+	else:
+		plan = LevelPlan.new(level)
+		width = plan.width
+		spots = plan.respawns
+		LevelBuilder.new().build(root, plan, theme, _next_weapon(level))
+		root.get_node("LevelExit").position = plan.exit_spot
+	# A run saved before a level was redesigned can point past its last flag.
+	GameManager.checkpoint = mini(GameManager.checkpoint, spots.size() - 1)
+	_setup_bounds(root, theme, width)
+	_player.died.connect(_on_player_died)
+	if GameManager.mode == "adventure":
+		_setup_checkpoints(root)
+	add_child(PauseMenu.new())
+	var backdrop = Backdrop.new()
+	backdrop.setup(level, theme, spots[0].y)
+	add_child(backdrop)
+	_setup_relic(plan.relic if plan else LEVEL_1_RELIC)
+	_show_hints(_level_1_hints() if level == 1 else plan.hints)
+	if GameManager.checkpoint == 0 and level in HandmadeLevels.NAMES:
+		_hud.show_message(HandmadeLevels.NAMES[level].to_upper(), Color(0.85, 0.9, 1.0))
+	var is_boss = GameManager.is_boss_level() or GameManager.is_miniboss_level()
+	Sound.music("boss" if is_boss else "zone%d" % GameManager.get_zone())
+	PlayLog.add("start", _player.position.x, "checkpoint %d" % GameManager.checkpoint)
+
+func _setup_relic(spot: Vector2):
+	if spot == Vector2.ZERO or GameManager.current_level in GameManager.relics: return
+	var relic = Relic.new()
+	relic.position = spot
+	add_child(relic)
+
+func _level_1_hints() -> Array:
+	var hints = [
+		["{move} to move, {jump} to jump\nPress {jump} again in the air to jump higher", Vector2(290, 250)],
+		["While you hold the dagger, enemies can't see you\nWalk straight past, or press {attack} to strike\nStriking shows you for a moment", Vector2(640, 90)],
+		["{dash} dashes, even over a gap\nNothing can hurt you while you dash", Vector2(860, 150)],
+		["Fell short? Hold towards a wall\nand press {jump} to kick off it", Vector2(1080, 370)],
+		["{swap} swaps weapons", Vector2(1240, 200)],
+		["Green pads launch you\nCracked planks fall soon after you land", Vector2(1890, 300)],
+		["Collect orbs to spend in the shop\nafter the portal", Vector2(3400, 290)],
+	]
+	if GameManager.mode == "adventure":
+		hints.append(["Flags save your place\nand heal you a little", spots[1] + Vector2(0, -150)])
+	return hints
+
+func _show_hints(hints: Array):
+	for item in hints:
+		var hint = Hint.new()
+		hint.setup(item[0], item[1], _player)
+		add_child(hint)
+
+func _setup_checkpoints(root):
+	var reached = GameManager.checkpoint
+	for i in range(1, spots.size()):
+		var flag = Checkpoint.new()
+		flag.position = spots[i] + Vector2(0, 10)
+		flag.lit = i <= reached
+		if plan: flag.reach = plan.flag_reach
+		flag.reached.connect(_on_checkpoint.bind(i))
+		add_child(flag)
+	if reached == 0: return
+	# The level is rebuilt when a run is continued, so what was passed must not pay out twice.
+	for group in ["Enemies", "Collectibles", "PowerUps", "WeaponPickups"]:
+		for item in root.get_node(group).get_children():
+			if item.position.x < spots[reached].x: item.queue_free()
+
+func _on_checkpoint(index: int):
+	if index <= GameManager.checkpoint: return
+	GameManager.checkpoint = index
+	var share = _player.flag_heal()
+	_set_health(_player.health + share * GameManager.player_max_health)
+	GameManager.player_health = _player.health
+	GameManager.owned_weapons = _player.owned_weapons.duplicate()
+	GameManager.save_run()
+	Sound.play("checkpoint")
+	PlayLog.add("checkpoint", _player.position.x, "health %s" % _player.health)
+	_hud.show_message("CHECKPOINT\n+%d%% health" % roundi(share * 100.0), Color(0.4, 1.0, 0.8))
+
+func _set_health(amount: float):
+	_player.health = snappedf(minf(amount, GameManager.player_max_health), 0.01)
+	_hud.update_health(_player.health)
+
+func _on_player_died():
+	PlayLog.add("death", _player.position.x, _player.last_hit)
+	if GameManager.mode == "adventure":
+		_return_to_checkpoint.call_deferred()
+	else:
+		GameManager.reset()
+		get_tree().reload_current_scene.call_deferred()
+
+func _return_to_checkpoint():
+	for node in get_parent().get_children():
+		if node is Projectile: node.queue_free()
+	for boss in get_tree().get_nodes_in_group("bosses"):
+		boss.restart()
+	_set_health(maxf(GameManager.player_health, GameManager.RETURN_HEALTH * GameManager.player_max_health))
+	_player.respawn(spots[GameManager.checkpoint])
+	_player.invincible_timer = 2.0
+	_hud.show_message("BACK TO THE LAST CHECKPOINT" if GameManager.checkpoint > 0 else "BACK TO THE START", Color(1.0, 0.6, 0.6))
+
+func _next_weapon(level: int) -> String:
+	for id in GameManager.WEAPON_LEVELS:
+		if level >= GameManager.WEAPON_LEVELS[id] and id not in GameManager.owned_weapons:
+			return id
+	return ""
+
+func _setup_bounds(root, theme: Dictionary, width: float):
+	root.get_node("Background").hide()
+	var top = plan.top if plan else -200.0
+	var reach = plan.flag_reach if plan else 900.0
+
+	_player.level_width = width
+	_player.position = spots[GameManager.checkpoint]
+	root.get_node("DeathZone").configure.call_deferred(width, spots, reach)
+
+	var cam = root.get_node("Camera2D")
+	cam.limit_left = 0; cam.limit_right = int(width)
+	cam.limit_top = int(top); cam.limit_bottom = 600
+	cam.position = _player.position
+	cam.reset_smoothing.call_deferred()
+
+func _setup_player(root):
+	var p = root.get_node_or_null("Player")
+	if not p: return
+
+	# Find CollisionShape2D by type to be safe
+	var col: CollisionShape2D = null
+	for child in p.get_children():
+		if child is CollisionShape2D:
+			col = child
+			break
+	if col:
+		var sh = CapsuleShape2D.new()
+		sh.radius = 14
+		sh.height = 50
+		col.shape = sh
+		col.position = Vector2(0, -32)
+
+	p.health = GameManager.player_health
+	p.owned_weapons = GameManager.owned_weapons.duplicate()
+	p.max_dash_charges = GameManager.max_dash_charges
+	p.level_speed_mult = GameManager.next_speed_mult
+	p.level_damage_mult = GameManager.next_damage_mult
+	p.current_weapon = p.owned_weapons[0]
+
+# Find the first ColorRect and CollisionShape2D children of a node by type,
+# then set up the platform visual and collision — safe regardless of child order.
+func _plat(path: String, root, w: float, h: float, art: CanvasItem):
+	var node = root.get_node_or_null(path)
+	if not node: return
+
+	var vis: ColorRect = null
+	var col: CollisionShape2D = null
+	for child in node.get_children():
+		if child is ColorRect and vis == null:
+			vis = child
+		elif child is CollisionShape2D and col == null:
+			col = child
+
+	if vis:
+		vis.hide()
+	art.position.y += -h
+	node.add_child(art)
+
+	if col:
+		var rect = RectangleShape2D.new()
+		rect.size = Vector2(w, h)
+		col.shape = rect
+		col.position = Vector2(0, -h / 2.0)
+
+func _setup_static_platforms(root):
+	for g in [["Ground", 720.0], ["GroundB", 500.0], ["GroundC", 600.0], ["GroundD", 1100.0]]:
+		_plat("Platforms/" + g[0], root, g[1], 32, Art.tiles(Art.GROUND, g[1], 64.0, 3))
+
+	for c in [
+		["Platform1", 180.0, 20.0], ["Platform2", 160.0, 20.0], ["Platform3", 140.0, 20.0],
+		["Platform4", 160.0, 20.0], ["Z1_High", 100.0, 16.0], ["Z3_Step1", 130.0, 16.0],
+		["Z3_Step2", 110.0, 16.0], ["Z3_Peak", 90.0, 16.0], ["Z3_Descent", 110.0, 16.0],
+	]:
+		_plat("Platforms/" + c[0], root, c[1], c[2], Art.tiles(Art.CRYSTAL, c[1], 32.0))
+
+	for i in [["Z4_Isle1", 120.0], ["Z4_Isle2", 95.0], ["Z4_Isle3", 115.0]]:
+		_plat("Platforms/" + i[0], root, i[1], 18, Art.isle(i[1]))
+
+	for f in [["Z5_Gate", 150.0], ["Z5_Throne", 120.0], ["Z5_Final", 200.0]]:
+		_plat("Platforms/" + f[0], root, f[1], 20, Art.tiles(Art.SANCTUM, f[1], 34.0))
+
+func _mover(path_name: String, root, tx: float, ty: float, sp: float, ph: float):
+	var node = root.get_node_or_null("Platforms/" + path_name)
+	if node and node.has_method("configure"):
+		node.configure(Vector2(tx, ty), sp, ph)
+
+func _setup_moving_platforms(root):
+	_mover("VoidBridge1",  root,   0, -70, 0.70, 0.0)
+	_mover("VoidBridge2",  root,  90,   0, 1.00, 1.6)
+	_mover("SpireLift1",   root,   0,-130, 0.50, 0.0)
+	_mover("SpireLift2",   root,-120,   0, 0.90, 0.8)
+	_mover("ChasmHop1",    root, 100,   0, 1.10, 0.0)
+	_mover("RiftDrift1",   root, 130,   0, 1.30, 0.0)
+	_mover("RiftDrift2",   root,   0,-100, 0.80, 2.2)
+	_mover("SanctumFloat", root, 180, -80, 0.60, 0.0)
+
+func _setup_enemies(root):
+	for i in range(1, 11):
+		root.get_node("Enemies/Enemy" + str(i))._speed = 55.0
+	for name in ["ShieldedEnemy1", "ShieldedEnemy2"]:
+		root.get_node("Enemies/" + name).health = 3
+	for name in ["Boss", "MiniBoss"]:
+		root.get_node("Enemies/" + name).queue_free()
+
+func _setup_orbs(root):
+	var parent = root.get_node("Collectibles")
+	for marker in parent.get_children():
+		var orb = Orb.new()
+		orb.position = marker.position
+		marker.queue_free()
+		parent.add_child(orb)
+
+func _setup_weapon_pickups(root):
+	var pg = root.get_node_or_null("WeaponPickups/PulseGunPickup")
+	if pg and pg.has_method("setup"): pg.setup("pulse_gun")
+	var vb = root.get_node_or_null("WeaponPickups/VoidBladePickup")
+	if vb and vb.has_method("setup"): vb.setup("void_blade")
+
+func _setup_hazards(root):
+	for name in ["CrumbPlat1", "CrumbPlat2", "CrumbPlat3", "CrumbPlat4"]:
+		var cp = root.get_node_or_null("Hazards/" + name)
+		if cp and cp.has_method("configure"):
+			cp.configure(120.0, 14.0, Color(0.45, 0.35, 0.55))
+
+	var laser_cfgs = [
+		["Laser1", 220.0, 0.0,  1.8, 1.4, 0.0],
+		["Laser2", 180.0, 90.0, 1.8, 1.4, 0.5],
+		["Laser3", 200.0, 0.0,  1.44, 1.4, 0.0],
+	]
+	for cfg in laser_cfgs:
+		var laser = root.get_node_or_null("Hazards/" + cfg[0])
+		if laser and laser.has_method("configure"):
+			laser.configure(cfg[1], cfg[2], cfg[3], cfg[4], cfg[5])
+
+	var spike_cfgs = [
+		["Spike1", 80.0,  12.0, "up"],
+		["Spike2", 36.0,  12.0, "up"],
+		["Spike3", 100.0, 12.0],
+		["Spike4", 80.0,  12.0, "up"],
+	]
+	for cfg in spike_cfgs:
+		var spike = root.get_node_or_null("Hazards/" + cfg[0])
+		if spike and spike.has_method("configure"):
+			spike.configure(cfg[1], cfg[2])
+
+	for name in ["Bounce1", "Bounce2", "Bounce3"]:
+		var bp = root.get_node_or_null("Hazards/" + name)
+		if bp and bp.has_method("configure"):
+			bp.configure(75.0, 880.0)
+
+func _setup_power_ups(root):
+	var configs = [
+		["PowerUp1", "speed_boost"],
+		["PowerUp2", "shield"],
+		["PowerUp3", "damage_boost"],
+		["PowerUp4", "speed_boost"],
+	]
+	for cfg in configs:
+		var pu = root.get_node_or_null("PowerUps/" + cfg[0])
+		if pu and pu.has_method("setup"):
+			pu.setup(cfg[1])
+
+func _setup_hud(root, level: int, theme: Dictionary):
+	var hl = root.get_node_or_null("HUD/HealthLabel")
+	if hl:
+		root.get_node("HUD").update_health(root.get_node("Player").health)
+		hl.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
+		hl.position = Vector2(20, 20)
+	var ol = root.get_node_or_null("HUD/OrbLabel")
+	if ol:
+		_hud.show_orbs()
+		ol.add_theme_color_override("font_color", Color(1.0, 0.88, 0.3))
+		ol.position = Vector2(20, 50)
+	var wl = root.get_node_or_null("HUD/WeaponLabel")
+	if wl:
+		wl.text = "[Dagger]"
+		wl.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
+		wl.position = Vector2(20, 80)
+	var pl = root.get_node_or_null("HUD/PickupLabel")
+	if pl:
+		pl.text = ""; pl.modulate.a = 0.0
+		pl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
+		pl.size = Vector2(1152, 60); pl.position = Vector2(0, 200)
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ll = root.get_node_or_null("HUD/LevelLabel")
+	if ll:
+		ll.text = "Level %d  %s" % [level, HandmadeLevels.NAMES.get(level, theme["name"])]
+		ll.add_theme_color_override("font_color", Color(0.7, 0.7, 1.0))
+		ll.position = Vector2(20, 110)
+	var bbn = root.get_node_or_null("HUD/BossBarBG")
+	if bbn:
+		bbn.color = Color(0.1, 0.0, 0.0); bbn.size = Vector2(304, 18)
+		bbn.position = Vector2(424, 20); bbn.visible = false
+	var bbf = root.get_node_or_null("HUD/BossBarFG")
+	if bbf:
+		bbf.color = Color(1.0, 0.1, 0.1); bbf.size = Vector2(300, 14)
+		bbf.position = Vector2(426, 22); bbf.visible = false
+	var bnl = root.get_node_or_null("HUD/BossNameLabel")
+	if bnl:
+		bnl.text = ""; bnl.visible = false
+		bnl.add_theme_color_override("font_color", Color(1.0, 0.5, 0.5))
+		bnl.position = Vector2(424, 42)

@@ -1,0 +1,100 @@
+# Cosmic Platformer
+
+A 2D action platformer set in the ruins of a cosmic civilisation. Sneak past guards with a dagger or shoot your way through, bounce between floating islands, and bring down the Void Guardian.
+
+**This is an early alpha.** Expect rough edges, and please tell me about them.
+
+![The Void Guardian sends a shockwave along the floor](docs/screenshots/guardian.png)
+
+## Download
+
+| System | File |
+|---|---|
+| Windows (64-bit) | [cosmic-platformer-0.3.0-alpha-windows.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.0-alpha/cosmic-platformer-0.3.0-alpha-windows.zip) |
+| Linux (64-bit) | [cosmic-platformer-0.3.0-alpha-linux.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.0-alpha/cosmic-platformer-0.3.0-alpha-linux.zip) |
+
+There's nothing to install. All versions are on the [releases page](https://github.com/cave-nerd/cosmic-platformer/releases).
+
+**Windows:** unzip the file, then run `cosmic-platformer.exe`. Windows will probably warn about an unknown publisher because the game isn't signed. Choose **More info**, then **Run anyway**.
+
+**Linux:** unzip the file, then run `./cosmic-platformer.x86_64`. If it won't start, run `chmod +x cosmic-platformer.x86_64` first.
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move | Arrows or A / D | Left stick or D-pad |
+| Jump, double jump | Space | A |
+| Attack | Z or J | X |
+| Dash | Shift or K | B |
+| Swap weapon | E | Y |
+| Pause | Esc | Start |
+| Fullscreen | F11 | |
+
+Jump while sliding down a wall to kick off it. Enemies can't see you while you hold the dagger, but bosses can.
+
+## What's in it
+
+- **50 levels** in five zones. The first ten are designed by hand, and the rest are generated layouts that stay the same every time you play.
+- **Two modes.** Adventure has checkpoints. Rogue gives you one life for the whole run.
+- **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
+- **A shop** between levels where you spend the orbs you collect.
+- **Ten hidden relics**, one in each of the first ten levels. Finding them all earns you something.
+- **Practice mode** for jumping straight to any level.
+
+| | |
+|---|---|
+| ![The Sunken Hall](docs/screenshots/hall.png) | ![The Laser Locks](docs/screenshots/locks.png) |
+| ![Springboard Gardens](docs/screenshots/gardens.png) | ![Title screen](docs/screenshots/title.png) |
+
+## Helping me test
+
+Start with **Adventure** and see how far you get. Levels 1 to 10 matter most right now. I'd love to know:
+
+- Where did you get stuck, bored or annoyed?
+- Was anything unclear or unfair?
+- What was fun?
+- How do the sound and music come across?
+
+Tell me directly, or [open an issue](https://github.com/cave-nerd/cosmic-platformer/issues/new/choose) if you have a GitHub account.
+
+### The play log
+
+The game keeps a log on your own computer so I can see which levels are too hard. It records levels, deaths and their causes, times, the game version and whether you're on Windows or Linux. **The game never sends it anywhere.** To share it, choose **Options > Open the play log folder** and send me `playtest_log.csv`.
+
+## Known issues
+
+- The Windows version hasn't been tried on a real Windows computer yet. If it doesn't start, please tell me.
+- Difficulty hasn't been balanced yet, especially after level 10.
+- There's no Mac version.
+
+## Make your own version
+
+The whole game is open source, and you're welcome to change it, build on it and share what you make.
+
+1. Get [Godot 4.6](https://godotengine.org/download) (the standard version, not .NET).
+2. Clone this repo, then import `project.godot` in Godot.
+3. Press F5 to play.
+
+Good places to start:
+
+| To change | Look at |
+|---|---|
+| Levels 2 to 10 | `scripts/HandmadeLevels.gd`: each level is a short list of platforms, enemies and rewards |
+| Level 1 | `scenes/World.tscn` |
+| Levels 11 to 50 | `scripts/LevelPlan.gd` generates them |
+| Healing and starting health | The top of `scripts/GameManager.gd` |
+| Weapons and movement | `scripts/Player.gd` |
+| Sounds and music | `tools/make_sounds.py`, or replace any WAV in `sounds/` |
+
+[GAME_DESIGN.md](GAME_DESIGN.md) explains how everything fits together.
+
+On Linux, run the tests with `GODOT=/path/to/godot tests/run.sh`. They include a bot that walks every level from 2 to 50 to prove it can be finished. `GODOT=/path/to/godot tools/export.sh` builds the Windows and Linux zips, once you've installed Godot's export templates.
+
+Pull requests are welcome. For a big change, please open an issue first so we can talk it through.
+
+## Licence
+
+The code, art and sounds are under the [MIT licence](LICENSE): use them however you like, as long as you keep the licence notice.
+
+Made with [Godot Engine](https://godotengine.org). Licences for Godot and its components are in [THIRD_PARTY_LICENSES.txt](tools/THIRD_PARTY_LICENSES.txt).

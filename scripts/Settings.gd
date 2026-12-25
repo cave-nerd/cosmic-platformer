@@ -1,0 +1,43 @@
+extends Node
+
+const KEYS = {"move": "Arrows or A / D", "jump": "Space", "attack": "Z", "dash": "Shift", "swap": "E"}
+const PAD = {"move": "Left stick", "jump": "A", "attack": "X", "dash": "B", "swap": "Y"}
+
+var file: String = "user://settings.cfg"
+var values: Dictionary = {"music": 0.6, "effects": 0.8, "fullscreen": false, "shake": true}
+var using_pad: bool = false
+
+func _ready():
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_values()
+
+func load_values():
+	var saved = ConfigFile.new()
+	saved.load(file)
+	for key in values:
+		change(key, saved.get_value("settings", key, values[key]), false)
+
+func change(key: String, value, save: bool = true):
+	values[key] = value
+	match key:
+		"music", "effects":
+			AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(key.capitalize()), value)
+		"fullscreen":
+			var wanted = DisplayServer.WINDOW_MODE_FULLSCREEN if value else DisplayServer.WINDOW_MODE_WINDOWED
+			if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != value:
+				DisplayServer.window_set_mode(wanted)
+	if save:
+		var out = ConfigFile.new()
+		for item in values: out.set_value("settings", item, values[item])
+		out.save(file)
+
+func control_names() -> Dictionary:
+	return PAD if using_pad else KEYS
+
+func _input(event):
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and abs(event.axis_value) > 0.5):
+		using_pad = true
+	elif event is InputEventKey:
+		using_pad = false
+		if event.pressed and not event.echo and event.physical_keycode == KEY_F11:
+			change("fullscreen", not values.fullscreen)

@@ -1,0 +1,840 @@
+extends SceneTree
+# Run with: tests/run.sh, or a few tests: godot --headless --path . --fixed-fps 60 -s tests/run.gd -- shop modes
+
+const Bot = preload("res://tests/bot.gd")
+const Checkpoint = preload("res://scripts/Checkpoint.gd")
+const LevelPlan = preload("res://scripts/LevelPlan.gd")
+
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+
+var gm: Node
+var settings: Node
+var play_log: Node
+var world: Node
+var player: Node
+var checks := 0
+var failures := 0
+
+func check(ok: bool, what: String):
+	checks += 1
+	if not ok:
+		failures += 1
+		print("FAIL  ", what)
+
+func frames(n: int):
+	for i in n: await physics_frame
+
+func load_level(level: int):
+	paused = false
+	gm.current_level = level
+	change_scene_to_file("res://scenes/World.tscn")
+	await frames(4)
+	world = current_scene
+	player = world.get_node("Player")
+
+func clear_enemies():
+	for e in world.get_node("Enemies").get_children(): e.queue_free()
+	await frames(2)
+
+func put(node: Node2D, x: float, y: float):
+	node.global_position = Vector2(x, y)
+	node.velocity = Vector2.ZERO
+	await frames(3)
+
+func go_to_exit():
+	await put(player, world.get_node("LevelExit").position.x, 460)
+	await frames(8)
+
+func press(code: Key):
+	var e = InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+	await frames(2)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await frames(2)
+
+func _initialize():
+	await process_frame
+	gm = root.get_node("GameManager")
+	gm.save_files = {"adventure": "user://test_adventure_%d.cfg" % OS.get_process_id(), "rogue": "user://test_rogue_%d.cfg" % OS.get_process_id(),
+		"practice": "user://test_practice_%d.cfg" % OS.get_process_id()}
+	gm.relic_file = "user://test_relics_%d.cfg" % OS.get_process_id()
+	gm.relics = []
+	settings = root.get_node("Settings")
+	settings.file = "user://test_settings_%d.cfg" % OS.get_process_id()
+	play_log = root.get_node("PlayLog")
+	play_log.file = "user://test_log_%d.csv" % OS.get_process_id()
+	var chosen = OS.get_cmdline_user_args()
+	for test in (chosen if chosen else TESTS):
+		for mode in ["rogue", "adventure"]:
+			gm.mode = mode
+			gm.practice = false
+			gm.reset()
+		await load_level(1)
+		await call("test_" + test)
+		print("done  ", test)
+	for mode in ["rogue", "adventure"]:
+		gm.mode = mode
+		gm.reset()
+	for file in [settings.file, play_log.file, gm.relic_file, gm.save_files.practice]: DirAccess.remove_absolute(file)
+	print("%d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)
+
+func test_melee():
+	await clear_enemies()
+	await put(player, 200, 470)
+	player.collect_weapon("void_blade")
+	player._attack()
+	await frames(20)
+	check(player.health == 3, "void blade must not hurt its owner")
+
+	await load_level(1)
+	var foe = world.get_node("Enemies/Enemy3")
+	await put(player, 1150, 470)
+	await put(foe, 1195, 470)
+	player.invincible_timer = 99.0
+	player._facing = 1.0
+	player.current_weapon = "void_blade"
+	foe.health = 5
+	var x = foe.global_position.x
+	player._attack()
+	await frames(8)
+	check(foe.health == 3, "void blade does 2 damage once per swing, health is %d" % foe.health)
+	check(foe.global_position.x > x + 10, "void blade knocks back")
+	foe.health = 1
+	var orbs = world.get_node("Collectibles").get_child_count()
+	foe.take_damage(1)
+	await frames(3)
+	check(world.get_node("Collectibles").get_child_count() == orbs + 1, "enemy drops an orb")
+
+func test_shop():
+	gm.orb_count = 0
+	await put(player, 3720, 470)
+	await frames(5)
+	check(paused, "shop pauses the game")
+	gm.orb_count = 20
+	for k in [KEY_1, KEY_2, KEY_2, KEY_3, KEY_4]: await press(k)
+	check(gm.orb_count == 4, "charged once per upgrade, %d orbs left" % gm.orb_count)
+	await press(KEY_ENTER)
+	await frames(5)
+	check(not paused and gm.current_level == 2, "Enter leaves the shop for level 2")
+	world = current_scene
+	player = world.get_node("Player")
+	check(player.health == 4, "bought health carries over, is %d" % player.health)
+	check(player.max_dash_charges == 3 and player.level_speed_mult > 1.0 and player.level_damage_mult == 2, "upgrades reach the next level")
+	check(is_equal_approx(shown_health(), 4.0), "HUD shows real health")
+	await go_to_exit()
+	await press(KEY_ENTER)
+	await frames(5)
+	player = current_scene.get_node("Player")
+	check(player.level_speed_mult == 1.0 and player.max_dash_charges == 3, "boosts expire, dash charge stays")
+
+func shown_health() -> float:
+	var total = 0.0
+	for pip in current_scene.get_node("HUD")._pips: total += pip.size.x / 22.0
+	return snappedf(total, 0.01)
+
+func kill_player():
+	player.invincible_timer = 0.0
+	player.take_damage(ceili(player.health))
+	await frames(5)
+
+func test_rogue_death():
+	gm.mode = "rogue"
+	await load_level(1)
+	check(world.get_node("GameSetup").get_children().filter(func(n): return n is Checkpoint).is_empty(), "rogue has no checkpoints")
+	gm.player_max_health = 5
+	gm.current_level = 7
+	player.health = 1
+	player.invincible_timer = 0.0
+	player.take_damage(1)
+	await frames(5)
+	check(gm.current_level == 1 and gm.player_max_health == 3, "death resets the run")
+	check(current_scene.get_node("Player").health == 3, "new run starts at full health")
+
+func test_checkpoints():
+	await load_level(2)
+	var spots = world.get_node("GameSetup").spots
+	gm.player_max_health = 4
+	player.health = 1
+	player.collect_weapon("pulse_gun")
+	await put(player, spots[1].x, spots[1].y - 200.0)
+	check(gm.checkpoint == 1 and is_equal_approx(player.health, 1.4), "jumping over a flag counts and heals 10%%, health %s" % player.health)
+	check(is_equal_approx(shown_health(), 1.4), "HUD shows part of a heart")
+	await put(player, spots[2].x, spots[2].y)
+	check(gm.checkpoint == 2 and is_equal_approx(player.health, 1.8), "second flag moves the checkpoint on")
+	await put(player, spots[1].x, spots[1].y)
+	check(gm.checkpoint == 2 and is_equal_approx(player.health, 1.8), "going back neither undoes a checkpoint nor heals")
+
+	gm.orb_count = 6
+	var foes = world.get_node("Enemies").get_child_count()
+	world.get_node("Enemies").get_child(0).queue_free()
+	var shot = load("res://scripts/Projectile.gd").new()
+	shot.position = Vector2(100, 0)
+	world.add_child(shot)
+	await put(player, spots[2].x + 300.0, spots[2].y)
+	await kill_player()
+	check(current_scene == world and gm.current_level == 2, "death keeps the level")
+	check(abs(player.global_position.x - spots[2].x) < 5.0, "death returns to the checkpoint")
+	check(is_equal_approx(player.health, 2.0) and is_equal_approx(shown_health(), 2.0), "death gives back half health")
+	check(player.invincible_timer > 1.0, "short safety after returning")
+	check(gm.orb_count == 6 and "pulse_gun" in player.owned_weapons, "orbs and weapons are kept")
+	check(world.get_node("Enemies").get_child_count() == foes - 1, "beaten enemies stay beaten")
+	check(not is_instance_valid(shot), "shots are cleared")
+	await kill_player()
+	check(is_equal_approx(player.health, 2.0), "dying twice works")
+	gm.player_health = 3.4
+	await kill_player()
+	check(is_equal_approx(player.health, 3.4), "death gives back the health held at the flag")
+
+	await load_level(1)
+	gm.checkpoint = 0
+	await put(player, 700, 400)
+	await kill_player()
+	check(abs(player.global_position.x - 200.0) < 5.0, "death before any flag returns to the start")
+
+func test_healing():
+	gm.player_max_health = 6
+	for case in [["adventure", 4, 2.3], ["adventure", 5, 6.0], ["adventure", 6, 2.3], ["adventure", 10, 6.0], ["rogue", 5, 2.3]]:
+		gm.mode = case[0]
+		gm.current_level = case[1]
+		gm.player_health = 1.3
+		gm.advance_level()
+		check(is_equal_approx(gm.player_health, case[2]), "%s after level %d leaves %s health" % [case[0], case[1], gm.player_health])
+
+	gm.mode = "adventure"
+	await load_level(2)
+	gm.player_max_health = 5
+	player.health = 1.0
+	var PowerUp = load("res://scripts/PowerUp.gd")
+	for kind in ["mending_core", "mending_shard"]:
+		var item = PowerUp.new()
+		item.position = player.global_position + Vector2(0, -30)
+		item.setup(kind)
+		world.get_node("PowerUps").add_child(item)
+		await frames(4)
+		check(not is_instance_valid(item), "%s is picked up" % kind)
+	check(is_equal_approx(player.flag_heal(), 0.5), "mending adds up to 50%%, is %s" % player.flag_heal())
+	player.add_mending(0.3, 5.0)
+	check(is_equal_approx(player.flag_heal(), 0.5) and player.mend_timer > 30.0, "mending is capped and never shortened")
+	var spots = world.get_node("GameSetup").spots
+	await put(player, spots[1].x, spots[1].y)
+	check(is_equal_approx(player.health, 3.5), "a mended flag heals half, health %s" % player.health)
+	player.mend_timer = 0.05
+	await frames(6)
+	check(is_equal_approx(player.flag_heal(), 0.1), "mending wears off")
+	await put(player, spots[2].x, spots[2].y)
+	check(is_equal_approx(player.health, 4.0), "flags go back to 10%%, health %s" % player.health)
+
+	for mode in ["adventure", "rogue"]:
+		gm.mode = mode
+		gm.checkpoint = 0
+		await load_level(1)
+		var before = world.get_node("PowerUps").get_child_count()
+		var foe = world.get_node("Enemies/RangedEnemy1")
+		check(foe.mending_chance == 0.25, "ranged enemies can drop mending")
+		foe.mending_chance = 1.0
+		foe.die()
+		await frames(3)
+		var expected = before + (1 if mode == "adventure" else 0)
+		check(world.get_node("PowerUps").get_child_count() == expected, "mending drops only in adventure")
+		var cores = 0
+		for level in range(2, 51):
+			var plan = LevelPlan.new(level)
+			cores += plan.power_ups.filter(func(i): return i.kind == "mending_core").size()
+		check(cores >= 5, "levels offer mending cores, %d" % cores)
+	for level in range(2, 51):
+		if LevelPlan.new(level).power_ups.any(func(i): return i.kind == "mending_core"):
+			await load_level(level)
+			check(world.get_node("PowerUps").get_children().all(func(i): return i.power_type != "mending_core"), "no cores in rogue")
+			break
+
+func test_resume():
+	gm.current_level = 3
+	gm.next_speed_mult = 1.3
+	await load_level(3)
+	var spots = world.get_node("GameSetup").spots
+	player.collect_weapon("void_blade")
+	gm.orb_count = 7
+	await put(player, spots[2].x, spots[2].y)
+	gm.orb_count = 9
+	await press(KEY_ESCAPE)
+	await press(KEY_Q)
+	await frames(4)
+	await press(KEY_ENTER)
+	await frames(5)
+	world = current_scene
+	player = world.get_node("Player")
+	check(gm.current_level == 3 and gm.checkpoint == 2, "continue remembers the checkpoint")
+	check(abs(player.global_position.x - spots[2].x) < 5.0, "continue starts at the checkpoint")
+	check(gm.orb_count == 7 and world.get_node("HUD/OrbLabel").text == "Orbs: 7", "orbs return to the saved count")
+	check("void_blade" in player.owned_weapons and player.level_speed_mult == 1.3, "weapons and boosts survive")
+	for group in ["Enemies", "Collectibles", "PowerUps", "WeaponPickups"]:
+		for item in world.get_node(group).get_children():
+			check(item.global_position.x > spots[2].x - 130.0, "%s behind the checkpoint are gone" % group)
+	var cam = world.get_node("Camera2D")
+	check(abs(cam.get_screen_center_position().x - player.global_position.x) < 80.0, "camera starts on the player")
+
+	gm.checkpoint = 9
+	await load_level(2)
+	check(gm.checkpoint == 2 and abs(player.global_position.x - world.get_node("GameSetup").spots[2].x) < 5.0, "a save from an older layout still loads")
+
+func test_boss_retry():
+	for level in [5, 10]:
+		gm.checkpoint = 0
+		await load_level(level)
+		var boss = get_nodes_in_group("bosses")[0]
+		var home = boss.global_position.x
+		var spots = world.get_node("GameSetup").spots
+		await put(player, spots[-1].x, spots[-1].y)
+		player.invincible_timer = 99.0
+		await frames(120)
+		boss.health = 2
+		await kill_player()
+		check(boss.health == boss.max_health and abs(boss.global_position.x - home) < 40.0, "level %d boss starts over" % level)
+		check(world.get_node("HUD/BossBarFG").size.x == 300.0, "boss bar refills")
+
+func test_modes():
+	gm.current_level = 4
+	gm.save_run()
+	gm.mode = "rogue"
+	gm.current_level = 9
+	gm.save_run()
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_LEFT)
+	check(gm.mode == "adventure", "Left picks adventure")
+	await press(KEY_RIGHT)
+	check(gm.mode == "rogue", "Right picks rogue")
+	await press(KEY_LEFT)
+	await press(KEY_N)
+	check(gm.saved_level("adventure") == 4, "one press of N erases nothing")
+	await press(KEY_RIGHT)
+	await press(KEY_LEFT)
+	await press(KEY_N)
+	check(current_scene.name == "Title" and gm.saved_level("adventure") == 4, "changing mode cancels the erase")
+	await press(KEY_N)
+	await frames(4)
+	check(current_scene.name == "World" and gm.current_level == 1, "second press starts over")
+	check(gm.saved_level("adventure") == 0 and gm.saved_level("rogue") == 9, "the other mode's run is untouched")
+	world = current_scene
+	gm.mode = "rogue"
+	check(gm.load_run() and gm.current_level == 9, "rogue run still loads")
+
+func test_veil():
+	var foe = world.get_node("Enemies/Enemy3")
+	await put(foe, 1490, 470)
+	await put(player, 1490, 470)
+	await frames(80)
+	check(player.health == 3, "veil allows walking through enemies")
+	check(not foe.is_alerted, "veil hides the player")
+	player.invincible_timer = 0.0
+	player.owned_weapons = ["pulse_gun"]
+	player.current_weapon = "pulse_gun"
+	await put(player, foe.global_position.x, 470)
+	await frames(10)
+	check(foe.is_alerted, "enemy notices when the veil drops nearby")
+	check(player.health == 2, "contact hurts without the veil")
+	await frames(90)
+	check(player.health == 1, "standing in an enemy keeps hurting")
+
+func test_patrol():
+	await put(player, 20, 470)
+	var foes = world.get_node("Enemies").get_children()
+	var names = foes.map(func(f): return f.name)
+	var start = {}
+	await frames(40)
+	for f in foes: start[f.name] = f.global_position.y
+	await frames(900)
+	for i in foes.size():
+		check(is_instance_valid(foes[i]), "%s survived its patrol" % names[i])
+		if is_instance_valid(foes[i]):
+			check(abs(foes[i].global_position.y - start[names[i]]) < 20.0, "%s stayed on its platform" % names[i])
+
+func test_shots():
+	await clear_enemies()
+	await put(player, 1200, 470)
+	player.current_weapon = "pulse_gun"
+	var Projectile = load("res://scripts/Projectile.gd")
+	var shot = Projectile.new()
+	shot.direction = -1.0
+	shot.speed = 260.0
+	shot.position = player.global_position + Vector2(60, -30)
+	world.add_child(shot)
+	await frames(30)
+	check(player.health == 2, "enemy shot hits the player")
+
+	player.invincible_timer = 0.0
+	player.current_weapon = "dagger"
+	player._facing = 1.0
+	shot = Projectile.new()
+	shot.direction = -1.0
+	shot.speed = 260.0
+	shot.position = player.global_position + Vector2(60, -30)
+	world.add_child(shot)
+	player._attack()
+	await frames(6)
+	check(is_instance_valid(shot) and shot.from_player and shot.direction == 1.0, "dagger deflects shots")
+
+func test_hazards():
+	await clear_enemies()
+	await put(player, 2300, 460)
+	await frames(20)
+	check(player.health == 2, "spikes hurt")
+	await frames(75)
+	check(player.health == 1, "spikes keep hurting")
+	check(abs(world.get_node("Hazards/Laser1")._timer - world.get_node("Hazards/Laser2")._timer) > 1.0, "lasers are out of step")
+	player.health = 3
+	await put(player, 2960, 445)
+	await frames(6)
+	check(player.velocity.y < -700, "bounce pad launches")
+
+func test_crumble():
+	await clear_enemies()
+	var plat = world.get_node("Hazards/CrumbPlat4")
+	await put(player, 2600, 370)
+	await frames(100)
+	check(player.global_position.y > 380, "platform crumbles")
+	await frames(300)
+	check(plat.visible and not plat._collision.disabled, "crumbled platform comes back")
+
+func test_movement():
+	await clear_enemies()
+	await put(player, 200, 470)
+	await frames(10)
+	var x = player.global_position.x
+	Input.action_press("move_right")
+	await frames(30)
+	Input.action_release("move_right")
+	check(player.global_position.x > x + 80, "moves right")
+	for code in [KEY_A, KEY_D, KEY_W, KEY_SPACE, KEY_LEFT, KEY_UP]:
+		var e = InputEventKey.new()
+		e.physical_keycode = code
+		check(["move_left", "move_right", "jump"].any(func(a): return InputMap.event_is_action(e, a)), "key %d is bound" % code)
+	await frames(20)
+	await press(KEY_UP)
+	check(player.velocity.y < -200, "Up jumps")
+	player.max_dash_charges = 3
+	await frames(120)
+	check(player.dash_charges == 3, "landing refills all dash charges")
+
+	await put(player, 1030, 484)
+	player.global_position = Vector2(1034, 480)
+	Input.action_press("move_right")
+	player.velocity = Vector2(0, 50)
+	await frames(6)
+	check(player._wall_sliding, "slides on walls")
+	x = player.global_position.x
+	await press(KEY_SPACE)
+	await frames(6)
+	check(player.global_position.x < x - 20, "wall jump pushes away from the wall")
+	Input.action_release("move_right")
+
+func test_bosses():
+	for level in [5, 10]:
+		await load_level(level)
+		var boss = get_nodes_in_group("bosses")[0]
+		check(world.get_node("HUD/BossBarBG").visible, "boss bar shows on level %d" % level)
+		player.invincible_timer = 99.0
+		await go_to_exit()
+		check(not paused, "exit is locked on level %d" % level)
+		await put(player, 200, 470)
+		player.invincible_timer = 99.0
+		await frames(900)
+		check(is_instance_valid(boss) and boss.global_position.y < 480, "boss stays on its platform")
+		boss.health = 1
+		if level == 5: boss._shield_timer = 0.0
+		boss.take_damage(1)
+		await frames(5)
+		check(get_nodes_in_group("bosses").is_empty() and not world.get_node("HUD/BossBarBG").visible, "boss dies")
+		await go_to_exit()
+		check(paused, "exit opens after the boss")
+
+func test_weapons():
+	await clear_enemies()
+	var Soldier = load("res://scripts/Enemy.gd")
+	var foes = []
+	for x in [1190, 1290]:
+		var foe = Soldier.new()
+		foe.position = Vector2(x, 466)
+		foe.health = 10
+		world.get_node("Enemies").add_child(foe)
+		foe.set_physics_process(false)
+		foes.append(foe)
+	await put(player, 1130, 470)
+	player.invincible_timer = 99.0
+	player._facing = 1.0
+	player.current_weapon = "star_cannon"
+	player._attack()
+	await frames(40)
+	check(foes[0].health == 6 and foes[1].health == 6, "star cannon goes through enemies: %d %d" % [foes[0].health, foes[1].health])
+	player.current_weapon = "nebula_scatter"
+	player._attack()
+	await frames(40)
+	check(foes[0].health <= 3, "scatter lands several hits up close, health %d" % foes[0].health)
+	check(foes[1].health == 6, "scatter is short range")
+	for pair in [[2, "pulse_gun"], [12, "nebula_scatter"], [22, "star_cannon"]]:
+		gm.owned_weapons = ["dagger"]
+		if pair[0] > 2: gm.owned_weapons.append_array(["pulse_gun", "void_blade"])
+		if pair[0] > 12: gm.owned_weapons.append("nebula_scatter")
+		await load_level(pair[0])
+		var pickups = world.get_node("WeaponPickups").get_children()
+		check(pickups.size() == 1 and pickups[0].weapon_id == pair[1], "level %d offers %s" % pair)
+
+func test_saving():
+	check(not gm.load_run(), "no saved run to begin with")
+	gm.current_level = 6
+	gm.player_max_health = 5
+	gm.owned_weapons = ["dagger", "pulse_gun"]
+	gm.next_speed_mult = 1.3
+	gm.advance_level()
+	await load_level(7)
+	gm.current_level = 1
+	gm.owned_weapons = ["dagger"]
+	check(gm.load_run() and gm.current_level == 7 and gm.player_max_health == 5, "run is saved between levels")
+	check(gm.owned_weapons == ["dagger", "pulse_gun"] and gm.next_speed_mult == 1.3, "weapons and boosts are saved")
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_ENTER)
+	await frames(4)
+	check(current_scene.name == "World" and gm.current_level == 7, "title continues the run")
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_N)
+	await press(KEY_N)
+	await frames(4)
+	check(current_scene.name == "World" and gm.current_level == 1 and not gm.load_run(), "title starts a new game")
+
+func test_pause():
+	await press(KEY_ESCAPE)
+	check(paused, "Esc pauses")
+	await press(KEY_ESCAPE)
+	check(not paused, "Esc resumes")
+	await go_to_exit()
+	await press(KEY_ESCAPE)
+	check(paused, "Esc does not break out of the shop")
+	await load_level(1)
+	await press(KEY_ESCAPE)
+	await press(KEY_Q)
+	await frames(4)
+	check(not paused and current_scene.name == "Title", "Q quits to the title")
+
+func test_options():
+	var start = settings.values.duplicate()
+	await press(KEY_ESCAPE)
+	await press(KEY_O)
+	var menu = find_script("OptionsMenu.gd")
+	check(menu != null, "O opens the options from the pause menu")
+	settings.change("music", 0.5)
+	await press(KEY_LEFT)
+	check(settings.values.music < start.music + 0.01 and settings.values.music != 0.5, "arrows move the music slider, now %s" % settings.values.music)
+	for i in 3: await press(KEY_DOWN)
+	await press(KEY_SPACE)
+	check(settings.values.shake != start.shake, "arrows and Space flip a switch")
+	await press(KEY_ESCAPE)
+	check(paused and find_script("OptionsMenu.gd") == null, "Esc closes the options but not the pause menu")
+	await press(KEY_ESCAPE)
+	check(not paused, "Esc then resumes")
+	settings.change("effects", 0.25)
+	settings.change("shake", false)
+	settings.values.effects = 1.0
+	settings.values.shake = true
+	settings.load_values()
+	check(settings.values.effects == 0.25 and settings.values.shake == false, "settings are remembered")
+	check(is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index("Effects")), 0.25), "volume is applied")
+	player.take_damage(1)
+	check(world.get_node("Camera2D")._shake == 0.0, "shake can be turned off")
+	settings.change("shake", true)
+	player.invincible_timer = 0.0
+	player.take_damage(1)
+	check(world.get_node("Camera2D")._shake > 0.0, "a hit shakes the camera")
+	for key in start: settings.change(key, start[key])
+
+func find_script(file: String) -> Node:
+	for node in root.find_children("*", "", true, false):
+		if node.get_script() and node.get_script().resource_path.ends_with("/" + file) and not node.is_queued_for_deletion(): return node
+	return null
+
+func test_practice():
+	gm.current_level = 6
+	gm.save_run()
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_P)
+	var menu = find_script("LevelSelect.gd")
+	check(menu != null, "P opens the level list")
+	await press(KEY_ESCAPE)
+	check(find_script("LevelSelect.gd") == null and current_scene.name == "Title", "Esc closes it")
+	await press(KEY_P)
+	await press(KEY_DOWN)
+	await press(KEY_DOWN)
+	await press(KEY_RIGHT)
+	await press(KEY_ENTER)
+	await frames(6)
+	check(current_scene.name == "World" and gm.current_level == 22, "arrows and Enter pick a level, got %d" % gm.current_level)
+	check(gm.owned_weapons == ["dagger", "pulse_gun", "void_blade", "nebula_scatter", "star_cannon"] and gm.player_max_health == 5, "practice gives fitting gear")
+	player = current_scene.get_node("Player")
+	var spot = current_scene.get_node("GameSetup").spots[1]
+	await put(player, spot.x, spot.y)
+	check(gm.checkpoint == 1 and gm.saved_level("practice") == 22 and gm.saved_level("adventure") == 6, "practice keeps out of the saved run")
+	await press(KEY_ESCAPE)
+	await press(KEY_Q)
+	await frames(4)
+	await press(KEY_ENTER)
+	await frames(6)
+	check(gm.current_level == 6 and not gm.practice, "the saved run continues afterwards")
+
+func test_hints():
+	var hints = world.get_node("GameSetup").get_children().filter(func(n): return n is Label)
+	check(hints.size() == 8, "level 1 teaches, %d hints" % hints.size())
+	await frames(40)
+	check(hints[0].modulate.a == 1.0 and "Space" in hints[0].text, "first hint shows with key names")
+	check(hints[-1].modulate.a == 0.0, "far hints stay hidden")
+	settings.using_pad = true
+	await frames(3)
+	check("Left stick" in hints[0].text, "hints follow the gamepad")
+	settings.using_pad = false
+	for hint in hints: check("{" not in hint.text, "hint has no leftover placeholder")
+
+func test_play_log():
+	DirAccess.remove_absolute(play_log.file)
+	await load_level(2)
+	await frames(60)
+	player.take_damage(1, "spikes")
+	await kill_player()
+	await put(player, 200, 640)
+	await frames(5)
+	var lines = FileAccess.get_file_as_string(play_log.file).strip_edges().split("\n")
+	check(lines[0] == play_log.HEADER, "log starts with a header")
+	var events = Array(lines).slice(1).map(func(line): return line.split(",")[6])
+	check(events == ["start", "death", "fall"], "log has %s" % [events])
+	for line in lines: check(line.split(",").size() == 10, "every line has 10 fields")
+	check(float(lines[2].split(",")[7]) >= 0.9, "log counts the seconds")
+
+func test_sounds():
+	var pattern = RegEx.create_from_string('Sound\\.play\\(([^)]*)\\)')
+	var names = RegEx.create_from_string('"(\\w+)"')
+	var used = {"pulse_gun": true, "nebula_scatter": true, "star_cannon": true}
+	for file in DirAccess.get_files_at("res://scripts"):
+		if not file.ends_with(".gd"): continue
+		for call in pattern.search_all(FileAccess.get_file_as_string("res://scripts/" + file)):
+			for found in names.search_all(call.get_string(1)): used[found.get_string(1)] = true
+	used.erase("dagger")
+	for track in ["title", "zone1", "zone2", "zone3", "zone4", "zone5", "boss"]: used["music_" + track] = true
+	check(used.size() > 30, "found the sounds in use")
+	for id in used: check(ResourceLoader.exists("res://sounds/%s.wav" % id), "sound %s exists" % id)
+	var sound = root.get_node("Sound")
+	await load_level(5)
+	check(sound.track == "boss", "bosses have their own music")
+	get_nodes_in_group("bosses")[0].die()
+	check(sound.track == "zone1", "zone music returns after the boss")
+
+func test_plans():
+	var seen = {}
+	for level in range(2, 51):
+		var plan = LevelPlan.new(level)
+		check(str(plan.path) == str(LevelPlan.new(level).path), "level %d is the same every time" % level)
+		seen[str(plan.path)] = true
+		for hazard in plan.spikes + plan.lasers:
+			for point in plan.respawns:
+				check(abs(hazard.pos.x - point.x) > 80.0, "level %d respawns clear of hazards" % level)
+	check(seen.size() == 49, "every level is different")
+
+# Top left and size of everything solid in a plan. Movers cover their whole path.
+func solids(plan) -> Array:
+	return (plan.path + plan.ledges).filter(func(f): return f.kind != "bounce").map(func(f):
+		var h = {"block": f.get("h", 0.0), "ground": 32.0, "mover": 16.0, "crumble": 14.0}.get(f.kind, 18.0)
+		var rect = Rect2(f.x - f.w / 2.0, f.y, f.w, h)
+		if f.kind == "mover": rect = rect.merge(Rect2(rect.position + f.travel, rect.size))
+		return rect)
+
+func within_reach(from: Dictionary, spot: Vector2, half_width: float) -> bool:
+	var starts = [Vector2(from.x, from.y)]
+	if from.kind == "mover": starts.append(starts[0] + from.travel)
+	var rise = 540.0 if from.kind == "bounce" else 230.0
+	return starts.any(func(start):
+		return absf(spot.x - start.x) - half_width - from.w / 2.0 <= 200.0 and start.y - spot.y <= rise)
+
+func test_handmade():
+	for level in range(2, 11):
+		var plan = LevelPlan.new(level)
+		var pieces = plan.path + plan.ledges
+		var boxes = solids(plan)
+		for i in boxes.size():
+			for j in i:
+				check(not boxes[i].intersects(boxes[j]), "level %d pieces overlap at %s and %s" % [level, boxes[i], boxes[j]])
+				var low = boxes[i] if boxes[i].position.y > boxes[j].position.y else boxes[j]
+				var high = boxes[j] if low == boxes[i] else boxes[i]
+				var shared = minf(low.end.x, high.end.x) - maxf(low.position.x, high.position.x)
+				check(shared <= 0.0 or low.position.y - high.end.y >= 58.0, "level %d has no headroom at %s under %s" % [level, low, high])
+		for item in plan.foes:
+			if item.kind == "wisp": continue
+			check(pieces.any(func(f): return absf(item.pos.x - f.x) < f.w / 2.0 and is_equal_approx(item.pos.y + 4.0, f.y)), "level %d enemy stands on something at %s" % [level, item.pos])
+
+		var open = plan.path.duplicate()
+		var rest = plan.ledges.duplicate()
+		var grew = true
+		while grew:
+			grew = false
+			for piece in rest.duplicate():
+				if open.any(func(f): return within_reach(f, Vector2(piece.x, piece.y), piece.w / 2.0)):
+					open.append(piece)
+					rest.erase(piece)
+					grew = true
+		check(rest.is_empty(), "level %d has pieces out of reach: %s" % [level, rest])
+		for spot in plan.orbs + plan.power_ups.map(func(i): return i.pos) + [plan.weapon_spot, plan.relic]:
+			check(open.any(func(f): return within_reach(f, spot, 0.0)), "level %d pickup out of reach at %s" % [level, spot])
+			check(boxes.all(func(box): return not box.grow(8.0).has_point(spot)), "level %d pickup inside something at %s" % [level, spot])
+			check(spot.y > plan.top and spot.x < plan.width, "level %d pickup inside the level" % level)
+		for i in range(1, plan.respawns.size()):
+			check(plan.respawns[i].x > plan.respawns[i - 1].x, "level %d checkpoints run left to right" % level)
+
+func test_relics():
+	var spot = world.get_node("GameSetup").LEVEL_1_RELIC
+	await clear_enemies()
+	await put(player, 300, 350)
+	await put(player, spot.x, spot.y + 20.0)
+	check(gm.relics == [1], "level 1 relic is picked up")
+	await load_level(1)
+	check(find_script("Relic.gd") == null, "a found relic does not come back")
+	gm.relics = []
+	gm._ready()
+	check(gm.relics.map(func(n): return int(n)) == [1], "relics are remembered")
+	gm.reset()
+	check(gm.relics.size() == 1, "a new run keeps the relics")
+	gm.relics = range(1, 10)
+	await load_level(10)
+	check(player._body_sprite.self_modulate == Color.WHITE, "plain suit until the last relic")
+	var relic = find_script("Relic.gd")
+	await put(player, relic.position.x, relic.position.y + 20.0)
+	check(gm.relics.size() == 10 and player._body_sprite.self_modulate != Color.WHITE, "all ten turn the suit gold")
+
+	await load_level(4)
+	var wall = find_script("SecretWall.gd")
+	check(wall.modulate.a == 1.0, "the secret wall looks solid")
+	await put(player, wall.position.x, 280)
+	await frames(20)
+	check(wall.modulate.a < 0.5, "the secret wall fades around the player")
+
+func lone_foe(file: String, x: float) -> Node:
+	await clear_enemies()
+	var foe = load("res://scripts/" + file).new()
+	foe.position = Vector2(x, 464)
+	foe.health = 2
+	world.get_node("Enemies").add_child(foe)
+	return foe
+
+func test_wisp():
+	var wisp = await lone_foe("Wisp.gd", 3330)
+	wisp._home = Vector2(3330, 440)
+	await put(player, 3510, 470)
+	await frames(60)
+	check(not wisp.is_alerted and wisp.position.distance_to(wisp._home) < 110.0, "wisp hovers while the player is hidden")
+	player.owned_weapons = ["pulse_gun"]
+	player.current_weapon = "pulse_gun"
+	await frames(150)
+	check(player.health < 3 and player.last_hit == "touched Wisp", "wisp attacks a player it can see")
+	player.invincible_timer = 99.0
+	await put(player, 300, 350)
+	await frames(200)
+	check(wisp.position.distance_to(wisp._home) < 150.0, "wisp goes home again")
+	wisp.take_damage(2)
+	await frames(2)
+	check(not is_instance_valid(wisp), "wisp can be beaten")
+
+func test_hopper():
+	var hopper = await lone_foe("Hopper.gd", 1150)
+	player.current_weapon = "pulse_gun"
+	player.invincible_timer = 99.0
+	await put(player, 1330, 470)
+	var highest = 999.0
+	for i in 200:
+		await physics_frame
+		highest = minf(highest, hopper.position.y)
+	check(highest < 420.0, "hopper leaps")
+	check(hopper.position.x > 1200.0, "hopper closes in")
+	await put(player, 1750, 330)
+	player.set_physics_process(false)
+	await frames(400)
+	check(is_instance_valid(hopper) and hopper.position.y < 480.0, "hopper does not leap into the void")
+
+func test_crusher():
+	await load_level(4)
+	await clear_enemies()
+	var crusher = find_script("Crusher.gd")
+	await put(player, crusher.position.x - 200.0, 470)
+	await frames(60)
+	check(crusher.state == 0, "crusher waits")
+	player.invincible_timer = 0.0
+	await put(player, crusher.position.x, 470)
+	await frames(15)
+	check(player.health == 3, "crusher warns first")
+	await frames(40)
+	check(player.health == 2, "crusher hits once, health %s" % player.health)
+	await put(player, crusher.position.x - 200.0, 470)
+	await frames(200)
+	check(crusher.state == 0, "crusher resets")
+
+func test_slam():
+	await load_level(10)
+	var boss = get_nodes_in_group("bosses")[0]
+	player.invincible_timer = 999.0
+	await put(player, 1500, 470)
+	await frames(200)
+	check(not boss._slamming and boss._slam_timer == boss.SLAM_EVERY, "no slam in the first phase")
+	boss.health = int(boss.max_health * 0.5)
+	var waves = 0
+	var highest = 999.0
+	for i in 420:
+		await physics_frame
+		highest = minf(highest, boss.position.y)
+		waves = maxi(waves, world.get_children().filter(func(n): return n is Area2D and "proj_size" in n and n.proj_size.y == 26.0).size())
+	check(highest < 420.0, "guardian leaps in the second phase")
+	check(waves == 2, "a slam sends a wave each way, saw %d" % waves)
+
+func test_falls():
+	await load_level(3)
+	var spots = world.get_node("GameSetup").spots
+	await clear_enemies()
+	await put(player, spots[1].x, spots[1].y)
+	await put(player, spots[2].x + 200.0, 635)
+	await frames(8)
+	check(player.global_position.distance_to(spots[1]) < 30.0, "a fall beside the tower does not skip the climb")
+	await put(player, spots[2].x, spots[2].y)
+	await put(player, spots[2].x + 500.0, 635)
+	await frames(8)
+	check(player.global_position.distance_to(spots[2]) < 30.0, "a fall after the top returns to the top")
+
+# Proves the layout can be crossed, not that a player survives it.
+func test_levels_0(): await cross_levels(2)
+func test_levels_1(): await cross_levels(3)
+func test_levels_2(): await cross_levels(4)
+func test_levels_3(): await cross_levels(5)
+
+func cross_levels(first: int):
+	for level in range(first, 51, 4):
+		gm.checkpoint = 0
+		await load_level(level)
+		check(world.get_node("Enemies").get_child_count() > 0, "level %d has enemies" % level)
+		for boss in get_nodes_in_group("bosses"): boss.die()
+		var bot = Bot.new()
+		var start = Engine.get_physics_frames()
+		var done = await bot.play(self, world)
+		check(done, "level %d can be finished, stuck at %s" % [level, bot.stuck_at])
+		check(gm.checkpoint == world.get_node("GameSetup").spots.size() - 1, "level %d passes every checkpoint" % level)
+		print("level %d: %s in %ds, %d falls, %dpx" % [level, "ok" if done else "STUCK", (Engine.get_physics_frames() - start) / 60, bot.falls, player.level_width])
+
+func test_victory():
+	gm.checkpoint = 0
+	await load_level(50)
+	get_nodes_in_group("bosses")[0].die()
+	await frames(3)
+	await go_to_exit()
+	check(paused and gm.current_level == 50, "victory screen after level 50")
+	await press(KEY_ENTER)
+	await frames(5)
+	check(gm.current_level == 1 and not paused, "play again starts over")

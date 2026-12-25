@@ -1,0 +1,173 @@
+extends Node
+
+const LAST_LEVEL = 50
+const START_HEALTH = 3
+const START_DASHES = 2
+# Levels 1 to 10 each hide one relic. They stay found whatever happens to a run.
+const RELIC_LEVELS = 10
+# The level from which each weapon can turn up.
+const WEAPON_LEVELS = {"pulse_gun": 1, "void_blade": 1, "nebula_scatter": 11, "star_cannon": 21}
+
+# Adventure healing, as shares of the player's max health
+const FLAG_HEAL = 0.10
+const MAX_FLAG_HEAL = 0.50
+const RETURN_HEALTH = 0.50
+const FULL_HEAL_EVERY = 5
+
+# "adventure" returns to the last checkpoint on death, "rogue" starts the whole run again.
+var mode: String = "adventure"
+var save_files: Dictionary = {"adventure": "user://adventure.cfg", "rogue": "user://rogue.cfg", "practice": "user://practice.cfg"}
+# A run on a level picked from the title. It follows the adventure rules but has its own save.
+var practice: bool = false
+
+var relic_file: String = "user://relics.cfg"
+var relics: Array = []
+
+var current_level: int = 1
+var checkpoint: int = 0
+var player_health: float = START_HEALTH
+var player_max_health: int = START_HEALTH
+var max_dash_charges: int = START_DASHES
+var owned_weapons: Array = ["dagger"]
+var orb_count: int = 0
+
+# Shop boosts, set for one level at a time
+var next_speed_mult: float = 1.0
+var next_damage_mult: int = 1
+
+const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "next_speed_mult", "next_damage_mult"]
+
+func _ready():
+	var file = ConfigFile.new()
+	file.load(relic_file)
+	relics = file.get_value("relics", "levels", [])
+
+func find_relic(level: int):
+	if level in relics: return
+	relics.append(level)
+	var file = ConfigFile.new()
+	file.set_value("relics", "levels", relics)
+	file.save(relic_file)
+
+func _save_path() -> String:
+	return save_files["practice" if practice else mode]
+
+func save_run():
+	var file = ConfigFile.new()
+	for key in SAVED:
+		file.set_value("run", key, get(key))
+	file.save(_save_path())
+
+func saved_level(of_mode: String) -> int:
+	var file = ConfigFile.new()
+	if file.load(save_files[of_mode]) != OK: return 0
+	return clampi(file.get_value("run", "current_level", 1), 1, LAST_LEVEL)
+
+func last_played_mode() -> String:
+	var rogue_is_newer = FileAccess.get_modified_time(save_files["rogue"]) > FileAccess.get_modified_time(save_files["adventure"])
+	return "rogue" if rogue_is_newer else "adventure"
+
+func load_run() -> bool:
+	_clear()
+	var file = ConfigFile.new()
+	if file.load(_save_path()) != OK: return false
+	for key in SAVED:
+		set(key, file.get_value("run", key, get(key)))
+	current_level = clampi(current_level, 1, LAST_LEVEL)
+	player_health = clampf(player_health, 0.1, player_max_health)
+	return true
+
+func advance_level():
+	var full_heal = mode == "adventure" and current_level % FULL_HEAL_EVERY == 0
+	player_health = float(player_max_health) if full_heal else minf(player_health + 1.0, player_max_health)
+	current_level += 1
+	checkpoint = 0
+	orb_count = 0
+	save_run()
+
+func reset():
+	DirAccess.remove_absolute(_save_path())
+	_clear()
+
+func start_practice(level: int):
+	mode = "adventure"
+	practice = true
+	reset()
+	current_level = level
+	for id in WEAPON_LEVELS:
+		if WEAPON_LEVELS[id] < level: owned_weapons.append(id)
+	player_max_health = START_HEALTH + level / 10
+	player_health = player_max_health
+
+func _clear():
+	current_level = 1
+	checkpoint = 0
+	player_health = START_HEALTH
+	player_max_health = START_HEALTH
+	max_dash_charges = START_DASHES
+	owned_weapons = ["dagger"]
+	orb_count = 0
+	next_speed_mult = 1.0
+	next_damage_mult = 1
+
+func is_boss_level() -> bool:
+	return current_level % 10 == 0
+
+func is_miniboss_level() -> bool:
+	return current_level % 10 == 5
+
+func get_zone() -> int:
+	return (current_level - 1) / 10 + 1
+
+func get_zone_theme(zone: int = get_zone()) -> Dictionary:
+	match zone:
+		1: return {
+			"bg":     Color(0.04, 0.03, 0.12),
+			"plat":   Color(0.32, 0.18, 0.55, 0.92),
+			"accent": Color(0.12, 0.45, 0.55, 0.90),
+			"peak":   Color(0.60, 0.30, 0.90),
+			"gold":   Color(0.55, 0.40, 0.10, 0.95),
+			"goldhi": Color(0.80, 0.65, 0.15, 1.00),
+			"enemy":  Color(0.85, 0.25, 0.45),
+			"name":   "Cosmic Ruins",
+		}
+		2: return {
+			"bg":     Color(0.02, 0.03, 0.18),
+			"plat":   Color(0.10, 0.15, 0.55, 0.92),
+			"accent": Color(0.05, 0.30, 0.72, 0.90),
+			"peak":   Color(0.20, 0.10, 0.80),
+			"gold":   Color(0.10, 0.40, 0.60, 0.95),
+			"goldhi": Color(0.15, 0.60, 0.80, 1.00),
+			"enemy":  Color(0.35, 0.15, 0.85),
+			"name":   "Void Depths",
+		}
+		3: return {
+			"bg":     Color(0.06, 0.02, 0.10),
+			"plat":   Color(0.45, 0.08, 0.35, 0.92),
+			"accent": Color(0.12, 0.60, 0.25, 0.90),
+			"peak":   Color(0.70, 0.10, 0.55),
+			"gold":   Color(0.45, 0.15, 0.30, 0.95),
+			"goldhi": Color(0.65, 0.25, 0.50, 1.00),
+			"enemy":  Color(0.90, 0.45, 0.20),
+			"name":   "Nebula Gardens",
+		}
+		4: return {
+			"bg":     Color(0.10, 0.04, 0.01),
+			"plat":   Color(0.50, 0.22, 0.04, 0.92),
+			"accent": Color(0.78, 0.38, 0.04, 0.90),
+			"peak":   Color(0.90, 0.55, 0.05),
+			"gold":   Color(0.60, 0.30, 0.05, 0.95),
+			"goldhi": Color(0.90, 0.55, 0.10, 1.00),
+			"enemy":  Color(0.95, 0.20, 0.10),
+			"name":   "Star Forge",
+		}
+		_: return {
+			"bg":     Color(0.08, 0.08, 0.14),
+			"plat":   Color(0.70, 0.65, 0.42, 0.92),
+			"accent": Color(0.85, 0.80, 0.28, 0.90),
+			"peak":   Color(0.95, 0.90, 0.55),
+			"gold":   Color(0.75, 0.70, 0.30, 0.95),
+			"goldhi": Color(0.98, 0.95, 0.60, 1.00),
+			"enemy":  Color(0.90, 0.88, 0.95),
+			"name":   "Eternal Sanctum",
+		}

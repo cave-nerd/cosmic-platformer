@@ -1,0 +1,230 @@
+# Cosmic Platformer — Game Design Document
+
+## Core Vision
+A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Classic platformer feel with deep combat and exploration. Placeholder shapes for now — textures by nanobanana later.
+
+---
+
+## Level Structure
+
+- **50 total levels** across 5 zones (10 levels per zone)
+- Each level has a clear **Level Exit portal** at the far right end
+- Boss fights every 10 levels: **Levels 10, 20, 30, 40, 50**
+- Mini-boss fights at: **Levels 5, 15, 25, 35, 45**
+- The exit stays locked until the boss or mini-boss is defeated
+- Clearing level 50 shows the victory screen
+- Player retains weapons and orb count resets each level
+- Levels 1–10 are hand-made. Level 1 lives in `World.tscn` and levels 2–10 in `HandmadeLevels.gd`
+- Levels 11–50 are laid out by `LevelPlan.gd` from the level number, so each one is different but always the same when replayed
+- Gaps are crossed by steps, moving platforms, crumbling planks or bounce pads, depending on the zone
+- In levels 11–50 spikes and laser gates can turn up on any stretch of ground
+- Player gains +1 HP on level clear (up to max)
+
+### Hand-made Levels
+| Level | Name | Idea |
+|-------|------|------|
+| 1 | First Crossing | Teaches the controls |
+| 2 | The Broken Bridge | A crumbling high road with a richer low road underneath |
+| 3 | The Watchtower | Zigzag up a tower full of shooters, then down the far side |
+| 4 | The Sunken Hall | Shield guards in roofed halls, or a way over the roof |
+| 5 | Sentinel's Gate | Mini-boss arena with ledges and springboards |
+| 6 | The Laser Locks | Beam corridors to time or dash through |
+| 7 | Springboard Gardens | Islands high in the air, reached by bounce pads |
+| 8 | The Drift | Moving platforms with hardly any ground |
+| 9 | The Long Fall | Starts at the top of the world and drops to the bottom |
+| 10 | The Guardian's Throne | Golden stairs to a tiered boss arena |
+
+### Zone Themes
+| Zone | Levels | Name             | Color Palette         |
+|------|--------|------------------|-----------------------|
+| 1    | 1–10   | Cosmic Ruins     | Purple / Teal         |
+| 2    | 11–20  | Void Depths      | Dark Blue / Indigo    |
+| 3    | 21–30  | Nebula Gardens   | Magenta / Green       |
+| 4    | 31–40  | Star Forge       | Orange / Red          |
+| 5    | 41–50  | Eternal Sanctum  | Gold / White          |
+
+---
+
+## Combat System
+
+### Melee Weapons
+- **Dagger** — Fast, low damage (1). Assassin's weapon — grants Misty Veil stealth when equipped.
+- **Void Blade** — Slow, high damage (2), sweeps wide, knocks enemies back.
+
+### Projectile Weapons
+- **Alien Pulse Gun** — Rapid teal energy bolts, medium range.
+- **Nebula Scatter** — Five-shot spread, short range (from level 11).
+- **Star Cannon** — Slow heavy bolt (4), pierces enemies (from level 21).
+
+### Future Utility
+- **Grappling Hook** — Mid-game unlock (~level 25 area). Swing across gaps.
+
+### Weapon Cycling
+- **E** key cycles through owned weapons.
+- Weapons found as pickups in the world.
+
+---
+
+## Misty Veil (Dagger Stealth)
+
+When the Dagger is equipped:
+- Player becomes semi-transparent (misty blue tint, 50% opacity)
+- Enemies **will not detect or attack** the player
+- Player can **phase through enemy contact** without taking damage
+- Veil **breaks for 0.5s** when the player attacks
+- Taking damage also reveals the player (invincibility flash overrides veil)
+- Boss enemies **ignore the veil** — they always detect the player
+
+---
+
+## Enemies
+
+### Regular Enemies (all levels)
+- Patrols platform, chases when player enters 200px detection radius
+- Detection is blocked by Misty Veil
+- Stats scale per zone: HP 2→6, Speed 55→105
+
+### Wisp (levels 3-10)
+- Flies. Hovers around one spot, then lunges in pulses at a player it can see, and gives up when drawn too far from home
+
+### Hopper (levels 2, 4, 6, 7, 9 and some from 11 on)
+- Crouches, then leaps at the player. Never leaps where there is no ground to land on
+
+### Crusher (levels 4 and 9)
+- A hanging stone that shakes, then slams down when the player walks underneath. It can't be destroyed
+
+### Mini-Boss (levels 5, 15, 25, 35, 45)
+- **Nebula Sentinel** — HP: 10–18 (scales with zone)
+- Phase 1: Patrol + dash attack
+- Phase 2 (<40% HP): Faster dashes, brief shield (invincible) on each dash
+- Drops 3 orbs on death
+
+### Boss (levels 10, 20, 30, 40, 50)
+- **Void Guardian** — HP: 20–40 (scales with zone)
+- Phase 1: Patrol + fires 1 projectile burst
+- Phase 2 (<60% HP): Chases player, fires 2-shot burst
+- Phase 3 (<30% HP): Fast chase, 3-shot spread burst
+- From phase 2: turns gold, leaps and sends a shockwave along the floor both ways. Ledges are safe and a blade can deflect it
+- Drops 5 orbs on death
+- Boss health bar shown at top of HUD
+
+---
+
+## Player
+
+- **Movement**: Left/Right or A/D (or gamepad), double jump (Space/Up/W), wall jump
+  - First jump: moderate height (~138px)
+  - Double jump: extra lift (~215px from apex)
+- **Attack**: Z or J
+- **Dash**: Shift or K
+- **Cycle weapon**: E key
+- **Starting HP**: 3 (max 3; clearing a level restores 1, or everything after levels 5, 10, 15... in Adventure)
+- **Respawn**: Falling returns the player to the last solid ground reached
+
+---
+
+## Title, Pause and Saving
+
+- **Title**: Left/Right picks the mode, Enter continues its saved run (or starts one), N twice starts a new game
+- **Pause**: Esc or gamepad Start; Q or gamepad Back quits to the title
+- Each mode has its own saved run
+- **Practice** (P or RB on the title): play any level with fitting weapons and health. It follows the Adventure rules and never touches the saved runs
+- **Options** (O or LB on the title or pause screen): music and effects volume, fullscreen (also F11), screen shake, play log folder
+- **Adventure**: flags on each stretch of solid ground after the start save and heal 10% of max health. Dying returns the player to the last flag with the health they had there, or half if that is more; orbs, weapons and beaten enemies are kept, bosses start over
+- **Mending** (Adventure only) makes flags heal more for a time, up to 50%: a mending core on some towers adds 30% for 40s, a shard dropped by a quarter of ranged and shielded enemies adds 10% for 20s
+- The healing numbers are constants at the top of `GameManager.gd`; the item strengths are in `PowerUp.gd`
+- **Rogue**: no flags. The run is saved between levels, and dying deletes it and restarts at level 1
+
+---
+
+## Relics
+
+- Levels 1–10 each hide one relic: on a side ledge, above the camera or behind a fake wall that fades when walked into
+- Relics are saved apart from the runs, so they survive dying, new games and Rogue. They also count in practice
+- The title shows the total, the practice list marks levels with a star, and the shop says whether the level's relic was found
+- Finding all ten turns the suit gold
+
+---
+
+## Sound
+
+- Every effect and music loop is made by `tools/make_sounds.py`. Replacing a file in `sounds/` with another WAV of the same name swaps it
+- One loop per zone, one for bosses and one for the title
+
+---
+
+## Alpha Testing
+
+- Level 1 shows short prompts that name the keyboard or gamepad controls, whichever was used last
+- The game writes `playtest_log.csv` in its user folder: level starts, deaths and their causes, falls, checkpoints, clears and times. Nothing is sent anywhere
+- `tools/export.sh` builds the Linux and Windows zips in `build/`
+- `tools/read_logs.py log1.csv log2.csv` sums the logs up per level
+
+---
+
+## Collectibles
+
+- **Orbs** — scattered through levels and dropped by enemies/bosses
+- Shown in HUD as running count
+- Spent in the shop between levels: max HP and dash charges last for the run, speed and damage for the next level
+
+---
+
+## HUD Elements
+
+| Element       | Position       | Description                          |
+|---------------|----------------|--------------------------------------|
+| HP            | Top-left       | "HP: * * *" style display            |
+| Orbs          | Below HP       | "Orbs: N"                            |
+| Weapon        | Below Orbs     | "[Current Weapon Name]"              |
+| Level         | Below Weapon   | "Level N  Zone name"                 |
+| Boss Bar      | Top-center     | Red bar + boss name, hidden normally |
+| Pickup Flash  | Center-screen  | Fades in/out on weapon pickup        |
+
+---
+
+## Texture Reference for nanobanana
+
+### Player
+- `Player/Sprite` — 32×64 rect — cosmic adventurer, teal/cyan suit
+
+### Enemies
+- `Enemies/Enemy*` — 28×48 — basic alien soldiers, red/pink tones
+- `Enemies/MiniBoss` — 40×60 — armored sentinel, purple/violet
+- `Enemies/Boss` — 60×84 — large void guardian, deep crimson + orange crown
+
+### Platforms
+- `Platforms/Ground*` — ground-level bedrock, dark stone texture
+- `Platforms/Platform*` — floating purple crystal platforms
+- `Platforms/Z4_Isle*` — teal/aqua crystal islands
+- `Platforms/Z5_Gate/Throne/Final` — golden sanctum stone
+
+### Moving Platforms
+- `VoidBridge*` — vertical movers, soft purple glow edges
+- `SpireLift*` — vertical elevators, bright teal
+- `ChasmHop*` / `RiftDrift*` — horizontal sliders, dark rock
+- `SanctumFloat` — diagonal floater, gold shimmer
+
+### Collectibles
+- `Collectibles/Orb*` — 18×18 — glowing yellow-gold spheres
+
+### Weapon Pickups
+- `WeaponPickups/PulseGunPickup` — 30×8 horizontal, teal glow
+- `WeaponPickups/VoidBladePickup` — 7×32 vertical, purple glow
+
+### UI / Effects
+- `LevelExit` — 64×72 portal frame, cyan outer / purple inner glow
+- Projectile bolts — 18×5, teal (pulse gun), red (boss)
+- Orb drops from enemies — 18×18 yellow-gold
+
+---
+
+## Technical Notes
+
+- **Engine**: Godot 4.6, GDScript
+- **Physics**: CharacterBody2D + move_and_slide
+- **Moving Platforms**: AnimatableBody2D with direct global_position assignment
+- **GameManager**: Autoload singleton — persists level/health/weapons between scenes
+- **Level progression**: GameManager.advance_level() → reload_current_scene()
+- **World size**: about 2400–5000px wide for levels 1–10 (levels 3, 7 and 9 are also taller), up to 11000px for the rest
+- **Tests**: `GODOT=<godot> tests/run.sh`

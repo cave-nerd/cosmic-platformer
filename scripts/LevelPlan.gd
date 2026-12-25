@@ -1,0 +1,200 @@
+extends RefCounted
+# Lays out levels 11-50 from the level number alone, so a level is the same every time.
+# Levels 2-10 come from HandmadeLevels.
+# `path` lists the footholds from start to exit in order; y is always the surface.
+
+const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
+
+const GROUND_Y = 468.0
+const MOVER_WIDTH = 130.0
+const PAD_WIDTH = 75.0
+const CROSSINGS = {
+	1: ["steps", "movers"],
+	2: ["movers", "steps", "crumble"],
+	3: ["bounce", "steps", "movers"],
+	4: ["crumble", "movers", "bounce"],
+	5: ["steps", "crumble", "bounce", "movers"],
+}
+
+var level: int
+var zone: int
+var is_boss: bool
+var is_miniboss: bool
+var hardness: float
+
+var path: Array[Dictionary] = []
+var ledges: Array[Dictionary] = []
+var spikes: Array[Dictionary] = []
+var lasers: Array[Dictionary] = []
+var foes: Array[Dictionary] = []
+var orbs: Array[Vector2] = []
+var power_ups: Array[Dictionary] = []
+var respawns: Array[Vector2] = []
+var weapon_spot: Vector2
+var boss_spot: Vector2
+var exit_spot: Vector2
+var width: float
+var columns: Array[Rect2] = []
+var hints: Array = []
+var crushers: Array[Dictionary] = []
+var secrets: Array[Rect2] = []
+var relic: Vector2
+var top: float = -200.0
+# How far above a flag the player can pass and still set it off.
+var flag_reach: float = 900.0
+
+var _rng = RandomNumberGenerator.new()
+var _x: float = 0.0
+var _y: float = GROUND_Y
+
+func _init(number: int):
+	level = number
+	var step = (level - 1) % 10
+	zone = (level - 1) / 10 + 1
+	is_miniboss = step == 4
+	is_boss = step == 9
+	hardness = (level - 1) / 49.0
+	if level in HandmadeLevels.NAMES:
+		HandmadeLevels.new().lay_out(self)
+		return
+	_rng.seed = level * 7919
+
+	_add_ground(460.0, GROUND_Y)
+	var stretches = 3 if is_boss or is_miniboss else 3 + zone / 2 + step / 4
+	var crossing = ""
+	for i in stretches:
+		crossing = _pick(CROSSINGS[zone].filter(func(c): return c != crossing))
+		call("_cross_" + crossing)
+		_x += _gap()
+		if i == stretches - 1:
+			_add_finish()
+		else:
+			_add_stretch(i == 0)
+	width = _x
+
+func _pick(options: Array):
+	return options[_rng.randi_range(0, options.size() - 1)]
+
+func _gap() -> float:
+	return _rng.randf_range(80.0, 110.0) + 70.0 * hardness
+
+func _next_height() -> float:
+	return clampf(_y + _rng.randf_range(-100.0, 100.0), 240.0, 440.0)
+
+func _add_foothold(kind: String, w: float, y: float, extra: Dictionary = {}) -> Dictionary:
+	var foothold = {"kind": kind, "x": _x + w / 2.0, "y": y, "w": w}
+	foothold.merge(extra)
+	path.append(foothold)
+	_x += w
+	_y = y
+	return foothold
+
+func _add_ground(w: float, y: float) -> float:
+	var left = _x
+	_add_foothold("ground", w, y)
+	respawns.append(Vector2(left + 60.0, y - 10.0))
+	return left
+
+func _add_foe(kind: String, x: float, y: float):
+	foes.append({"kind": kind, "pos": Vector2(x, y - 4.0)})
+
+func _foe_kind() -> String:
+	if is_boss: return "soldier"
+	var roll = _rng.randf()
+	if level >= 3 and roll < 0.25: return "ranged"
+	if level >= 4 and roll < 0.45: return "shielded"
+	if level > 10 and roll > 0.88: return "hopper"
+	return "soldier"
+
+# --- Crossings over the void ---
+
+func _cross_steps():
+	for i in _rng.randi_range(2, 3) + int(hardness > 0.5):
+		_x += _gap()
+		var w = _rng.randf_range(110.0, 180.0) * (1.0 - 0.25 * hardness)
+		var step = _add_foothold("platform", w, _next_height())
+		if w >= 125.0 and _rng.randf() < 0.3 + 0.3 * hardness and not is_boss:
+			_add_foe("soldier", step.x, step.y)
+		if _rng.randf() < 0.6:
+			orbs.append(Vector2(step.x, step.y - 40.0))
+
+func _cross_movers():
+	for i in 1 + (_rng.randi_range(0, 1) if zone > 1 else 0):
+		_x += _gap()
+		var timing = {"speed": _rng.randf_range(0.4, 0.6) + 0.2 * hardness, "phase": _rng.randf_range(0.0, 2.0)}
+		if _rng.randf() < 0.5:
+			var slide = _rng.randf_range(120.0, 200.0)
+			timing["travel"] = Vector2(slide, 0)
+			_add_foothold("mover", MOVER_WIDTH, _next_height(), timing)
+			_x += slide
+		else:
+			timing["travel"] = Vector2(0, -_rng.randf_range(80.0, 140.0))
+			_add_foothold("mover", MOVER_WIDTH, 440.0, timing)
+		orbs.append(Vector2(_x - MOVER_WIDTH / 2.0, _y - 60.0))
+
+func _cross_crumble():
+	for i in _rng.randi_range(2, 3) + int(hardness > 0.7):
+		_x += _gap() * 0.9
+		var plank = _add_foothold("crumble", 120.0 - (zone - 1) * 8.0, _next_height())
+		if i == 1:
+			orbs.append(Vector2(plank.x, plank.y - 40.0))
+
+func _cross_bounce():
+	_x += _gap()
+	var pad = _add_foothold("bounce", PAD_WIDTH, 460.0)
+	for i in 2:
+		orbs.append(Vector2(pad.x, 290.0 - 60.0 * i))
+	_x += _gap()
+	_add_foothold("platform", 150.0, _rng.randf_range(220.0, 290.0))
+
+# --- Solid ground between crossings ---
+
+func _add_stretch(has_weapon: bool):
+	var w = _rng.randf_range(480.0, 760.0)
+	var y = GROUND_Y - 20.0 * _rng.randi_range(0, 2)
+	var left = _add_ground(w, y)
+
+	var features = ["tower"]
+	if level >= 3: features.append("spikes")
+	if level >= 6: features.append("lasers")
+	match _pick(features):
+		"tower":
+			_add_tower(left + w / 2.0, y)
+		"spikes":
+			for i in 1 + int(hardness > 0.4):
+				spikes.append({"pos": Vector2(left + w * (0.45 + 0.35 * i), y - 6.0), "w": _rng.randf_range(60.0, 90.0)})
+		"lasers":
+			for i in 1 + int(hardness > 0.4):
+				lasers.append({"pos": Vector2(left + w * (0.4 + 0.35 * i), y - 190.0), "phase": 0.5 * i})
+
+	if has_weapon:
+		var ledge_x = left + w - 90.0
+		ledges.append({"x": ledge_x, "y": y - 120.0, "w": 110.0})
+		weapon_spot = Vector2(ledge_x, y - 160.0)
+
+	var count = int(w / 260.0) + int(hardness > 0.5)
+	if is_boss: count = 1
+	for i in count:
+		_add_foe(_foe_kind(), left + 200.0 + (w - 250.0) * (i + 0.5) / count, y)
+
+func _add_tower(x: float, y: float):
+	var floors = _rng.randi_range(2, 3)
+	var side = _pick([-1.0, 1.0])
+	for i in floors:
+		var ledge = {"x": x + side * 70.0, "y": y - 110.0 * (i + 1), "w": 110.0}
+		ledges.append(ledge)
+		orbs.append(Vector2(ledge.x, ledge.y - 36.0))
+		side = -side
+	orbs.pop_back()
+	var top = ledges.back()
+	power_ups.append({"kind": _pick(["speed_boost", "shield", "damage_boost", "mending_core"]), "pos": Vector2(top.x, top.y - 36.0)})
+
+func _add_finish():
+	var w = 1100.0 if is_boss or is_miniboss else 620.0
+	var left = _add_ground(w, GROUND_Y)
+	boss_spot = Vector2(left + 700.0, GROUND_Y - 4.0)
+	exit_spot = Vector2(left + w - 80.0, GROUND_Y)
+	if not is_boss:
+		_add_foe(_foe_kind(), left + 330.0, GROUND_Y)
+	for i in 3:
+		orbs.append(Vector2(left + 180.0 + 45.0 * i, GROUND_Y - 34.0))

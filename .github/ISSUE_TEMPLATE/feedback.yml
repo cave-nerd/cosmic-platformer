@@ -1,0 +1,31 @@
+name: Bug or feedback
+description: Something broke, felt unfair, or was great
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: For a bug, say what you were doing just before it.
+    validations:
+      required: true
+  - type: input
+    id: level
+    attributes:
+      label: Which level and mode?
+      placeholder: Level 6, Adventure
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: It's in the top right corner of the title screen.
+      placeholder: v0.3.0-alpha
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows, Linux]
+  - type: dropdown
+    id: input
+    attributes:
+      label: Playing with
+      options: [Keyboard, Gamepad]

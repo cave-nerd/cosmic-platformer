@@ -1,0 +1,164 @@
+extends Control
+
+const Art = preload("res://scripts/Art.gd")
+const LevelSelect = preload("res://scripts/LevelSelect.gd")
+const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
+
+const MODES = {
+	"adventure": "Flags save your progress and heal a little.\nDying returns you to the last one.",
+	"rogue": "One life for the whole run.\nDying sends you back to level 1.",
+}
+const PANEL_SIZE = Vector2(340, 120)
+
+var _panels: Dictionary = {}
+var _prompt: Button
+var _erase_prompt: Button
+var _overlay: CanvasLayer
+var _erase_armed: bool = false
+
+func _ready():
+	GameManager.practice = false
+	Sound.music("title")
+	GameManager.mode = GameManager.last_played_mode()
+	var back = ColorRect.new()
+	back.color = Color(0.04, 0.03, 0.12)
+	back.size = Vector2(1152, 648)
+	back.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(back)
+	for i in 140:
+		var star = ColorRect.new()
+		star.color = Color(0.8, 0.85, 1.0, randf_range(0.2, 0.9))
+		star.size = Vector2.ONE * randf_range(1.0, 3.0)
+		star.position = Vector2(randf() * 1152.0, randf() * 648.0)
+		add_child(star)
+
+	for item in [[Art.PORTAL, 210.0, Vector2(760, 370)], [Art.PLAYER, 120.0, Vector2(400, 370)]]:
+		var spr = Art.standing(item[0], item[1])
+		spr.position += item[2]
+		add_child(spr)
+
+	_label("COSMIC PLATFORMER", 60, 56, Color(0.75, 0.9, 1.0))
+	_label("Relics %d of %d" % [GameManager.relics.size(), GameManager.RELIC_LEVELS], 134, 18, Color(1.0, 0.85, 0.35))
+	_add_panel("adventure", Vector2(222, 390))
+	_add_panel("rogue", Vector2(590, 390))
+	_prompt = _button("", Vector2(326, 516), 500, 22, Color(1.0, 0.9, 0.5), _continue)
+	_erase_prompt = _button("", Vector2(326, 550), 500, 16, Color(0.7, 0.7, 0.95), _new_game)
+	var grey = Color(0.65, 0.75, 0.95)
+	_button("[P / RB]  Practice a level", Vector2(206, 580), 260, 16, grey, _open.bind(LevelSelect))
+	_button("[O / LB]  Options", Vector2(476, 580), 200, 16, grey, _open.bind(OptionsMenu))
+	_button("[Q / Back]  Quit", Vector2(686, 580), 260, 16, grey, _quit)
+	var version = _label("v" + PlayLog.version, 8, 14, Color(0.5, 0.55, 0.75))
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version.size.x = 1140
+	_label("Move: arrows or A D    Jump: Space    Attack: Z    Dash: Shift    Weapon: E    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
+	_choose(GameManager.mode)
+
+func _add_panel(mode: String, pos: Vector2):
+	var panel = Panel.new()
+	panel.position = pos
+	panel.size = PANEL_SIZE
+	panel.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT: _choose(mode))
+	add_child(panel)
+	_panels[mode] = panel
+	var level = GameManager.saved_level(mode)
+	var status = "Saved at level %d" % level if level > 0 else "No saved run"
+	_label(mode.to_upper(), 8, 22, Color(0.9, 0.95, 1.0), panel)
+	_label(MODES[mode], 40, 15, Color(0.75, 0.78, 0.95), panel)
+	_label(status, 90, 14, Color(0.5, 0.95, 0.8), panel)
+
+func _label(text: String, y: float, font_size: int, color: Color, parent: Control = self) -> Label:
+	var label = Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.size.x = PANEL_SIZE.x if parent != self else 1152.0
+	label.position.y = y
+	parent.add_child(label)
+	return label
+
+func _button(text: String, pos: Vector2, width: float, font_size: int, color: Color, action: Callable) -> Button:
+	var button = Button.new()
+	button.text = text
+	button.flat = true
+	button.focus_mode = FOCUS_NONE
+	button.position = pos
+	button.size.x = width
+	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_color_override("font_color", color)
+	button.pressed.connect(action)
+	add_child(button)
+	return button
+
+func _choose(mode: String):
+	GameManager.mode = mode
+	_erase_armed = false
+	for key in _panels:
+		var style = StyleBoxFlat.new()
+		var chosen = key == mode
+		style.bg_color = Color(0.16, 0.11, 0.34) if chosen else Color(0.07, 0.05, 0.17)
+		style.border_color = Color(1.0, 0.9, 0.5) if chosen else Color(0.25, 0.22, 0.42)
+		style.set_border_width_all(3 if chosen else 1)
+		style.set_corner_radius_all(8)
+		_panels[key].add_theme_stylebox_override("panel", style)
+	_show_prompts()
+
+func _show_prompts():
+	var has_run = GameManager.saved_level(GameManager.mode) > 0
+	_prompt.text = "[Left / Right]  Choose mode      [Enter / Start]  " + ("Continue" if has_run else "Play")
+	if not has_run:
+		_erase_prompt.text = ""
+	elif _erase_armed:
+		_erase_prompt.text = "Press again to erase your %s run and start over" % GameManager.mode.capitalize()
+	else:
+		_erase_prompt.text = "[N / Y button]  New game"
+
+func _input(event):
+	if event.is_echo() or is_instance_valid(_overlay): return
+	if event.is_action_pressed("move_left"):
+		_choose("adventure")
+		Sound.play("menu")
+	elif event.is_action_pressed("move_right"):
+		_choose("rogue")
+		Sound.play("menu")
+	elif event.is_action_pressed("confirm"):
+		_continue()
+	elif event.is_action_pressed("new_game"):
+		_new_game()
+	elif event.is_action_pressed("options"):
+		_open(OptionsMenu)
+	elif event.is_action_pressed("level_select"):
+		_open(LevelSelect)
+	elif event.is_action_pressed("quit_to_title"):
+		_quit()
+
+func _continue():
+	GameManager.load_run()
+	_play()
+
+func _new_game():
+	if GameManager.saved_level(GameManager.mode) == 0: return
+	if _erase_armed:
+		GameManager.reset()
+		_play()
+	else:
+		_erase_armed = true
+		_show_prompts()
+
+func _open(screen: Script):
+	Sound.play("menu")
+	_overlay = screen.new()
+	if screen == LevelSelect: _overlay.chosen.connect(_practice)
+	add_child(_overlay)
+
+func _practice(level: int):
+	GameManager.start_practice(level)
+	_play()
+
+func _quit():
+	get_tree().quit()
+
+func _play():
+	set_process_input(false)
+	get_tree().change_scene_to_file.call_deferred("res://scenes/World.tscn")

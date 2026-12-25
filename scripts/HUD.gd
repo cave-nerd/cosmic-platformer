@@ -1,0 +1,82 @@
+extends CanvasLayer
+
+const PIP = Vector2(22, 14)
+
+var _flash_tween: Tween
+var _pips: Array[ColorRect] = []
+var _mend_label: Label
+
+@onready var health_label:   Label    = $HealthLabel
+@onready var orb_label:      Label    = $OrbLabel
+@onready var weapon_label:   Label    = $WeaponLabel
+@onready var pickup_label:   Label    = $PickupLabel
+@onready var level_label:    Label    = $LevelLabel
+@onready var boss_bar_bg:    ColorRect = $BossBarBG
+@onready var boss_bar_fg:    ColorRect = $BossBarFG
+@onready var boss_name_lbl:  Label    = $BossNameLabel
+
+func _ready():
+	_mend_label = Label.new()
+	_mend_label.position = Vector2(20, 140)
+	_mend_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.8))
+	add_child(_mend_label)
+
+func _process(_delta):
+	var player = get_node("/root/World/Player")
+	_mend_label.visible = player.mend_timer > 0.0
+	if _mend_label.visible:
+		_mend_label.text = "Flags heal %d%%  (%ds)" % [roundi(player.flag_heal() * 100.0), ceili(player.mend_timer)]
+
+func update_health(hp: float):
+	health_label.text = "HP"
+	while _pips.size() < GameManager.player_max_health:
+		var spot = Vector2(52 + _pips.size() * (PIP.x + 4), 25)
+		_pip(spot, Color(0.2, 0.22, 0.34))
+		_pips.append(_pip(spot, Color(0.35, 0.9, 1.0)))
+	for i in _pips.size():
+		_pips[i].size.x = PIP.x * clampf(hp - i, 0.0, 1.0)
+
+func _pip(spot: Vector2, color: Color) -> ColorRect:
+	var rect = ColorRect.new()
+	rect.position = spot
+	rect.size = PIP
+	rect.color = color
+	add_child(rect)
+	return rect
+
+func add_orb():
+	GameManager.orb_count += 1
+	show_orbs()
+
+func show_orbs():
+	orb_label.text = "Orbs: " + str(GameManager.orb_count)
+
+func update_weapon(weapon_name: String, desc: String = "", just_picked_up: bool = false):
+	weapon_label.text = "[" + weapon_name + "]"
+	if just_picked_up and desc != "":
+		_flash_pickup(weapon_name + "\n" + desc)
+
+func show_boss_bar(boss_name: String):
+	boss_name_lbl.text = boss_name
+	boss_bar_bg.visible = true
+	boss_bar_fg.visible = true
+	boss_name_lbl.visible = true
+
+func update_boss_health(hp: int, max_hp: int):
+	boss_bar_fg.size.x = 300.0 * float(max(hp, 0)) / float(max_hp)
+	if hp <= 0:
+		boss_bar_bg.visible = false
+		boss_bar_fg.visible = false
+		boss_name_lbl.visible = false
+
+func show_message(msg: String, color: Color = Color.WHITE):
+	pickup_label.add_theme_color_override("font_color", color)
+	_flash_pickup(msg)
+
+func _flash_pickup(msg: String):
+	pickup_label.text = msg
+	pickup_label.modulate.a = 1.0
+	if _flash_tween: _flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_interval(1.2)
+	_flash_tween.tween_property(pickup_label, "modulate:a", 0.0, 1.3)

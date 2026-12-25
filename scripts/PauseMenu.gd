@@ -1,0 +1,47 @@
+extends CanvasLayer
+
+const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
+
+var _active: bool = false
+var _options: CanvasLayer
+
+func _ready():
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	layer = 10
+	var back = ColorRect.new()
+	back.color = Color(0.02, 0.01, 0.08, 0.88)
+	back.size = Vector2(1152, 648)
+	add_child(back)
+	var label = Label.new()
+	var adventure = GameManager.mode == "adventure"
+	label.text = "PAUSED\n%s mode\n\n[Esc / Start]  Resume\n[O / LB]  Options\n[Q / Back]  Quit to title\n\n%s" % [
+		"Practice" if GameManager.practice else GameManager.mode.capitalize(),
+		"Practice runs end when you quit. Your saved runs are not touched." if GameManager.practice
+		else "You will continue from the last checkpoint." if adventure else "This level starts over when you continue the run."]
+	label.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0))
+	label.add_theme_font_size_override("font_size", 22)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size = back.size
+	add_child(label)
+
+func _input(event):
+	if is_instance_valid(_options): return
+	if event.is_action_pressed("pause"):
+		# The shop and the victory screen pause the game themselves.
+		if _active or not get_tree().paused:
+			_set_active(not _active)
+			get_viewport().set_input_as_handled()
+	elif _active and event.is_action_pressed("options"):
+		_options = OptionsMenu.new()
+		add_child(_options)
+	elif _active and event.is_action_pressed("quit_to_title"):
+		PlayLog.add("quit")
+		_set_active(false)
+		get_tree().change_scene_to_file.call_deferred("res://scenes/Title.tscn")
+
+func _set_active(on: bool):
+	_active = on
+	visible = on
+	get_tree().paused = on

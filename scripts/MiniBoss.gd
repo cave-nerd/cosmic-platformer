@@ -1,0 +1,43 @@
+extends "res://scripts/BossBase.gd"
+
+const DASH_SPEED: float = 320.0
+
+var _dash_timer: float = 3.5
+var _shield_timer: float = 0.0
+
+func _ready() -> void:
+	super()
+	display_name = "Nebula Sentinel"
+	defeat_message = "SENTINEL DEFEATED!"
+	orb_drops = 3
+	hit_color = Color(1.5, 0.5, 1.5)
+	_build_body(Art.MINIBOSS, Vector2(40, 60))
+	_build_bar(60.0, -78.0, Color(0.75, 0.1, 1.0))
+
+func _think(delta: float) -> void:
+	phase = 2 if health < max_health * 0.4 else 1
+	_shield_timer = max(_shield_timer - delta, 0.0)
+
+	_dash_timer -= delta
+	if _dash_timer <= 0.0:
+		_face_player()
+		velocity.x = direction * DASH_SPEED
+		_dash_timer = 2.5 if phase == 1 else 1.7
+		if phase == 2:
+			_shield_timer = 0.8
+	elif abs(velocity.x) <= 110.0:
+		_face_player()
+
+	var walk = 80.0 if phase == 1 else 110.0
+	velocity.x = move_toward(velocity.x, direction * walk, 400.0 * delta)
+
+func _tint() -> Color:
+	if _shield_timer > 0.0:
+		return Color(1.0, 1.0, 0.5, 0.6 + sin(_shield_timer * 30.0) * 0.4)
+	return super()
+
+func take_damage(amount: int) -> void:
+	if _shield_timer <= 0.0:
+		super(amount)
+	else:
+		Sound.play("blocked")

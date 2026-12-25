@@ -1,0 +1,497 @@
+[gd_scene format=3 uid="uid://ha6f53b2747q"]
+
+[ext_resource type="Script" uid="uid://d3hwdvokhssw5" path="res://scripts/Player.gd" id="1_d1c63"]
+[ext_resource type="Script" uid="uid://cghbmrhxeomnk" path="res://scripts/MovingPlatform.gd" id="2_0uv0p"]
+[ext_resource type="Script" uid="uid://bw3udgr47u13t" path="res://scripts/Enemy.gd" id="2_1lgw5"]
+[ext_resource type="Script" uid="uid://d3n6mir76tfyb" path="res://scripts/HUD.gd" id="3_hlk0d"]
+[ext_resource type="Script" uid="uid://b5anpidyh33fr" path="res://scripts/GameSetup.gd" id="4_0uv0p"]
+[ext_resource type="Script" uid="uid://c3n1okrcanl4w" path="res://scripts/CameraFollow.gd" id="4_1lgw5"]
+[ext_resource type="Script" path="res://scripts/Boss.gd" id="4_h1bdy"]
+[ext_resource type="Script" path="res://scripts/MiniBoss.gd" id="5_7c4bj"]
+[ext_resource type="Script" uid="uid://546owcenihmr" path="res://scripts/DeathZone.gd" id="6_hlk0d"]
+[ext_resource type="Script" path="res://scripts/RangedEnemy.gd" id="6_nthub"]
+[ext_resource type="Script" path="res://scripts/ShieldedEnemy.gd" id="7_44lqw"]
+[ext_resource type="Script" path="res://scripts/WeaponPickup.gd" id="8_b3faq"]
+[ext_resource type="Script" path="res://scripts/LevelExit.gd" id="11_nrtoj"]
+[ext_resource type="Script" path="res://scripts/CrumblingPlatform.gd" id="14_dwmkc"]
+[ext_resource type="Script" path="res://scripts/LaserBeam.gd" id="15_30fn3"]
+[ext_resource type="Script" path="res://scripts/SpikeTrap.gd" id="16_dgldv"]
+[ext_resource type="Script" path="res://scripts/BouncePad.gd" id="17_rm3lh"]
+[ext_resource type="Script" path="res://scripts/PowerUp.gd" id="18_yncth"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_b3faq"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_ygioq"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pdh0q"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_h1bdy"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_7c4bj"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_nrtoj"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_i4b1j"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_dwmkc"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_30fn3"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_dgldv"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_rm3lh"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_yncth"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_jgbtq"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_4q8dg"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_lawxi"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_uni40"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_aqlsr"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_n2fr6"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_128ka"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_ngql4"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_b64vv"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_0uv0p"]
+
+[node name="World" type="Node" unique_id=1910384615]
+
+[node name="Background" type="ColorRect" parent="." unique_id=392167535]
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=1888522223]
+position = Vector2(200, 300)
+script = ExtResource("1_d1c63")
+
+[node name="Sprite" type="ColorRect" parent="Player" unique_id=673274601]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1403725338]
+shape = SubResource("CircleShape2D_b3faq")
+
+[node name="AttackArea" type="Area2D" parent="Player" unique_id=1234457462]
+position = Vector2(32, -16)
+
+[node name="AttackCollision" type="CollisionShape2D" parent="Player/AttackArea" unique_id=76943477]
+shape = SubResource("CircleShape2D_ygioq")
+
+[node name="Platforms" type="Node2D" parent="." unique_id=495241375]
+
+[node name="Ground" type="StaticBody2D" parent="Platforms" unique_id=1471341523]
+position = Vector2(0, 500)
+
+[node name="Shape" type="ColorRect" parent="Platforms/Ground" unique_id=366415647]
+
+[node name="Collision" type="CollisionShape2D" parent="Platforms/Ground" unique_id=311656162]
+shape = SubResource("CircleShape2D_pdh0q")
+
+[node name="Platform1" type="StaticBody2D" parent="Platforms" unique_id=755692340]
+position = Vector2(150, 380)
+
+[node name="Shape1" type="ColorRect" parent="Platforms/Platform1" unique_id=1388344017]
+
+[node name="Collision1" type="CollisionShape2D" parent="Platforms/Platform1" unique_id=1200720349]
+shape = SubResource("CircleShape2D_h1bdy")
+
+[node name="Platform2" type="StaticBody2D" parent="Platforms" unique_id=265596733]
+position = Vector2(380, 280)
+
+[node name="Shape2" type="ColorRect" parent="Platforms/Platform2" unique_id=522393683]
+
+[node name="Collision2" type="CollisionShape2D" parent="Platforms/Platform2" unique_id=1229168182]
+shape = SubResource("CircleShape2D_7c4bj")
+
+[node name="Platform3" type="StaticBody2D" parent="Platforms" unique_id=1789869469]
+position = Vector2(620, 200)
+
+[node name="Shape3" type="ColorRect" parent="Platforms/Platform3" unique_id=1665595901]
+
+[node name="Collision3" type="CollisionShape2D" parent="Platforms/Platform3" unique_id=786176028]
+shape = SubResource("CircleShape2D_nrtoj")
+
+[node name="Platform4" type="StaticBody2D" parent="Platforms" unique_id=1366925533]
+position = Vector2(850, 320)
+
+[node name="Shape4" type="ColorRect" parent="Platforms/Platform4" unique_id=721285599]
+
+[node name="Collision4" type="CollisionShape2D" parent="Platforms/Platform4" unique_id=516365476]
+shape = SubResource("CircleShape2D_i4b1j")
+
+[node name="GroundB" type="StaticBody2D" parent="Platforms" unique_id=511352208]
+position = Vector2(1300, 500)
+
+[node name="GroundB_vis" type="ColorRect" parent="Platforms/GroundB" unique_id=1967862328]
+
+[node name="GroundB_col" type="CollisionShape2D" parent="Platforms/GroundB" unique_id=672015003]
+shape = SubResource("CircleShape2D_dwmkc")
+
+[node name="GroundC" type="StaticBody2D" parent="Platforms" unique_id=998522746]
+position = Vector2(2150, 500)
+
+[node name="GroundC_vis" type="ColorRect" parent="Platforms/GroundC" unique_id=100473665]
+
+[node name="GroundC_col" type="CollisionShape2D" parent="Platforms/GroundC" unique_id=1017941076]
+shape = SubResource("CircleShape2D_30fn3")
+
+[node name="GroundD" type="StaticBody2D" parent="Platforms" unique_id=929359719]
+position = Vector2(3250, 500)
+
+[node name="GroundD_vis" type="ColorRect" parent="Platforms/GroundD" unique_id=841632431]
+
+[node name="GroundD_col" type="CollisionShape2D" parent="Platforms/GroundD" unique_id=1915657787]
+shape = SubResource("CircleShape2D_dgldv")
+
+[node name="Z1_High" type="StaticBody2D" parent="Platforms" unique_id=314339605]
+position = Vector2(500, 160)
+
+[node name="Z1High_vis" type="ColorRect" parent="Platforms/Z1_High" unique_id=896553125]
+
+[node name="Z1High_col" type="CollisionShape2D" parent="Platforms/Z1_High" unique_id=1994522762]
+shape = SubResource("CircleShape2D_rm3lh")
+
+[node name="Z3_Step1" type="StaticBody2D" parent="Platforms" unique_id=602104045]
+position = Vector2(1120, 420)
+
+[node name="Z3S1_vis" type="ColorRect" parent="Platforms/Z3_Step1" unique_id=1029059889]
+
+[node name="Z3S1_col" type="CollisionShape2D" parent="Platforms/Z3_Step1" unique_id=229459569]
+shape = SubResource("CircleShape2D_yncth")
+
+[node name="Z3_Step2" type="StaticBody2D" parent="Platforms" unique_id=197775608]
+position = Vector2(1300, 310)
+
+[node name="Z3S2_vis" type="ColorRect" parent="Platforms/Z3_Step2" unique_id=1107197577]
+
+[node name="Z3S2_col" type="CollisionShape2D" parent="Platforms/Z3_Step2" unique_id=2094792671]
+shape = SubResource("CircleShape2D_jgbtq")
+
+[node name="Z3_Peak" type="StaticBody2D" parent="Platforms" unique_id=304119540]
+position = Vector2(1520, 155)
+
+[node name="Z3Peak_vis" type="ColorRect" parent="Platforms/Z3_Peak" unique_id=1133704834]
+
+[node name="Z3Peak_col" type="CollisionShape2D" parent="Platforms/Z3_Peak" unique_id=1783149410]
+shape = SubResource("CircleShape2D_4q8dg")
+
+[node name="Z3_Descent" type="StaticBody2D" parent="Platforms" unique_id=1708047487]
+position = Vector2(1720, 350)
+
+[node name="Z3Des_vis" type="ColorRect" parent="Platforms/Z3_Descent" unique_id=132651077]
+
+[node name="Z3Des_col" type="CollisionShape2D" parent="Platforms/Z3_Descent" unique_id=1569309983]
+shape = SubResource("CircleShape2D_lawxi")
+
+[node name="Z4_Isle1" type="StaticBody2D" parent="Platforms" unique_id=1486654850]
+position = Vector2(2020, 360)
+
+[node name="Z4I1_vis" type="ColorRect" parent="Platforms/Z4_Isle1" unique_id=560220938]
+
+[node name="Z4I1_col" type="CollisionShape2D" parent="Platforms/Z4_Isle1" unique_id=1843209218]
+shape = SubResource("CircleShape2D_uni40")
+
+[node name="Z4_Isle2" type="StaticBody2D" parent="Platforms" unique_id=1163557357]
+position = Vector2(2230, 270)
+
+[node name="Z4I2_vis" type="ColorRect" parent="Platforms/Z4_Isle2" unique_id=36127090]
+
+[node name="Z4I2_col" type="CollisionShape2D" parent="Platforms/Z4_Isle2" unique_id=1567560575]
+shape = SubResource("CircleShape2D_aqlsr")
+
+[node name="Z4_Isle3" type="StaticBody2D" parent="Platforms" unique_id=2127709261]
+position = Vector2(2420, 390)
+
+[node name="Z4I3_vis" type="ColorRect" parent="Platforms/Z4_Isle3" unique_id=1945068449]
+
+[node name="Z4I3_col" type="CollisionShape2D" parent="Platforms/Z4_Isle3" unique_id=532698200]
+shape = SubResource("CircleShape2D_n2fr6")
+
+[node name="Z5_Gate" type="StaticBody2D" parent="Platforms" unique_id=1526482123]
+position = Vector2(2820, 380)
+
+[node name="Z5G_vis" type="ColorRect" parent="Platforms/Z5_Gate" unique_id=774707760]
+
+[node name="Z5G_col" type="CollisionShape2D" parent="Platforms/Z5_Gate" unique_id=1130560661]
+shape = SubResource("CircleShape2D_128ka")
+
+[node name="Z5_Throne" type="StaticBody2D" parent="Platforms" unique_id=1145763832]
+position = Vector2(3030, 255)
+
+[node name="Z5T_vis" type="ColorRect" parent="Platforms/Z5_Throne" unique_id=1038514324]
+
+[node name="Z5T_col" type="CollisionShape2D" parent="Platforms/Z5_Throne" unique_id=2087047544]
+shape = SubResource("CircleShape2D_ngql4")
+
+[node name="Z5_Final" type="StaticBody2D" parent="Platforms" unique_id=1256314433]
+position = Vector2(3350, 370)
+
+[node name="Z5F_vis" type="ColorRect" parent="Platforms/Z5_Final" unique_id=2035801972]
+
+[node name="Z5F_col" type="CollisionShape2D" parent="Platforms/Z5_Final" unique_id=1344063970]
+shape = SubResource("CircleShape2D_b64vv")
+
+[node name="VoidBridge1" type="AnimatableBody2D" parent="Platforms" unique_id=1081798007]
+position = Vector2(820, 430)
+script = ExtResource("2_0uv0p")
+
+[node name="VoidBridge2" type="AnimatableBody2D" parent="Platforms" unique_id=305075942]
+position = Vector2(970, 390)
+script = ExtResource("2_0uv0p")
+
+[node name="SpireLift1" type="AnimatableBody2D" parent="Platforms" unique_id=36288034]
+position = Vector2(1480, 340)
+script = ExtResource("2_0uv0p")
+
+[node name="SpireLift2" type="AnimatableBody2D" parent="Platforms" unique_id=1217972102]
+position = Vector2(1650, 290)
+script = ExtResource("2_0uv0p")
+
+[node name="ChasmHop1" type="AnimatableBody2D" parent="Platforms" unique_id=137895681]
+position = Vector2(1880, 420)
+script = ExtResource("2_0uv0p")
+
+[node name="RiftDrift1" type="AnimatableBody2D" parent="Platforms" unique_id=1412333031]
+position = Vector2(2540, 390)
+script = ExtResource("2_0uv0p")
+
+[node name="RiftDrift2" type="AnimatableBody2D" parent="Platforms" unique_id=826037966]
+position = Vector2(2660, 350)
+script = ExtResource("2_0uv0p")
+
+[node name="SanctumFloat" type="AnimatableBody2D" parent="Platforms" unique_id=1869520163]
+position = Vector2(3160, 200)
+script = ExtResource("2_0uv0p")
+
+[node name="Enemies" type="Node2D" parent="." unique_id=259756977]
+
+[node name="Enemy1" type="CharacterBody2D" parent="Enemies" unique_id=1037548887]
+position = Vector2(380, 240)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy2" type="CharacterBody2D" parent="Enemies" unique_id=2090361860]
+position = Vector2(620, 160)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy3" type="CharacterBody2D" parent="Enemies" unique_id=1823537900]
+position = Vector2(1200, 450)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy4" type="CharacterBody2D" parent="Enemies" unique_id=1328315751]
+position = Vector2(1300, 260)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy5" type="CharacterBody2D" parent="Enemies" unique_id=466263402]
+position = Vector2(2020, 310)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy6" type="CharacterBody2D" parent="Enemies" unique_id=1053184274]
+position = Vector2(2230, 220)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy7" type="CharacterBody2D" parent="Enemies" unique_id=1326725880]
+position = Vector2(2820, 450)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy8" type="CharacterBody2D" parent="Enemies" unique_id=593229208]
+position = Vector2(3050, 450)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy9" type="CharacterBody2D" parent="Enemies" unique_id=1454088261]
+position = Vector2(3030, 205)
+script = ExtResource("2_1lgw5")
+
+[node name="Enemy10" type="CharacterBody2D" parent="Enemies" unique_id=61123140]
+position = Vector2(3350, 320)
+script = ExtResource("2_1lgw5")
+
+[node name="Boss" type="CharacterBody2D" parent="Enemies" unique_id=34501526]
+position = Vector2(3500, 460)
+script = ExtResource("4_h1bdy")
+
+[node name="MiniBoss" type="CharacterBody2D" parent="Enemies" unique_id=1770702323]
+position = Vector2(3300, 460)
+script = ExtResource("5_7c4bj")
+
+[node name="RangedEnemy1" type="CharacterBody2D" parent="Enemies" unique_id=4791588]
+position = Vector2(850, 280)
+script = ExtResource("6_nthub")
+
+[node name="RangedEnemy2" type="CharacterBody2D" parent="Enemies" unique_id=1780669217]
+position = Vector2(1750, 300)
+script = ExtResource("6_nthub")
+
+[node name="RangedEnemy3" type="CharacterBody2D" parent="Enemies" unique_id=1647274610]
+position = Vector2(2820, 330)
+script = ExtResource("6_nthub")
+
+[node name="ShieldedEnemy1" type="CharacterBody2D" parent="Enemies" unique_id=1693418835]
+position = Vector2(1200, 420)
+script = ExtResource("7_44lqw")
+
+[node name="ShieldedEnemy2" type="CharacterBody2D" parent="Enemies" unique_id=644085129]
+position = Vector2(3250, 450)
+script = ExtResource("7_44lqw")
+
+[node name="Collectibles" type="Node2D" parent="." unique_id=1682703535]
+
+[node name="Orb1" type="Area2D" parent="Collectibles" unique_id=1849971508]
+position = Vector2(300, 340)
+
+[node name="Orb2" type="Area2D" parent="Collectibles" unique_id=948344496]
+position = Vector2(600, 160)
+
+[node name="Orb3" type="Area2D" parent="Collectibles" unique_id=745092378]
+position = Vector2(870, 280)
+
+[node name="Orb4" type="Area2D" parent="Collectibles" unique_id=1306008120]
+position = Vector2(1300, 455)
+
+[node name="Orb5" type="Area2D" parent="Collectibles" unique_id=1993355229]
+position = Vector2(1520, 110)
+
+[node name="Orb6" type="Area2D" parent="Collectibles" unique_id=657895768]
+position = Vector2(2230, 225)
+
+[node name="Orb7" type="Area2D" parent="Collectibles" unique_id=1226984484]
+position = Vector2(3175, 155)
+
+[node name="Orb8" type="Area2D" parent="Collectibles" unique_id=58974058]
+position = Vector2(3030, 210)
+
+[node name="Orb9" type="Area2D" parent="Collectibles" unique_id=553056935]
+position = Vector2(3310, 325)
+
+[node name="Orb10" type="Area2D" parent="Collectibles" unique_id=1534347627]
+position = Vector2(3360, 325)
+
+[node name="Orb11" type="Area2D" parent="Collectibles" unique_id=1184331832]
+position = Vector2(3410, 325)
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1618255202]
+script = ExtResource("3_hlk0d")
+
+[node name="HealthLabel" type="Label" parent="HUD" unique_id=1864620722]
+
+[node name="OrbLabel" type="Label" parent="HUD" unique_id=1417282119]
+
+[node name="WeaponLabel" type="Label" parent="HUD" unique_id=395038469]
+
+[node name="PickupLabel" type="Label" parent="HUD" unique_id=1066767045]
+
+[node name="LevelLabel" type="Label" parent="HUD" unique_id=8959983]
+
+[node name="BossBarBG" type="ColorRect" parent="HUD" unique_id=1035039340]
+
+[node name="BossBarFG" type="ColorRect" parent="HUD" unique_id=981145617]
+
+[node name="BossNameLabel" type="Label" parent="HUD" unique_id=767129024]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1319611044]
+position = Vector2(200, 300)
+script = ExtResource("4_1lgw5")
+
+[node name="GameSetup" type="Node2D" parent="." unique_id=126316580]
+script = ExtResource("4_0uv0p")
+
+[node name="DeathZone" type="Area2D" parent="." unique_id=549960076]
+position = Vector2(600, 620)
+script = ExtResource("6_hlk0d")
+
+[node name="DeathZoneCollision" type="CollisionShape2D" parent="DeathZone" unique_id=2029759032]
+shape = SubResource("CircleShape2D_0uv0p")
+
+[node name="WeaponPickups" type="Node2D" parent="." unique_id=1371760392]
+
+[node name="PulseGunPickup" type="Area2D" parent="WeaponPickups" unique_id=2074147192]
+position = Vector2(870, 240)
+script = ExtResource("8_b3faq")
+
+[node name="VoidBladePickup" type="Area2D" parent="WeaponPickups" unique_id=1263889587]
+position = Vector2(1520, 110)
+script = ExtResource("8_b3faq")
+
+[node name="LevelExit" type="Area2D" parent="." unique_id=458599227]
+position = Vector2(3650, 450)
+script = ExtResource("11_nrtoj")
+
+[node name="Hazards" type="Node2D" parent="." unique_id=963697868]
+
+[node name="CrumbPlat1" type="StaticBody2D" parent="Hazards" unique_id=505561738]
+position = Vector2(1050, 420)
+script = ExtResource("14_dwmkc")
+
+[node name="CrumbPlat2" type="StaticBody2D" parent="Hazards" unique_id=163919446]
+position = Vector2(1640, 280)
+script = ExtResource("14_dwmkc")
+
+[node name="CrumbPlat3" type="StaticBody2D" parent="Hazards" unique_id=1169589745]
+position = Vector2(2120, 360)
+script = ExtResource("14_dwmkc")
+
+[node name="CrumbPlat4" type="StaticBody2D" parent="Hazards" unique_id=1521196723]
+position = Vector2(2600, 375)
+script = ExtResource("14_dwmkc")
+
+[node name="Laser1" type="Node2D" parent="Hazards" unique_id=2145266919]
+position = Vector2(1200, 460)
+script = ExtResource("15_30fn3")
+
+[node name="Laser2" type="Node2D" parent="Hazards" unique_id=1607464795]
+position = Vector2(2350, 315)
+script = ExtResource("15_30fn3")
+
+[node name="Laser3" type="Node2D" parent="Hazards" unique_id=542160251]
+position = Vector2(3100, 375)
+script = ExtResource("15_30fn3")
+
+[node name="Spike1" type="Area2D" parent="Hazards" unique_id=303241889]
+position = Vector2(620, 500)
+script = ExtResource("16_dgldv")
+
+[node name="Spike2" type="Area2D" parent="Hazards" unique_id=2052763393]
+position = Vector2(1745, 328)
+script = ExtResource("16_dgldv")
+
+[node name="Spike3" type="Area2D" parent="Hazards" unique_id=481479695]
+position = Vector2(2300, 462)
+script = ExtResource("16_dgldv")
+
+[node name="Spike4" type="Area2D" parent="Hazards" unique_id=870279873]
+position = Vector2(3200, 462)
+script = ExtResource("16_dgldv")
+
+[node name="Bounce1" type="Area2D" parent="Hazards" unique_id=882939444]
+position = Vector2(950, 470)
+script = ExtResource("17_rm3lh")
+
+[node name="Bounce2" type="Area2D" parent="Hazards" unique_id=264150106]
+position = Vector2(1890, 430)
+script = ExtResource("17_rm3lh")
+
+[node name="Bounce3" type="Area2D" parent="Hazards" unique_id=1655044401]
+position = Vector2(2960, 450)
+script = ExtResource("17_rm3lh")
+
+[node name="PowerUps" type="Node2D" parent="." unique_id=2039101503]
+
+[node name="PowerUp1" type="Area2D" parent="PowerUps" unique_id=2077968380]
+position = Vector2(500, 120)
+script = ExtResource("18_yncth")
+
+[node name="PowerUp2" type="Area2D" parent="PowerUps" unique_id=896637746]
+position = Vector2(1650, 110)
+script = ExtResource("18_yncth")
+
+[node name="PowerUp3" type="Area2D" parent="PowerUps" unique_id=929067348]
+position = Vector2(2230, 220)
+script = ExtResource("18_yncth")
+
+[node name="PowerUp4" type="Area2D" parent="PowerUps" unique_id=442221555]
+position = Vector2(3175, 160)
+script = ExtResource("18_yncth")
