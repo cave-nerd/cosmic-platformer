@@ -11,6 +11,8 @@ func _ready() -> void:
 	super()
 	display_name = "Void Guardian"
 	defeat_message = "BOSS DEFEATED!"
+	if GameManager.heartseed and GameManager.current_level == 10:
+		defeat_message = "THE GUARDIAN REMEMBERS THE GARDEN"
 	orb_drops = 5
 	hit_color = Color(1.6, 0.4, 0.4)
 	_build_body(Art.BOSS, Vector2(56, 88))

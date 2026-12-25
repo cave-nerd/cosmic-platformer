@@ -22,6 +22,12 @@ var practice: bool = false
 
 var relic_file: String = "user://relics.cfg"
 var relics: Array = []
+var garden_found: bool = false
+
+# "inside" while in the garden hidden in level 7, "back" while returning from it.
+var visit: String = ""
+# Oru's gift. Belongs to the run, like weapons.
+var heartseed: bool = false
 
 var current_level: int = 1
 var checkpoint: int = 0
@@ -35,18 +41,27 @@ var orb_count: int = 0
 var next_speed_mult: float = 1.0
 var next_damage_mult: int = 1
 
-const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "next_speed_mult", "next_damage_mult"]
+const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "heartseed", "next_speed_mult", "next_damage_mult"]
 
 func _ready():
 	var file = ConfigFile.new()
 	file.load(relic_file)
 	relics = file.get_value("relics", "levels", [])
+	garden_found = file.get_value("relics", "garden", false)
 
 func find_relic(level: int):
 	if level in relics: return
 	relics.append(level)
+	_save_finds()
+
+func find_garden():
+	garden_found = true
+	_save_finds()
+
+func _save_finds():
 	var file = ConfigFile.new()
 	file.set_value("relics", "levels", relics)
+	file.set_value("relics", "garden", garden_found)
 	file.save(relic_file)
 
 func _save_path() -> String:
@@ -106,6 +121,8 @@ func _clear():
 	player_max_health = START_HEALTH
 	max_dash_charges = START_DASHES
 	owned_weapons = ["dagger"]
+	heartseed = false
+	visit = ""
 	orb_count = 0
 	next_speed_mult = 1.0
 	next_damage_mult = 1

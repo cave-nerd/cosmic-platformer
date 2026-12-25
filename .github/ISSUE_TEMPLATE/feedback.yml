@@ -18,7 +18,7 @@ body:
     attributes:
       label: Game version
       description: It's in the top right corner of the title screen.
-      placeholder: v0.3.2-alpha
+      placeholder: v0.4.0-alpha
   - type: dropdown
     id: system
     attributes:

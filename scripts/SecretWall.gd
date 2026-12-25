@@ -4,11 +4,11 @@ extends Area2D
 const Art = preload("res://scripts/Art.gd")
 const Layers = preload("res://scripts/Layers.gd")
 
-func setup(size: Vector2, tint: Color):
+func setup(size: Vector2, tint: Color, skin: CanvasItem = null):
 	collision_layer = 0
 	collision_mask = Layers.PLAYER
 	z_index = 3
-	var art = Art.tiles(Art.GROUND, size.x, 32.0, roundi(size.y / 32.0))
+	var art = skin if skin else Art.tiles(Art.GROUND, size.x, 32.0, roundi(size.y / 32.0))
 	art.position.y = -size.y / 2.0
 	art.modulate = tint
 	add_child(art)

@@ -10,8 +10,8 @@ A 2D action platformer set in the ruins of a cosmic civilisation. Sneak past gua
 
 | System | File |
 |---|---|
-| Windows (64-bit) | [cosmic-platformer-0.3.2-alpha-windows.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.2-alpha/cosmic-platformer-0.3.2-alpha-windows.zip) |
-| Linux (64-bit) | [cosmic-platformer-0.3.2-alpha-linux.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.2-alpha/cosmic-platformer-0.3.2-alpha-linux.zip) |
+| Windows (64-bit) | [cosmic-platformer-0.4.0-alpha-windows.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.4.0-alpha/cosmic-platformer-0.4.0-alpha-windows.zip) |
+| Linux (64-bit) | [cosmic-platformer-0.4.0-alpha-linux.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.4.0-alpha/cosmic-platformer-0.4.0-alpha-linux.zip) |
 
 There's nothing to install. All versions are on the [releases page](https://github.com/cave-nerd/cosmic-platformer/releases).
 
@@ -40,6 +40,7 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
 - **A shop** between levels where you spend the orbs you collect.
 - **Ten hidden relics**, one in each of the first ten levels. Finding them all earns you something.
+- **Something older**, for anyone who stops to read the stones.
 - **Practice mode** for jumping straight to any level.
 
 | | |

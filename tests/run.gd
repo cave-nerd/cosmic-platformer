@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -64,6 +64,7 @@ func _initialize():
 		"practice": "user://test_practice_%d.cfg" % OS.get_process_id()}
 	gm.relic_file = "user://test_relics_%d.cfg" % OS.get_process_id()
 	gm.relics = []
+	gm.garden_found = false
 	settings = root.get_node("Settings")
 	settings.file = "user://test_settings_%d.cfg" % OS.get_process_id()
 	play_log = root.get_node("PlayLog")
@@ -624,7 +625,7 @@ func test_sounds():
 		for call in pattern.search_all(FileAccess.get_file_as_string("res://scripts/" + file)):
 			for found in names.search_all(call.get_string(1)): used[found.get_string(1)] = true
 	used.erase("dagger")
-	for track in ["title", "zone1", "zone2", "zone3", "zone4", "zone5", "boss"]: used["music_" + track] = true
+	for track in ["title", "zone1", "zone2", "zone3", "zone4", "zone5", "boss", "garden"]: used["music_" + track] = true
 	check(used.size() > 30, "found the sounds in use")
 	for id in used: check(ResourceLoader.exists("res://sounds/%s.wav" % id), "sound %s exists" % id)
 	var sound = root.get_node("Sound")
@@ -632,6 +633,8 @@ func test_sounds():
 	check(sound.track == "boss", "bosses have their own music")
 	get_nodes_in_group("bosses")[0].die()
 	check(sound.track == "zone1", "zone music returns after the boss")
+	await load_garden()
+	check(sound.track == "garden", "the garden has its own music")
 
 func test_plans():
 	var seen = {}
@@ -660,7 +663,7 @@ func within_reach(from: Dictionary, spot: Vector2, half_width: float) -> bool:
 		return absf(spot.x - start.x) - half_width - from.w / 2.0 <= 200.0 and start.y - spot.y <= rise)
 
 func test_handmade():
-	for level in range(2, 11):
+	for level in [0] + range(2, 11):
 		var plan = LevelPlan.new(level)
 		var pieces = plan.path + plan.ledges
 		var boxes = solids(plan)
@@ -686,7 +689,8 @@ func test_handmade():
 					rest.erase(piece)
 					grew = true
 		check(rest.is_empty(), "level %d has pieces out of reach: %s" % [level, rest])
-		for spot in plan.orbs + plan.power_ups.map(func(i): return i.pos) + [plan.weapon_spot, plan.relic]:
+		for spot in plan.orbs + plan.power_ups.map(func(i): return i.pos) + [plan.weapon_spot, plan.relic] + plan.lights + ([plan.gate] + plan.buds).filter(func(b): return b != Vector2.ZERO).map(func(b): return b - Vector2(0, 30)):
+			if spot == Vector2.ZERO: continue
 			check(open.any(func(f): return within_reach(f, spot, 0.0)), "level %d pickup out of reach at %s" % [level, spot])
 			check(boxes.all(func(box): return not box.grow(8.0).has_point(spot)), "level %d pickup inside something at %s" % [level, spot])
 			check(spot.y > plan.top and spot.x < plan.width, "level %d pickup inside the level" % level)
@@ -943,6 +947,163 @@ func test_dash_charges():
 func test_window():
 	check(ProjectSettings.get_setting("display/window/stretch/aspect") == "keep", "other screen shapes get plain bars, aspect is %s" % ProjectSettings.get_setting("display/window/stretch/aspect"))
 	check(root.title == "Cosmic Platformer", "window title is %s" % root.title)
+
+func load_garden():
+	gm.visit = "inside"
+	await load_level(7)
+
+func all_of(file: String) -> Array:
+	return world.get_node("GameSetup").get_children().filter(func(n): return n.get_script() and n.get_script().resource_path.ends_with("/" + file))
+
+func strike(bud: Node2D):
+	await put(player, bud.global_position.x - 34.0, bud.global_position.y - 2.0)
+	player._facing = 1.0
+	await press(KEY_Z)
+	await frames(40)
+
+func read_all():
+	for i in 40:
+		if not find_script("Dialogue.gd"): return
+		await press(KEY_ENTER)
+		await frames(10)
+
+func test_garden_way_in():
+	await load_level(7)
+	await clear_enemies()
+	var buds = all_of("Bud.gd")
+	var gate = all_of("GardenGate.gd")[0]
+	check(buds.size() == 3, "level 7 has three buds")
+	check(buds[0].position.y > buds[1].position.y and buds[1].position.y > buds[2].position.y, "the order runs from low to high, as the stone says")
+	await put(player, gate.position.x, gate.position.y)
+	await frames(90)
+	check(gm.visit == "", "the closed gate does nothing")
+	await strike(buds[0])
+	check(buds[0].awake, "a real swing wakes a bud")
+	await strike(buds[2])
+	check(not buds.any(func(b): return b.awake) and not gate.is_open, "the wrong order puts them back to sleep")
+	for bud in buds: await strike(bud)
+	check(gate.is_open, "the right order opens the gate")
+	player.health = 2
+	await frames(70)
+	await put(player, gate.position.x, gate.position.y)
+	await frames(10)
+	world = current_scene
+	player = world.get_node("Player")
+	check(world.get_node("GameSetup").plan.is_garden and gm.current_level == 7, "the gate leads to the garden")
+	check(player.health == 2 and gm.garden_found, "health carries over and the garden is remembered")
+	check(world.get_node("Enemies").get_child_count() == 0 and world.get_node_or_null("LevelExit") == null, "the garden is peaceful")
+
+# The bot climbs with the real controls to everything that has to be reached.
+func climb(spots: Array) -> bool:
+	var plan = world.get_node("GameSetup").plan
+	var route = spots.map(func(spot): return (plan.path + plan.ledges).filter(func(f): return f.x == spot[0] and f.y == spot[1])[0])
+	await clear_enemies()
+	await put(player, route[0].x, route[0].y - 10.0)
+	var bot = Bot.new()
+	bot._player = player
+	bot._path = route
+	for i in 60 * 25:
+		player.invincible_timer = 9.0
+		bot._steer()
+		await physics_frame
+		if bot._at == route.size() - 1 and player.is_on_floor():
+			for step in 60:
+				bot._axis(signf(route[-1].x - player.global_position.x) if absf(route[-1].x - player.global_position.x) > 8.0 else 0.0)
+				await physics_frame
+			bot._release()
+			return player.is_on_floor()
+	bot._release()
+	print("stuck at ", bot._at, " of ", route.size() - 1, " at ", player.global_position)
+	return false
+
+func test_garden_climbs():
+	await load_garden()
+	all_of("Oru.gd")[0].queue_free()
+	check(await climb([[1130, 460], [1290, 150], [1110, 40], [1300, -90], [1140, -210], [1320, -310]]), "the great tree can be climbed")
+	check(await climb([[3130, 460], [3270, 150], [3090, 30], [2790, 0], [2620, -60]]), "the high branches can be reached")
+	check(await climb([[2700, 350], [2860, 250]]), "the ledge behind the waterfall can be reached")
+	check(all_of("LostLight.gd").all(func(l): return l.leader == player), "the climbs find all three lights")
+	gm.visit = ""
+	await load_level(7)
+	check(await climb([[1500, 460], [1620, 150]]), "the second bud can be reached")
+	check(await climb([[2060, 380], [2210, 60], [2370, -80], [2230, -210], [2050, -330]]), "the third bud and the gate can be reached")
+
+func test_garden_gift():
+	await load_garden()
+	var oru = all_of("Oru.gd")[0]
+	var gate = all_of("GardenGate.gd")[0]
+	var lights = all_of("LostLight.gd")
+	await put(player, 1100, 640)
+	await frames(8)
+	check(player.health == 3 and player.global_position.y < 500.0, "falling in the water is harmless")
+	await put(player, oru.position.x - 60.0, 468)
+	await frames(10)
+	check(paused and find_script("Dialogue.gd") != null, "Oru speaks and the game waits")
+	await read_all()
+	check(not paused and not gm.heartseed, "nothing is given before the lights are home")
+	await frames(30)
+	check(not paused, "Oru does not repeat the greeting")
+	for light in lights:
+		await put(player, light.position.x, light.position.y + 40.0)
+		await frames(4)
+	check(lights.all(func(l): return l.leader == player), "the lights follow the player")
+	await put(player, oru.position.x - 60.0, 468)
+	await frames(10)
+	await read_all()
+	check(gm.heartseed and player.seed_ready and gate.is_open, "Oru gives the Heartseed and opens the gate")
+	await frames(70)
+	await put(player, gate.position.x, gate.position.y)
+	await frames(10)
+	world = current_scene
+	player = world.get_node("Player")
+	var setup = world.get_node("GameSetup")
+	check(not setup.plan.is_garden and gm.visit == "" and gm.current_level == 7, "the gate leads back to level 7")
+	check(player.global_position.distance_to(setup.spots[2]) < 60.0, "the way back ends further along")
+	check(player.seed_ready and all_of("Bud.gd").all(func(b): return b.awake), "the seed came along and the buds stay awake")
+	gm.heartseed = false
+	gm.load_run()
+	check(gm.heartseed and gm.current_level == 7, "the seed is saved with the run")
+	gm.reset()
+	check(not gm.heartseed and gm.garden_found, "a new run starts without it, but remembers the garden")
+
+func test_heartseed():
+	gm.heartseed = true
+	await load_level(2)
+	await clear_enemies()
+	await put(player, 200, 460)
+	for i in 3:
+		player.invincible_timer = 0.0
+		player.take_damage(1, "spikes")
+	check(is_equal_approx(player.health, 1.5) and not player.seed_ready, "the seed stops the killing blow, health %s" % player.health)
+	player.invincible_timer = 0.0
+	player.take_damage(5, "spikes")
+	await frames(3)
+	check(play_log_events().back() == "death", "it works once per level")
+	await load_level(3)
+	check(player.seed_ready, "the next level wakes it again")
+
+func play_log_events() -> Array:
+	return Array(FileAccess.get_file_as_string(play_log.file).strip_edges().split("\n")).map(func(line): return line.split(",")[6])
+
+func test_garden_quit():
+	gm.current_level = 7
+	gm.checkpoint = 1
+	gm.save_run()
+	await load_garden()
+	await press(KEY_ESCAPE)
+	await press(KEY_Q)
+	await frames(4)
+	await press(KEY_ENTER)
+	await frames(6)
+	check(gm.visit == "" and gm.current_level == 7 and not current_scene.get_node("GameSetup").plan.is_garden, "quitting in the garden continues in level 7")
+	await press(KEY_ESCAPE)
+	await press(KEY_Q)
+	await frames(4)
+	await press(KEY_P)
+	var menu = find_script("LevelSelect.gd")
+	menu.chosen.emit(0)
+	await frames(6)
+	check(gm.practice and current_scene.get_node("GameSetup").plan.is_garden, "a found garden can be visited from practice")
 
 func test_falls():
 	await load_level(3)

@@ -10,6 +10,7 @@ const BouncePad = preload("res://scripts/BouncePad.gd")
 const SpikeTrap = preload("res://scripts/SpikeTrap.gd")
 const LaserBeam = preload("res://scripts/LaserBeam.gd")
 const PowerUp = preload("res://scripts/PowerUp.gd")
+const GardenArt = preload("res://scripts/GardenArt.gd")
 const Crusher = preload("res://scripts/Crusher.gd")
 const SecretWall = preload("res://scripts/SecretWall.gd")
 const WeaponPickup = preload("res://scripts/WeaponPickup.gd")
@@ -40,10 +41,12 @@ func build(root: Node, plan: LevelPlan, theme: Dictionary, weapon: String):
 		art.position += Vector2(column.get_center().x, column.position.y)
 		art.modulate = Color(_tint * 0.42, 1.0)
 		root.get_node("Platforms").add_child(art)
-	for foothold in plan.path:
+	for thing in plan.scenery:
+		var art = GardenArt.new().setup(thing.kind, thing.size)
+		art.position = thing.pos
+		root.get_node("Platforms").add_child(art)
+	for foothold in plan.path + plan.ledges:
 		foothold["node"] = _add_foothold(foothold)
-	for ledge in plan.ledges:
-		_add_foothold(ledge)
 	_add_hazards()
 	_add_foes()
 	for pos in plan.orbs:
@@ -54,7 +57,7 @@ func build(root: Node, plan: LevelPlan, theme: Dictionary, weapon: String):
 		_add("PowerUps", PowerUp.new(), item.pos).setup("shield" if useless else item.kind)
 	if weapon != "":
 		_add("WeaponPickups", WeaponPickup.new(), plan.weapon_spot).setup(weapon)
-	else:
+	elif plan.weapon_spot != Vector2.ZERO:
 		_add("Collectibles", Orb.new(), plan.weapon_spot)
 
 func _add(group: String, node: Node2D, pos: Vector2) -> Node2D:
@@ -63,6 +66,7 @@ func _add(group: String, node: Node2D, pos: Vector2) -> Node2D:
 	return node
 
 func _add_foothold(f: Dictionary) -> Node2D:
+	if _plan.is_garden: return _add_garden_piece(f)
 	match f.get("kind"):
 		"block":
 			return _add_solid(f, f.h, Art.tiles(Art.GROUND, f.w, 32.0, roundi(f.h / 32.0)), _tint)
@@ -81,6 +85,22 @@ func _add_foothold(f: Dictionary) -> Node2D:
 			pad.configure(f.w, 880.0 + (_plan.zone - 1) * 20.0)
 			return _add("Hazards", pad, Vector2(f.x, f.y + 7.0))
 	return _add_platform(f)
+
+func _add_garden_piece(f: Dictionary) -> Node2D:
+	match f.kind:
+		"ground":
+			return _add_solid(f, 32.0, GardenArt.new().setup("ground", Vector2(f.w, 240.0)), Color.WHITE)
+		"mover":
+			var mover = MovingPlatform.new()
+			mover.skin = GardenArt.new().setup("leaf", Vector2(f.w, 18.0))
+			mover.configure(f.travel, f.speed, f.phase)
+			return _add("Platforms", mover, Vector2(f.x, f.y + 16.0))
+		"bounce":
+			var pad = BouncePad.new()
+			pad.configure(f.w, 880.0)
+			pad.skin = GardenArt.new().setup("mushroom", Vector2(f.w, 24.0))
+			return _add("Hazards", pad, Vector2(f.x, f.y + 7.0))
+	return _add_solid(f, 18.0, GardenArt.new().setup(f.art, Vector2(f.w, 18.0)), Color.WHITE)
 
 func _add_platform(f: Dictionary) -> Node2D:
 	match f.get("art", {3: "isle", 5: "sanctum"}.get(_plan.zone, "crystal")):
@@ -114,7 +134,7 @@ func _add_hazards():
 	for item in _plan.crushers:
 		_add("Hazards", Crusher.new(), item.pos).setup(item.drop)
 	for area in _plan.secrets:
-		_add("Hazards", SecretWall.new(), area.get_center()).setup(area.size, _tint)
+		_add("Hazards", SecretWall.new(), area.get_center()).setup(area.size, _tint, GardenArt.new().setup("waterfall", area.size) if _plan.is_garden else null)
 
 func _add_foes():
 	for item in _plan.foes:

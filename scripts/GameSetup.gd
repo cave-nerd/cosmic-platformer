@@ -1,6 +1,12 @@
 extends Node2D
 
 const Art = preload("res://scripts/Art.gd")
+const Bud = preload("res://scripts/Bud.gd")
+const GardenGate = preload("res://scripts/GardenGate.gd")
+const Heartseed = preload("res://scripts/Heartseed.gd")
+const LoreStone = preload("res://scripts/LoreStone.gd")
+const LostLight = preload("res://scripts/LostLight.gd")
+const Oru = preload("res://scripts/Oru.gd")
 const Backdrop = preload("res://scripts/Backdrop.gd")
 const Relic = preload("res://scripts/Relic.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
@@ -18,13 +24,17 @@ const LEVEL_1_RELIC = Vector2(300, 20)
 # The level start, then one spot on each later stretch of solid ground.
 var spots: Array[Vector2] = [Vector2(200, 350), Vector2(1500, 458), Vector2(2000, 458), Vector2(2740, 458)]
 var _player: Node2D
+var _gate: Node2D
+var _buds: Array = []
+var _in_garden: bool = false
 var _hud: Node
 
 func _ready():
 	var root = get_parent()
 	_player = root.get_node("Player")
 	_hud = root.get_node("HUD")
-	var level = GameManager.current_level
+	_in_garden = GameManager.visit == "inside"
+	var level = HandmadeLevels.GARDEN if _in_garden else GameManager.current_level
 	var theme = GameManager.get_zone_theme()
 	var width = 3800.0
 
@@ -43,25 +53,119 @@ func _ready():
 		plan = LevelPlan.new(level)
 		width = plan.width
 		spots = plan.respawns
-		LevelBuilder.new().build(root, plan, theme, _next_weapon(level))
+		LevelBuilder.new().build(root, plan, theme, "" if _in_garden else _next_weapon(level))
 		root.get_node("LevelExit").position = plan.exit_spot
 	# A run saved before a level was redesigned can point past its last flag.
 	GameManager.checkpoint = mini(GameManager.checkpoint, spots.size() - 1)
 	_setup_bounds(root, theme, width)
 	_player.died.connect(_on_player_died)
-	if GameManager.mode == "adventure":
-		_setup_checkpoints(root)
+	if not _in_garden:
+		_clear_passed(root)
+		if GameManager.mode == "adventure": _setup_checkpoints()
 	add_child(PauseMenu.new())
 	var backdrop = Backdrop.new()
-	backdrop.setup(level, theme, spots[0].y)
+	if _in_garden: backdrop.setup_garden(spots[0].y)
+	else: backdrop.setup(level, theme, spots[0].y)
 	add_child(backdrop)
 	_setup_relic(plan.relic if plan else LEVEL_1_RELIC)
+	if plan: _setup_sowers(root)
+	if GameManager.heartseed: _add_seed()
 	_show_hints(_level_1_hints() if level == 1 else plan.hints)
 	if GameManager.checkpoint == 0 and level in HandmadeLevels.NAMES:
 		_hud.show_message(HandmadeLevels.NAMES[level].to_upper(), Color(0.85, 0.9, 1.0))
 	var is_boss = GameManager.is_boss_level() or GameManager.is_miniboss_level()
+	if _in_garden:
+		Sound.music("garden")
+		PlayLog.add("garden")
+		return
 	Sound.music("boss" if is_boss else "zone%d" % GameManager.get_zone())
+	var came_back = GameManager.visit == "back"
+	GameManager.visit = ""
+	if came_back: return
 	PlayLog.add("start", _player.position.x, "checkpoint %d" % GameManager.checkpoint)
+
+func _setup_sowers(root):
+	for spot in plan.stones:
+		var stone = LoreStone.new()
+		stone.position = spot
+		root.get_node("Platforms").add_child(stone)
+	for i in plan.buds.size():
+		var bud = Bud.new()
+		bud.setup(i)
+		bud.position = plan.buds[i]
+		add_child(bud)
+		_buds.append(bud)
+		if GameManager.heartseed: bud.set_awake(true)
+		bud.struck.connect(_on_bud_struck.bind(bud))
+	if plan.gate != Vector2.ZERO:
+		_gate = GardenGate.new()
+		_gate.position = plan.gate
+		_gate.entered.connect(_leave_garden if _in_garden else _enter_garden)
+		add_child(_gate)
+	if not _in_garden: return
+	root.get_node("LevelExit").queue_free()
+	GameManager.find_garden()
+	var lights = []
+	for i in plan.lights.size():
+		var light = LostLight.new()
+		light.number = i
+		light.position = plan.lights[i]
+		add_child(light)
+		lights.append(light)
+		light.found.connect(func():
+			var count = lights.filter(func(l): return l.leader != null).size()
+			_hud.show_message("A LOST LIGHT FOLLOWS YOU\n%d of 3" % count, Color(1.0, 0.95, 0.6)))
+	var oru = Oru.new()
+	oru.position = plan.oru
+	oru.setup(_player, lights)
+	oru.gift_given.connect(_on_gift)
+	add_child(oru)
+
+func _on_bud_struck(bud):
+	var expected = _buds.filter(func(b): return b.awake).size() - 1
+	if bud.order != expected:
+		for other in _buds: other.set_awake(false)
+		Sound.play("deny")
+		_hud.show_message("The buds fall asleep again", Color(0.7, 0.85, 0.75))
+		return
+	Sound.play(["bud_low", "bud_middle", "bud_high"][bud.order])
+	if bud.order == _buds.size() - 1:
+		_gate.open()
+		PlayLog.add("gate", _player.position.x)
+		_hud.show_message("SOMETHING BLOOMS HIGH ABOVE", Color(0.6, 1.0, 0.7))
+
+func _enter_garden():
+	_carry_player_over()
+	GameManager.checkpoint = 0
+	GameManager.visit = "inside"
+	get_tree().reload_current_scene.call_deferred()
+
+# Back to level 7 on the first solid ground past the gate, as if a flag there had been reached.
+func _leave_garden():
+	_carry_player_over()
+	GameManager.checkpoint = 2
+	GameManager.visit = "back"
+	get_tree().reload_current_scene.call_deferred()
+
+func _carry_player_over():
+	GameManager.player_health = _player.health
+	GameManager.owned_weapons = _player.owned_weapons.duplicate()
+
+func _on_gift():
+	GameManager.heartseed = true
+	_carry_player_over()
+	GameManager.checkpoint = 2
+	GameManager.save_run()
+	_add_seed()
+	_gate.open()
+	PlayLog.add("gift")
+	_hud.show_message("HEARTSEED\nOnce per level, it saves you from a killing blow", Color(0.6, 1.0, 0.65))
+
+func _add_seed():
+	_player.seed_ready = true
+	var seed_node = Heartseed.new()
+	seed_node.setup(_player)
+	add_child(seed_node)
 
 func _setup_relic(spot: Vector2):
 	if spot == Vector2.ZERO or GameManager.current_level in GameManager.relics: return
@@ -89,7 +193,7 @@ func _show_hints(hints: Array):
 		hint.setup(item[0], item[1], _player)
 		add_child(hint)
 
-func _setup_checkpoints(root):
+func _setup_checkpoints():
 	var reached = GameManager.checkpoint
 	for i in range(1, spots.size()):
 		var flag = Checkpoint.new()
@@ -98,6 +202,9 @@ func _setup_checkpoints(root):
 		if plan: flag.reach = plan.flag_reach
 		flag.reached.connect(_on_checkpoint.bind(i))
 		add_child(flag)
+
+func _clear_passed(root):
+	var reached = GameManager.checkpoint
 	if reached == 0: return
 	# The level is rebuilt when a run is continued, so what was passed must not pay out twice.
 	for group in ["Enemies", "Collectibles", "PowerUps", "WeaponPickups"]:
@@ -331,7 +438,7 @@ func _setup_hud(root, level: int, theme: Dictionary):
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var ll = root.get_node_or_null("HUD/LevelLabel")
 	if ll:
-		ll.text = "Level %d  %s" % [level, HandmadeLevels.NAMES.get(level, theme["name"])]
+		ll.text = HandmadeLevels.NAMES[level] if _in_garden else "Level %d  %s" % [level, HandmadeLevels.NAMES.get(level, theme["name"])]
 		ll.add_theme_color_override("font_color", Color(0.7, 0.7, 1.0))
 		ll.position = Vector2(20, 110)
 	var bbn = root.get_node_or_null("HUD/BossBarBG")

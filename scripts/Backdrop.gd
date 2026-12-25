@@ -30,6 +30,72 @@ func setup(level: int, theme: Dictionary, start_y: float):
 	_add_row(0.22, _ruins(150.0, 330.0, 0.13))
 	_add_row(0.40, _ruins(70.0, 210.0, 0.21))
 
+func setup_garden(start_y: float):
+	layer = -10
+	_rng.seed = 7
+	_base_y = start_y
+	var gradient = Gradient.new()
+	gradient.colors = PackedColorArray([Color(0.16, 0.45, 0.68), Color(0.45, 0.75, 0.82), Color(0.98, 0.85, 0.62)])
+	gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	var texture = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_to = Vector2(0, 1)
+	var sky = TextureRect.new()
+	sky.texture = texture
+	sky.size = Vector2(1152, 648)
+	add_child(sky)
+	_add_row(0.03, _sun_and_clouds())
+	_add_row(0.10, _hills(430.0, 60.0, Color(0.46, 0.68, 0.70)))
+	_add_row(0.20, _hills(500.0, 42.0, Color(0.33, 0.60, 0.50)))
+	_add_row(0.36, _forest(560.0, Color(0.22, 0.48, 0.36)))
+	var pollen = CPUParticles2D.new()
+	pollen.amount = 45
+	pollen.lifetime = 9.0
+	pollen.preprocess = 9.0
+	pollen.position = Vector2(576, 324)
+	pollen.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	pollen.emission_rect_extents = Vector2(620, 340)
+	pollen.gravity = Vector2(4, -3)
+	pollen.initial_velocity_min = 4.0
+	pollen.initial_velocity_max = 16.0
+	pollen.spread = 180.0
+	pollen.scale_amount_min = 1.5
+	pollen.scale_amount_max = 3.5
+	pollen.color = Color(1.0, 1.0, 0.8, 0.65)
+	add_child(pollen)
+
+func _sun_and_clouds() -> Callable:
+	var puffs = []
+	for i in 9:
+		var spot = Vector2(_rng.randf() * TILE, _rng.randf_range(40.0, 260.0))
+		for j in 5: puffs.append([spot + Vector2(j * 30.0 - 60.0, _rng.randf_range(-10.0, 8.0)), _rng.randf_range(17.0, 32.0)])
+	return func(row):
+		for i in 5: row.draw_circle(Vector2(820, 170), 58.0 + i * 24.0, Color(1.0, 0.95, 0.7, 0.10))
+		row.draw_circle(Vector2(820, 170), 54.0, Color(1.0, 0.97, 0.82))
+		# A far ringed world, so the sky still says where this is.
+		row.draw_circle(Vector2(330, 130), 40.0, Color(0.62, 0.80, 0.88))
+		row.draw_line(Vector2(262, 150), Vector2(398, 110), Color(0.80, 0.90, 0.93), 4.0)
+		for puff in puffs: row.draw_circle(puff[0], puff[1], Color(0.93, 0.97, 0.98))
+
+func _hills(height: float, swell: float, color: Color) -> Callable:
+	var edge = PackedVector2Array([Vector2(0, 1500)])
+	var shift = _rng.randf() * TAU
+	for i in 81:
+		var turn = TAU * i / 80.0
+		edge.append(Vector2(TILE * i / 80.0, height + sin(turn * 2.0 + shift) * swell + sin(turn * 5.0 + shift * 2.0) * swell * 0.35))
+	edge.append(Vector2(TILE, 1500))
+	return func(row): row.draw_colored_polygon(edge, color)
+
+func _forest(height: float, color: Color) -> Callable:
+	var crowns = []
+	for i in 34: crowns.append([Vector2(TILE * (i + 0.5) / 34.0, height + _rng.randf_range(-55.0, 15.0)), _rng.randf_range(34.0, 60.0)])
+	return func(row):
+		for crown in crowns:
+			row.draw_rect(Rect2(crown[0].x - 6.0, crown[0].y, 12, 200), color.darkened(0.25))
+			row.draw_circle(crown[0], crown[1], color)
+			row.draw_circle(crown[0] + Vector2(-10, -12), crown[1] * 0.6, color.lightened(0.06))
+		row.draw_rect(Rect2(0, height + 40.0, TILE, 900), color)
+
 func _add_row(drift: float, paint: Callable):
 	var row = Row.new()
 	row.drift = drift

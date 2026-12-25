@@ -20,6 +20,7 @@ var level: int
 var zone: int
 var is_boss: bool
 var is_miniboss: bool
+var is_garden: bool
 var hardness: float
 
 var path: Array[Dictionary] = []
@@ -39,6 +40,12 @@ var hints: Array = []
 var crushers: Array[Dictionary] = []
 var secrets: Array[Rect2] = []
 var relic: Vector2
+var scenery: Array[Dictionary] = []
+var stones: Array[Vector2] = []
+var buds: Array[Vector2] = []
+var lights: Array[Vector2] = []
+var gate: Vector2
+var oru: Vector2
 var top: float = -200.0
 # How far above a flag the player can pass and still set it off.
 var flag_reach: float = 900.0
@@ -54,6 +61,7 @@ func _init(number: int):
 	is_miniboss = step == 4
 	is_boss = step == 9
 	hardness = (level - 1) / 49.0
+	is_garden = level == HandmadeLevels.GARDEN
 	if level in HandmadeLevels.NAMES:
 		HandmadeLevels.new().lay_out(self)
 		return

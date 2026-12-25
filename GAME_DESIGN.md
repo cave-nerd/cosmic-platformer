@@ -137,6 +137,19 @@ When the Dagger is equipped:
 
 ---
 
+## The Sowers' Garden (spoilers)
+
+- **Lore**: the Sowers grew the islands of level 7. When the Void came they hid their last garden and set their strongest gardener, now the Guardian of level 10, to keep the door. Carved stones in levels 2, 4, 6, 7 and 10 tell this in pieces
+- **Way in**: level 7 has three sleeping buds. Hitting them with a blade from lowest to highest opens the flower gate on the highest island; a wrong order puts them back to sleep. The stone in level 6 gives the order
+- **The garden**: daylight on a planet, with no enemies or hazards. Falling in the water only returns the player to the bank
+- **Oru**, the last Sower, asks for three lost lights: up the great tree, behind the waterfall and in the high branches past the lake
+- **Heartseed**: Oru's gift. Once per level it stops a killing blow and restores half of max health. It belongs to the run, like weapons, so Rogue loses it on death
+- Afterwards the gate leads back to level 7, further along. The practice list gains the garden once it has been found
+- With the Heartseed, the Guardian's defeat message changes
+- The code is in `Oru.gd`, `Bud.gd`, `GardenGate.gd`, `LostLight.gd`, `Dialogue.gd`, `GardenArt.gd` and `_level_0` in `HandmadeLevels.gd`; the harp is `garden_music` in `tools/make_sounds.py`
+
+---
+
 ## Relics
 
 - Levels 1–10 each hide one relic: on a side ledge, above the camera or behind a fake wall that fades when walked into

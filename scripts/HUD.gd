@@ -5,6 +5,7 @@ const PIP = Vector2(22, 14)
 var _flash_tween: Tween
 var _pips: Array[ColorRect] = []
 var _mend_label: Label
+var _seed_label: Label
 
 @onready var health_label:   Label    = $HealthLabel
 @onready var orb_label:      Label    = $OrbLabel
@@ -20,9 +21,18 @@ func _ready():
 	_mend_label.position = Vector2(20, 140)
 	_mend_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.8))
 	add_child(_mend_label)
+	_seed_label = Label.new()
+	_seed_label.position = Vector2(20, 170)
+	add_child(_seed_label)
+	for label in find_children("*", "Label", true, false):
+		label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.1))
+		label.add_theme_constant_override("outline_size", 5)
 
 func _process(_delta):
 	var player = get_node("/root/World/Player")
+	_seed_label.visible = GameManager.heartseed
+	_seed_label.text = "Heartseed ready" if player.seed_ready else "Heartseed resting"
+	_seed_label.modulate = Color(0.6, 1.0, 0.65) if player.seed_ready else Color(0.7, 0.7, 0.7)
 	_mend_label.visible = player.mend_timer > 0.0
 	if _mend_label.visible:
 		_mend_label.text = "Flags heal %d%%  (%ds)" % [roundi(player.flag_heal() * 100.0), ceili(player.mend_timer)]

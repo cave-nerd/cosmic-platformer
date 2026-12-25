@@ -1,6 +1,7 @@
 extends Control
 
 const Art = preload("res://scripts/Art.gd")
+const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
 const LevelSelect = preload("res://scripts/LevelSelect.gd")
 const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
 
@@ -38,7 +39,9 @@ func _ready():
 		add_child(spr)
 
 	_label("COSMIC PLATFORMER", 60, 56, Color(0.75, 0.9, 1.0))
-	_label("Relics %d of %d" % [GameManager.relics.size(), GameManager.RELIC_LEVELS], 134, 18, Color(1.0, 0.85, 0.35))
+	var finds = "Relics %d of %d" % [GameManager.relics.size(), GameManager.RELIC_LEVELS]
+	if GameManager.garden_found: finds += "      Garden found"
+	_label(finds, 134, 18, Color(1.0, 0.85, 0.35))
 	_add_panel("adventure", Vector2(222, 390))
 	_add_panel("rogue", Vector2(590, 390))
 	_prompt = _button("", Vector2(326, 516), 500, 22, Color(1.0, 0.9, 0.5), _continue)
@@ -153,7 +156,11 @@ func _open(screen: Script):
 	add_child(_overlay)
 
 func _practice(level: int):
-	GameManager.start_practice(level)
+	if level == HandmadeLevels.GARDEN:
+		GameManager.start_practice(7)
+		GameManager.visit = "inside"
+	else:
+		GameManager.start_practice(level)
 	_play()
 
 func _quit():

@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
+
 signal closed
 signal chosen(level: int)
 
@@ -32,6 +34,14 @@ func _ready():
 			button.pressed.connect(func(): chosen.emit(level))
 			_page.add_child(button)
 			if level == 1: button.grab_focus()
+	if GameManager.garden_found:
+		var garden = Button.new()
+		garden.text = HandmadeLevels.NAMES[HandmadeLevels.GARDEN]
+		garden.position = Vector2(476, 545)
+		garden.size = Vector2(200, 36)
+		garden.add_theme_color_override("font_color", Color(0.6, 1.0, 0.65))
+		garden.pressed.connect(func(): chosen.emit(HandmadeLevels.GARDEN))
+		_page.add_child(garden)
 	_label("Red numbers are boss levels, a star means you found its relic      [Esc / B]  Back", 590, 16)
 
 func _label(text: String, y: float, font_size: int) -> Label:

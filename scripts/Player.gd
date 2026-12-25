@@ -121,6 +121,8 @@ var current_weapon: String = "dagger"
 var owned_weapons:  Array  = ["dagger"]
 
 var last_hit: String = ""
+# The Heartseed can still save its owner on this level.
+var seed_ready: bool = false
 var _fall_speed: float = 0.0
 var _swing_timer: float = 0.0
 var _swing_weapon: Dictionary = {}
@@ -376,12 +378,12 @@ func _on_attack_hit(body):
 func _on_attack_area_hit(area):
 	if area.has_method("deflect"):
 		area.deflect()
-		Sound.play("deflect")
 
 func take_damage(amount: int, source: String = ""):
 	if invincible_timer > 0.0 or health <= 0: return
 	health = snappedf(health - amount, 0.01)
 	last_hit = source
+	if health <= 0 and seed_ready: _use_seed()
 	Sound.play("hurt" if health > 0 else "die")
 	var cam = get_node_or_null("/root/World/Camera2D")
 	if cam: cam.shake(7.0)
@@ -390,3 +392,13 @@ func take_damage(amount: int, source: String = ""):
 	if hud: hud.update_health(health)
 	if health <= 0:
 		died.emit()
+
+func _use_seed():
+	seed_ready = false
+	health = snappedf(GameManager.player_max_health * 0.5, 0.01)
+	invincible_timer = 2.0
+	Sound.play("bloom")
+	Burst.at(get_tree(), global_position + Vector2(0, -32), Color(0.5, 1.0, 0.6), 40, 260.0)
+	PlayLog.add("heartseed", global_position.x, last_hit)
+	var hud = get_node_or_null("/root/World/HUD")
+	if hud: hud.show_message("THE HEARTSEED BURNS IN YOUR PLACE", Color(0.6, 1.0, 0.65))

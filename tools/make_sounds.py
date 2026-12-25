@@ -65,6 +65,36 @@ def notes(freqs, gap, length, shape="bell", volume=0.4):
     return mix(*[(i * gap, tone([f], length, shape, volume)) for i, f in enumerate(freqs)])
 
 
+def pluck(freq, seconds, volume=0.4, softness=0.5):
+    """A harp string: a burst of hiss going round a loop one wave long, duller each time."""
+    rng = random.Random(round(freq * 100))
+    period = RATE / freq - 0.5
+    size = int(period)
+    part = period - size
+    string, low = [], 0.0
+    for _ in range(size + 1):
+        low += (rng.uniform(-1, 1) - low) * softness
+        string.append(low)
+    middle = sum(string) / len(string)
+    string = [v - middle for v in string]
+    # Every string rings for about the same time, whatever its pitch.
+    keep = 0.001 ** (1 / (freq * seconds * 1.3))
+    count, last, out = int(seconds * RATE), 0.0, []
+    for i in range(count):
+        k = i % (size + 1)
+        now = string[k]
+        late = now * part + string[(k + 1) % (size + 1)] * (1 - part)
+        string[k] = keep * 0.5 * (late + last)
+        last = late
+        out.append(late * min(1.0, i / 40) * min(1.0, (count - i) / 2000))
+    peak = max(map(abs, out))
+    return [v / peak * volume for v in out]
+
+
+def harp(freqs, gap, length, volume=0.4):
+    return mix(*[(i * gap, pluck(f, length, volume)) for i, f in enumerate(freqs)])
+
+
 def effects(r):
     return {
         "jump": lambda: tone([260, 520], 0.16, "square", 0.3),
@@ -102,6 +132,12 @@ def effects(r):
         "hop": lambda: tone([200, 430], 0.13, "soft", 0.4),
         "slam": lambda: mix(tone([120, 38], 0.4, "sine", 0.7), noise(0.22, 0.8, (0.25, 0.03), rng=r)),
         "relic": lambda: notes([659, 880, 1109, 1319, 1760], 0.11, 0.8),
+        "bud_low": lambda: harp([392, 587], 0.09, 1.2),
+        "bud_middle": lambda: harp([494, 740], 0.09, 1.2),
+        "bud_high": lambda: harp([587, 880, 1175], 0.09, 1.4),
+        "bloom": lambda: harp([196, 294, 392, 494, 587, 784, 988, 1175], 0.08, 1.8),
+        "light": lambda: harp([1175, 1568, 1976], 0.07, 0.9),
+        "talk": lambda: notes([330, 392, 294], 0.09, 0.25, "soft", 0.4),
         "menu": lambda: tone([660], 0.06, "bell", 0.3),
     }
 
@@ -168,9 +204,55 @@ def music(name):
     return [v + 0.28 * buf[i - delay] + 0.12 * buf[i - 2 * delay] for i, v in enumerate(buf)]
 
 
+# The garden: slow rolled harp chords over a quiet pad. Semitones from C, low strings first.
+GARDEN = [
+    (-12, -5, 4, 7, 11, 14), (-7, 0, 4, 9, 12, 16), (-15, -8, 0, 4, 7, 12), (-5, 2, 7, 9, 11, 14),
+    (-12, -5, 4, 7, 11, 14), (-7, 0, 4, 9, 12, 16), (-10, -3, 5, 9, 12, 16), (-5, 2, 7, 12, 14, 19),
+]
+# (beat, semitone) for each bar, all from one five-note scale so nothing clashes.
+GARDEN_TUNE = [
+    [], [(2, 19), (3, 16)], [(1, 12), (3, 14)], [],
+    [(1, 19), (2.5, 21)], [(1, 24)], [(1, 21), (2, 19), (3, 16)], [(1, 14)],
+    [(1, 16), (3, 19)], [(1, 21), (3, 24)], [(1, 28), (2.5, 26)], [(1, 24), (2, 21)],
+    [(1, 19), (3, 16)], [(1, 21), (2.5, 19)], [(1, 16), (2, 14), (3, 12)], [],
+]
+
+
+def garden_music():
+    beat = 60 / 58
+    size = int(len(GARDEN_TUNE) * 4 * beat * RATE)
+    buf = [0.0] * size
+    rng = random.Random("garden")
+    strings = {}
+
+    def add(start, part, gain=1.0):
+        at = int(start * RATE)
+        for i, v in enumerate(part):
+            buf[(at + i) % size] += v * gain
+
+    def string(semitone):
+        if semitone not in strings:
+            strings[semitone] = pluck(261.63 * 2 ** (semitone / 12), 4.5 if semitone < 0 else 3.2, 1.0, 0.35)
+        return strings[semitone]
+
+    for bar, tune in enumerate(GARDEN_TUNE):
+        start = bar * 4 * beat
+        chord = GARDEN[bar % len(GARDEN)]
+        for semitone in chord[1:4]:
+            pad = tone([261.63 * 2 ** (semitone / 12)], 5.5 * beat, "sine", 0.05, attack=1.6, power=0.9)
+            add(start, pad)
+        # Up the chord and part of the way back, a little uneven like a hand.
+        for i, k in enumerate((0, 1, 2, 3, 4, 5, 4, 3)):
+            add(start + i * beat / 2 + rng.uniform(0, 0.025), string(chord[k]), 0.24 if i else 0.32)
+        for when, semitone in tune:
+            add(start + when * beat + rng.uniform(0, 0.02), string(semitone), 0.36)
+    echo = int(0.31 * RATE)
+    return [v + 0.25 * buf[i - echo] + 0.16 * buf[i - int(2.3 * echo)] + 0.1 * buf[i - int(3.7 * echo)] for i, v in enumerate(buf)]
+
+
 def write(name):
     if name.startswith("music_"):
-        samples, loudest = music(name), 0.7
+        samples, loudest = garden_music() if name == "music_garden" else music(name), 0.7
     else:
         samples, loudest = effects(random.Random(name))[name](), 0.8
     peak = max(map(abs, samples))
@@ -187,4 +269,4 @@ def write(name):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     with Pool(6) as pool:
-        pool.map(write, [*TRACKS, *effects(random)], chunksize=1)
+        pool.map(write, ["music_garden", *TRACKS, *effects(random)], chunksize=1)

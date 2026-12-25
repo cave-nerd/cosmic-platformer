@@ -20,6 +20,7 @@ func _ready():
 	label.text = "PAUSED\n%s mode\n\n[Esc / Start]  Resume\n[O / LB]  Options\n[Q / Back]  Quit to title\n\n%s\n\nMove: {move}    Jump: {jump}    Attack: {attack}\nDash: {dash}    Swap weapon: {swap}" % [
 		"Practice" if GameManager.practice else GameManager.mode.capitalize(),
 		"Practice runs end when you quit. Your saved runs are not touched." if GameManager.practice
+		else "Quitting now takes you back to your last flag in level 7." if GameManager.visit == "inside" and adventure
 		else "You will continue from the last checkpoint." if adventure else "This level starts over when you continue the run."]
 	_template = label.text
 	_label = label

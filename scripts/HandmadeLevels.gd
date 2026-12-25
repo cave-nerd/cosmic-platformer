@@ -4,7 +4,10 @@ extends RefCounted
 # Everything else is optional: side platforms, roofs, scenery, enemies and rewards.
 
 const GROUND_Y = 468.0
+# Not a level number: the garden is entered from level 7.
+const GARDEN = 0
 const NAMES = {
+	GARDEN: "The Sowers' Garden",
 	1: "First Crossing",
 	2: "The Broken Bridge",
 	3: "The Watchtower",
@@ -87,6 +90,14 @@ func secret(left: float, right: float, top: float, bottom: float):
 func relic(x: float, y: float):
 	_plan.relic = Vector2(x, y - 40.0)
 
+# A carved stone standing at x, y with its text above it.
+func stone(x: float, y: float, text: String):
+	_plan.stones.append(Vector2(x, y))
+	hint(text, x, y - 95.0)
+
+func scenery(kind: String, x: float, y: float, w: float, h: float):
+	_plan.scenery.append({"kind": kind, "pos": Vector2(x, y), "size": Vector2(w, h)})
+
 func hint(text: String, x: float, y: float):
 	_plan.hints.append([text, Vector2(x, y)])
 
@@ -147,6 +158,7 @@ func _level_2():
 	ledge(600, 540, 80)
 	relic(600, 540)
 	exit(3780)
+	stone(1590, 448, "The SOWERS grew gardens between the stars\nWhere they sang, stone took root")
 
 # Up one side of a tower, a look around from the top, then down the other side.
 func _level_3():
@@ -249,6 +261,7 @@ func _level_4():
 	secret(3400, 3520, 142, 290)
 	relic(3465, 290)
 	exit(3720)
+	stone(2190, 428, "When the Void came, the Sowers hid their last garden\nand set a Guardian at the door of the rest")
 
 # A short approach to an arena with ledges and springboards for getting out of a charge's way.
 func _level_5():
@@ -333,6 +346,7 @@ func _level_6():
 	ledge(2550, 60, 80)
 	relic(2550, 60)
 	exit(3980)
+	stone(2530, 428, "Three buds sleep where the islands float\nWake them with a blade: first the lowest,\nthen the next, and last the one nearest the stars")
 
 # Floating islands far above the ground, reached by springboard.
 func _level_7():
@@ -392,6 +406,10 @@ func _level_7():
 	ledge(960, -130, 90, "isle")
 	relic(960, -130)
 	exit(4260)
+	stone(330, GROUND_Y, "Still they sleep, waiting for someone\nwho reads old stones")
+	_plan.buds = [Vector2(1735, GROUND_Y), Vector2(1665, 150), Vector2(2405, -80)] as Array[Vector2]
+	ledge(2050, -330, 140, "isle")
+	_plan.gate = Vector2(2050, -330)
 
 # Hardly any ground at all. Ride what moves, and don't linger on what doesn't.
 func _level_8():
@@ -540,3 +558,44 @@ func _level_10():
 	ledge(820, -60, 100, "sanctum")
 	relic(820, -60)
 	exit(2670)
+	stone(370, GROUND_Y, "It was a gardener once")
+
+# A planet's surface in daylight. Nothing here wants to hurt anyone.
+func _level_0():
+	_plan.top = -560.0
+	_plan.flag_reach = 300.0
+	scenery("tree", 1270, -250, 150, 718)
+	scenery("tree", 3080, 40, 90, 428)
+	scenery("water", 890, 530, 420, 170)
+	scenery("water", 2250, 530, 560, 170)
+
+	ground(0, 700)
+	step(790, 480, 110, "leaf")
+	step(935, 460, 110, "leaf")
+	ground(1050, 1980)
+	_plan.oru = Vector2(1620, GROUND_Y)
+	_plan.gate = Vector2(1850, GROUND_Y)
+
+	pad(1130)
+	aside()
+	ledge(1290, 150, 150, "moss")
+	ledge(1110, 40, 120, "moss")
+	ledge(1300, -90, 130, "moss")
+	ledge(1140, -210, 110, "moss")
+	ledge(1320, -310, 140, "moss")
+
+	mover(2090, 440, Vector2(150, 0), 0.4)
+	step(2410, 420, 110, "leaf")
+	ground(2520, 3420)
+	ledge(2700, 350, 110, "moss")
+	ledge(2860, 250, 150, "moss")
+	secret(2800, 2940, -560, 468)
+	pad(3130)
+	aside()
+	ledge(3270, 150, 130, "moss")
+	ledge(3090, 30, 120, "moss")
+	mover(2790, 0, Vector2(150, 0), 0.4)
+	aside()
+	ledge(2620, -60, 130, "moss")
+	_plan.lights = [Vector2(1320, -360), Vector2(2870, 205), Vector2(2610, -110)] as Array[Vector2]
+	orbs([[790, 440], [935, 420], [1110, 0], [1300, -130], [2165, 380], [2410, 380], [3270, 110], [3090, -10], [2865, -50]])

@@ -6,6 +6,7 @@ const BASE_COLOR: Color = Color(0.2, 0.85, 0.4)
 const SPRING_COLOR: Color = Color(0.5, 1.0, 0.6, 0.9)
 const ARROW_COLOR: Color = Color(1.0, 1.0, 1.0, 0.8)
 
+var skin: Node2D = null
 var _pad_width: float = 80.0
 var _bounce_force: float = 900.0
 var _bounce_anim: float = 0.0
@@ -34,6 +35,10 @@ func _build() -> void:
 	col.shape = RectangleShape2D.new()
 	col.shape.size = Vector2(_pad_width, BASE_H)
 	add_child(col)
+	if skin:
+		for part in get_children():
+			if part is ColorRect: part.hide()
+		add_child(skin)
 
 func _rect(size: Vector2, pos: Vector2, color: Color) -> ColorRect:
 	var rect = ColorRect.new()
