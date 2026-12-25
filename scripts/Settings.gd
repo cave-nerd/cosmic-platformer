@@ -1,5 +1,7 @@
 extends Node
 
+const SafeConfig = preload("res://scripts/SafeConfig.gd")
+
 const KEYS = {"move": "Arrows or A / D", "jump": "Space", "attack": "Z or left click", "dash": "Shift", "swap": "E or 1 to 5"}
 const PAD = {"move": "Left stick", "jump": "A", "attack": "X", "dash": "B", "swap": "Y"}
 
@@ -14,10 +16,11 @@ func _ready():
 	load_values()
 
 func load_values():
-	var saved = ConfigFile.new()
-	saved.load(file)
+	var saved = SafeConfig.new()
+	saved.read(file)
 	for key in values:
-		change(key, saved.get_value("settings", key, values[key]), false)
+		var value = saved.value("settings", key, values[key])
+		change(key, clampf(value, 0.0, 1.0) if value is float else value, false)
 
 func change(key: String, value, save: bool = true):
 	values[key] = value

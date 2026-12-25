@@ -23,6 +23,7 @@ var contact_damage: int = 1
 var orb_drops: int = 1
 var mending_chance: float = 0.0
 var hit_color: Color = Color(1.5, 0.5, 0.5)
+var death_color: Color = Color(1.0, 0.4, 0.45)
 
 var player: Node2D = null
 var _speed: float = 60.0
@@ -172,7 +173,7 @@ func die() -> void:
 	if _dead: return
 	_dead = true
 	Sound.play("enemy_die")
-	Burst.at(get_tree(), global_position + Vector2(0, -20), Color(1.0, 0.4, 0.45), 18, 200.0)
+	Burst.at(get_tree(), global_position + Vector2(0, -20), death_color, 18, 200.0)
 	var collectibles = get_node("/root/World/Collectibles")
 	for i in orb_drops:
 		var orb = Orb.new()

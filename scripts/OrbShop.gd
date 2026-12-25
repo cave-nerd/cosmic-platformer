@@ -2,8 +2,6 @@ extends CanvasLayer
 
 signal shop_closed
 
-const MAX_HEALTH = 8
-const MAX_DASHES = 4
 const SPEED_COST = 6
 const DAMAGE_COST = 10
 const ORIGIN = Vector2(336, 154)
@@ -95,7 +93,7 @@ static func price(option: int) -> int:
 	return DAMAGE_COST
 
 static func is_maxed(option: int) -> bool:
-	return option == 1 and GameManager.player_max_health >= MAX_HEALTH or option == 3 and GameManager.max_dash_charges >= MAX_DASHES
+	return option == 1 and GameManager.player_max_health >= GameManager.MAX_HEALTH or option == 3 and GameManager.max_dash_charges >= GameManager.MAX_DASHES
 
 func _buy(option: int):
 	if not _pay(option): return

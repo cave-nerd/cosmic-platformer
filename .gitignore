@@ -3,3 +3,5 @@
 /android/
 /build/
 /addons/godot_mcp/
+__pycache__/
+*.pyc

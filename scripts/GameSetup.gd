@@ -20,6 +20,7 @@ const Projectile = preload("res://scripts/Projectile.gd")
 
 var plan: LevelPlan
 const LEVEL_1_RELIC = Vector2(300, 20)
+const LEVEL_1_STONE = Vector2(3555, 468)
 
 # The level start, then one spot on each later stretch of solid ground.
 var spots: Array[Vector2] = [Vector2(200, 350), Vector2(1500, 458), Vector2(2000, 458), Vector2(2740, 458)]
@@ -68,6 +69,10 @@ func _ready():
 	else: backdrop.setup(level, theme, spots[0].y)
 	add_child(backdrop)
 	_setup_relic(plan.relic if plan else LEVEL_1_RELIC)
+	for spot in (plan.stones if plan else [LEVEL_1_STONE]):
+		var stone = LoreStone.new()
+		stone.position = spot
+		root.get_node("Platforms").add_child(stone)
 	if plan: _setup_sowers(root)
 	if GameManager.heartseed: _add_seed()
 	_show_hints(_level_1_hints() if level == 1 else plan.hints)
@@ -84,10 +89,6 @@ func _ready():
 	PlayLog.add("start", _player.position.x, "checkpoint %d" % GameManager.checkpoint)
 
 func _setup_sowers(root):
-	for spot in plan.stones:
-		var stone = LoreStone.new()
-		stone.position = spot
-		root.get_node("Platforms").add_child(stone)
 	for i in plan.buds.size():
 		var bud = Bud.new()
 		bud.setup(i)
@@ -181,11 +182,12 @@ func _setup_relic(spot: Vector2):
 func _level_1_hints() -> Array:
 	var hints = [
 		["{move} to move, {jump} to jump\nPress {jump} again in the air to jump higher\n{attack} to attack", Vector2(290, 250)],
-		["While you hold the dagger, enemies can't see you\nWalk straight past, or press {attack} to strike\nStriking shows you for a moment", Vector2(560, 85)],
+		["Enemies can't see you while\nyou hold the dagger. Walk straight past!\nStriking shows you for a moment", Vector2(490, 85)],
 		["{dash} dashes, even over a gap\nNothing can hurt you while you dash", Vector2(860, 150)],
 		["Fell short? Hold towards a wall\nand press {jump} to kick off it", Vector2(1080, 370)],
 		["{swap} swaps weapons", Vector2(1240, 200)],
 		["Green pads launch you\nCracked planks fall soon after you land", Vector2(660, 325)],
+		["The stones still remember\nwho walked here\nbefore the dark", LEVEL_1_STONE + Vector2(0, -95)],
 		["Collect orbs to spend in the shop\nafter the portal", Vector2(3400, 290)],
 	]
 	if GameManager.mode == "adventure":

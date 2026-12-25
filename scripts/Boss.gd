@@ -1,18 +1,22 @@
 extends "res://scripts/BossBase.gd"
 
+const ThroneFlower = preload("res://scripts/ThroneFlower.gd")
 const SLAM_EVERY: float = 4.5
 const CROUCH: float = 0.55
 
 var _shoot_timer: float = 2.0
 var _slam_timer: float = SLAM_EVERY
 var _slamming: bool = false
+var _remembers: bool = false
 
 func _ready() -> void:
 	super()
 	display_name = "Void Guardian"
 	defeat_message = "BOSS DEFEATED!"
-	if GameManager.heartseed and GameManager.current_level == 10:
+	_remembers = GameManager.heartseed and GameManager.current_level == 10
+	if _remembers:
 		defeat_message = "THE GUARDIAN REMEMBERS THE GARDEN"
+		death_color = Color(0.5, 1.0, 0.55)
 	orb_drops = 5
 	hit_color = Color(1.6, 0.4, 0.4)
 	_build_body(Art.BOSS, Vector2(56, 88))
@@ -59,6 +63,17 @@ func _slam(delta: float) -> bool:
 func _tint() -> Color:
 	if _slam_timer < CROUCH and not _slamming and phase >= 2: return Color(1.7, 1.3, 0.5)
 	return super()
+
+func die() -> void:
+	if _dead: return
+	if _remembers:
+		Burst.at(get_tree(), global_position + Vector2(0, -44), death_color, 40, 280.0)
+		Burst.at(get_tree(), global_position + Vector2(0, -44), ThroneFlower.PETAL, 40, 280.0)
+		var flower = ThroneFlower.new()
+		# On the floor, even if it falls in the middle of a leap.
+		flower.position = Vector2(global_position.x, _home.y + 4.0)
+		get_tree().current_scene.add_child.call_deferred(flower)
+	super()
 
 func restart() -> void:
 	super()

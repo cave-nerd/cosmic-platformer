@@ -11,6 +11,10 @@ const GREETING = [
 	"I am Oru, last of the Sowers. We grew the islands you climbed to get here, back when the stars were quiet.",
 	"When the Void came, we crowned our strongest gardener and gave it a door to keep. You will know it as the Guardian. It has forgotten the flowers.",
 ]
+# For a player who has found every relic.
+const EMBERS = [
+	"And you wear our embers, all ten. We lit one on each island, so that none of them would be alone in the dark.",
+]
 const REQUEST = [
 	"I can't leave these roots, and three of my lights have wandered off. One sleeps at the top of the great tree. One hides behind falling water. One is lost in the high branches past the lake.",
 	"Would you bring them home?",
@@ -54,9 +58,12 @@ func _process(delta: float):
 		_speech.text = "\n".join(missing.map(func(light): return REMINDERS[light.number]))
 	if not near or _talking or _done or not _player.is_on_floor(): return
 	if missing.is_empty():
-		_talk((THANKS if _met else GREETING + THANKS), _give)
+		_talk((THANKS if _met else _greeting() + THANKS), _give)
 	elif not _met:
-		_talk(GREETING + REQUEST, func(): _met = true)
+		_talk(_greeting() + REQUEST, func(): _met = true)
+
+func _greeting() -> Array:
+	return GREETING + (EMBERS if GameManager.relics.size() >= GameManager.RELIC_LEVELS else [])
 
 func _talk(pages: Array, after: Callable):
 	_talking = true

@@ -172,7 +172,7 @@ func _physics_process(delta):
 		_wall_sliding = false
 
 	# --- Jump ---
-	_jump_buffer = JUMP_BUFFER if Input.is_action_just_pressed("jump") else _jump_buffer - delta
+	_jump_buffer = JUMP_BUFFER if Input.is_action_just_pressed("jump") else maxf(_jump_buffer - delta, 0.0)
 	if _jump_buffer > 0.0 and (_wall_sliding or jumps_remaining > 0):
 		_jump_buffer = 0.0
 		# A jump cuts a dash short; otherwise the dash would swallow it.

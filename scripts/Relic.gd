@@ -34,7 +34,7 @@ func _on_body_entered(_body):
 	PlayLog.add("relic", position.x)
 	Burst.at(get_tree(), position, COLOR, 24, 220.0)
 	var found = GameManager.relics.size()
-	var text = "RELIC FOUND\n%d of %d" % [found, GameManager.RELIC_LEVELS]
+	var text = "RELIC FOUND\nA Sower ember, %d of %d" % [found, GameManager.RELIC_LEVELS]
 	if found == GameManager.RELIC_LEVELS: text = "EVERY RELIC FOUND\nYour suit turns to gold"
 	get_node("/root/World/HUD").show_message(text, COLOR)
 	get_node("/root/World/Player").show_suit()

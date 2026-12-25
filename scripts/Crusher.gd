@@ -1,5 +1,5 @@
 extends Node2D
-# A stone that hangs from a ceiling and slams down when the player walks underneath.
+# A stone that hangs from a ceiling and slams down when the player walks underneath. It flattens enemies too.
 
 const Art = preload("res://scripts/Art.gd")
 const Burst = preload("res://scripts/Burst.gd")
@@ -7,6 +7,7 @@ const Layers = preload("res://scripts/Layers.gd")
 const SIZE = Vector2(64, 48)
 const WARNING = 0.45
 const REST = 0.7
+const RISE_SPEED = 95.0
 
 enum State { WAITING, SHAKING, FALLING, RESTING, RISING }
 
@@ -32,7 +33,7 @@ func setup(floor_distance: float):
 		_stone.add_child(tooth)
 	_hit_zone = Area2D.new()
 	_hit_zone.collision_layer = 0
-	_hit_zone.collision_mask = Layers.PLAYER
+	_hit_zone.collision_mask = Layers.PLAYER | Layers.ENEMY
 	var col = CollisionShape2D.new()
 	col.shape = RectangleShape2D.new()
 	col.shape.size = SIZE - Vector2(8, 0)
@@ -69,8 +70,11 @@ func _physics_process(delta: float) -> void:
 			_hit()
 			if _timer <= 0.0: state = State.RISING
 		State.RISING:
-			_stone.position.y = move_toward(_stone.position.y, 0.0, 70.0 * delta)
+			_stone.position.y = move_toward(_stone.position.y, 0.0, RISE_SPEED * delta)
 			if _stone.position.y == 0.0: state = State.WAITING
 
 func _hit() -> void:
-	for body in _hit_zone.get_overlapping_bodies(): body.take_damage(1, "crusher")
+	for body in _hit_zone.get_overlapping_bodies():
+		if body.collision_layer == Layers.PLAYER: body.take_damage(1, "crusher")
+		# Only the slam itself, or guards would die by walking into a stone at rest.
+		elif state == State.FALLING or _timer > REST - 0.1: body.die()

@@ -17,3 +17,4 @@ for system in Linux Windows; do
 	(cd "$folder" && zip -q "../../$zip" cosmic-platformer.* README.txt LICENSE THIRD_PARTY_LICENSES.txt)
 	echo "$zip"
 done
+(cd build && sha256sum "cosmic-platformer-$version"-*.zip | tee SHA256SUMS.txt)

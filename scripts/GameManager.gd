@@ -1,8 +1,12 @@
 extends Node
 
+const SafeConfig = preload("res://scripts/SafeConfig.gd")
+
 const LAST_LEVEL = 50
 const START_HEALTH = 3
 const START_DASHES = 2
+const MAX_HEALTH = 8
+const MAX_DASHES = 4
 # Levels 1 to 10 each hide one relic. They stay found whatever happens to a run.
 const RELIC_LEVELS = 10
 # The level from which each weapon can turn up.
@@ -49,11 +53,12 @@ var next_damage_mult: int = 1
 const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult"]
 
 func _ready():
-	var file = ConfigFile.new()
-	file.load(relic_file)
-	relics = file.get_value("relics", "levels", [])
-	garden_found = file.get_value("relics", "garden", false)
-	best_rogue_level = maxi(file.get_value("relics", "best_rogue", 0), saved_level("rogue"))
+	var file = SafeConfig.new()
+	file.read(relic_file)
+	var found = file.value("relics", "levels", [])
+	relics = range(1, RELIC_LEVELS + 1).filter(func(level): return level in found)
+	garden_found = file.value("relics", "garden", false)
+	best_rogue_level = maxi(clampi(file.value("relics", "best_rogue", 0), 0, LAST_LEVEL + 1), saved_level("rogue"))
 
 func find_relic(level: int):
 	if level in relics: return
@@ -86,9 +91,9 @@ func save_run():
 	file.save(_save_path())
 
 func saved_level(of_mode: String) -> int:
-	var file = ConfigFile.new()
-	if file.load(save_files[of_mode]) != OK: return 0
-	return clampi(file.get_value("run", "current_level", 1), 1, LAST_LEVEL)
+	var file = SafeConfig.new()
+	if file.read(save_files[of_mode]) != OK: return 0
+	return clampi(file.value("run", "current_level", 1), 1, LAST_LEVEL)
 
 func last_played_mode() -> String:
 	var rogue_is_newer = FileAccess.get_modified_time(save_files["rogue"]) > FileAccess.get_modified_time(save_files["adventure"])
@@ -96,20 +101,31 @@ func last_played_mode() -> String:
 
 func load_run() -> bool:
 	_clear()
-	var file = ConfigFile.new()
-	if file.load(_save_path()) != OK: return false
+	var file = SafeConfig.new()
+	if file.read(_save_path()) != OK: return false
 	for key in SAVED:
-		set(key, file.get_value("run", key, get(key)))
+		set(key, file.value("run", key, get(key)))
 	current_level = clampi(current_level, 1, LAST_LEVEL)
+	checkpoint = maxi(checkpoint, 0)
+	orb_count = maxi(orb_count, 0)
+	player_max_health = clampi(player_max_health, 1, MAX_HEALTH)
 	player_health = clampf(player_health, 0.1, player_max_health)
+	max_dash_charges = clampi(max_dash_charges, 1, MAX_DASHES)
+	next_speed_mult = clampf(next_speed_mult, 1.0, 2.0)
+	next_damage_mult = clampi(next_damage_mult, 1, 2)
+	var weapons = owned_weapons
+	owned_weapons = []
+	for id in weapons:
+		if id is String and (id == "dagger" or id in WEAPON_LEVELS) and id not in owned_weapons: owned_weapons.append(id)
+	if "dagger" not in owned_weapons: owned_weapons.push_front("dagger")
 	return true
 
 # Written to the save at once, so quitting and continuing doesn't bring the seed back.
 # A rogue level starts over when continued, with the seed as it was.
 func spend_seed():
 	seed_spent = true
-	var file = ConfigFile.new()
-	if mode == "rogue" or file.load(_save_path()) != OK: return
+	var file = SafeConfig.new()
+	if mode == "rogue" or file.read(_save_path()) != OK: return
 	file.set_value("run", "seed_spent", true)
 	file.save(_save_path())
 

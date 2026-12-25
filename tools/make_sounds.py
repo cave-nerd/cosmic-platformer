@@ -108,6 +108,7 @@ def effects(r):
         "nebula_scatter": lambda: mix(noise(0.2, 0.6, (0.8, 0.1), rng=r), tone([700, 180], 0.18, "saw", 0.3)),
         "star_cannon": lambda: mix(tone([220, 55], 0.5, "saw", 0.5), noise(0.35, 0.6, (0.3, 0.02), rng=r)),
         "enemy_shot": lambda: tone([520, 210], 0.17, "saw", 0.28),
+        "wisp": lambda: mix(tone([520, 1180], 0.34, "soft", 0.45, attack=0.12, power=1.0), tone([780, 1770], 0.34, "sine", 0.2, attack=0.15, power=1.0)),
         "deflect": lambda: notes([1400, 2100], 0.04, 0.2, "bell", 0.35),
         "hit": lambda: mix(noise(0.08, 0.7, (0.6, 0.2), rng=r), tone([240, 130], 0.09, "square", 0.3)),
         "blocked": lambda: mix(tone([1250], 0.14, "bell", 0.3), tone([1730], 0.1, "bell", 0.2)),

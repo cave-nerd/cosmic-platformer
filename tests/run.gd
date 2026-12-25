@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "safe_saves", "log_reader", "embers", "throne_flower", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -596,7 +596,7 @@ func test_practice():
 
 func test_hints():
 	var hints = world.get_node("GameSetup").get_children().filter(func(n): return n is Label)
-	check(hints.size() == 8, "level 1 teaches, %d hints" % hints.size())
+	check(hints.size() == 9, "level 1 teaches, %d hints" % hints.size())
 	await frames(40)
 	check(hints[0].modulate.a == 1.0 and "Space" in hints[0].text, "first hint shows with key names")
 	check(hints[-1].modulate.a == 0.0, "far hints stay hidden")
@@ -1259,7 +1259,7 @@ func test_garden_log():
 	check(rows.any(func(r): return r[6] == "fall") and rows.all(func(r): return r[5] == "0"), "the garden is logged apart from level 7")
 
 func test_stones():
-	for level in [2, 4, 6, 7, 10]:
+	for level in [2, 4, 5, 6, 7, 9, 10]:
 		var plan = LevelPlan.new(level)
 		check(plan.stones.size() == 1, "level %d has a stone" % level)
 		for stone in plan.stones:
@@ -1647,6 +1647,120 @@ func test_extras():
 			var floor_y = crusher.pos.y + crusher.drop
 			check(plan.path.any(func(f): return f.kind == "ground" and is_equal_approx(f.y, floor_y) and absf(f.x - crusher.pos.x) < f.w / 2.0 - 80.0), "level %d crusher lands on the ground" % level)
 	check(wisps >= 15 and crushers >= 12, "later levels have %d wisps and %d crushers" % [wisps, crushers])
+
+func test_wisp_dart():
+	var wisp = await lone_foe("Wisp.gd", 3330)
+	wisp._home = Vector2(3330, 440)
+	player.current_weapon = "pulse_gun"
+	player.owned_weapons = ["pulse_gun"]
+	player.invincible_timer = 99.0
+	await put(player, 3500, 470)
+	while wisp.state != wisp.State.FLARING: await physics_frame
+	var flare = 0
+	while wisp.state == wisp.State.FLARING:
+		flare += 1
+		await physics_frame
+	check(flare >= 18 and flare <= 24, "a wisp flares before it darts, %d frames" % flare)
+	var heading = wisp.velocity
+	check(heading.x > 250.0, "then darts at the player")
+	await put(player, 3200, 470)
+	check(wisp.state == wisp.State.DARTING and wisp.velocity.is_equal_approx(heading), "a dart does not turn after a player who dodged")
+	await frames(50)
+	check(wisp.state == wisp.State.DRIFTING and wisp.velocity.length() < 100.0, "it rests after a dart")
+
+func test_crushed_foes():
+	await load_level(4)
+	await clear_enemies()
+	var crusher = find_script("Crusher.gd")
+	player.invincible_timer = 99.0
+	var guard = load("res://scripts/ShieldedEnemy.gd").new()
+	guard.position = Vector2(crusher.position.x + 10.0, 464)
+	world.get_node("Enemies").add_child(guard)
+	guard.health = 9
+	guard._speed = 0.0
+	await frames(60)
+	check(crusher.state == crusher.State.WAITING, "an enemy alone does not set a crusher off")
+	await put(player, crusher.position.x - 50.0, 470)
+	while crusher.state != crusher.State.RESTING: await physics_frame
+	await frames(4)
+	check(not is_instance_valid(guard), "a crusher flattens a guard, shield and all")
+	guard = load("res://scripts/ShieldedEnemy.gd").new()
+	guard.position = Vector2(crusher.position.x, 464)
+	world.get_node("Enemies").add_child(guard)
+	crusher._timer = 0.4
+	await frames(10)
+	check(is_instance_valid(guard), "a stone at rest hurts no enemies")
+
+func write_save(text: String):
+	var out = FileAccess.open(gm._save_path(), FileAccess.WRITE)
+	out.store_string("[run]\n" + text)
+	out.close()
+
+func test_safe_saves():
+	write_save("current_level=900\ncheckpoint=-4\norb_count=-9\nplayer_health=99.0\nplayer_max_health=5000\nmax_dash_charges=100000\nowned_weapons=[]\nnext_speed_mult=50.0\nnext_damage_mult=99\n")
+	check(gm.load_run(), "an odd save still loads")
+	check([gm.current_level, gm.checkpoint, gm.orb_count, gm.player_max_health, gm.player_health, gm.max_dash_charges, gm.next_damage_mult] == [50, 0, 0, 8, 8.0, 4, 2], "saved numbers are held to what the game allows")
+	check(gm.owned_weapons == ["dagger"], "there is always a dagger")
+	write_save("current_level=\"three\"\nplayer_max_health=[1]\nowned_weapons=[7, \"bomb\", \"pulse_gun\", \"pulse_gun\"]\nheartseed=5\n")
+	check(gm.load_run() and gm.current_level == 1 and gm.player_max_health == 3 and not gm.heartseed, "values of the wrong kind are ignored")
+	check(gm.owned_weapons == ["dagger", "pulse_gun"], "unknown weapons are dropped, got %s" % [gm.owned_weapons])
+	check(gm.saved_level("adventure") == 1, "the title copes with a bad level")
+	await load_level(2)
+	check(player.current_weapon == "dagger", "a repaired save can be played")
+	write_save("current_level=5\nplayer_max_health=8\nmax_dash_charges=4\nowned_weapons=[\"dagger\", \"void_blade\"]\n")
+	check(gm.load_run() and gm.player_max_health == 8 and gm.max_dash_charges == 4 and gm.owned_weapons == ["dagger", "void_blade"], "a full set of upgrades is kept")
+	for trick in ["Object(RefCounted)", "Resource(\"res://scripts/Orb.gd\")", "Object ; note\n(RefCounted)"]:
+		write_save("current_level=5\norb_count=%s\n" % trick)
+		check(not gm.load_run() and gm.saved_level("adventure") == 0, "a save with an object in it is refused")
+	gm.reset()
+	var out = FileAccess.open(gm.relic_file, FileAccess.WRITE)
+	out.store_string("[relics]\nlevels=[3, 3, 99, \"x\", 1]\nbest_rogue=4000\n")
+	out.close()
+	gm._ready()
+	check(gm.relics == [1, 3] and gm.best_rogue_level == 51, "relics are checked too, got %s" % [gm.relics])
+	gm.relics = []
+	gm.best_rogue_level = 0
+	out = FileAccess.open(settings.file, FileAccess.WRITE)
+	out.store_string("[settings]\nmusic=40.0\neffects=\"loud\"\n")
+	out.close()
+	settings.load_values()
+	check(settings.values.music == 1.0 and settings.values.effects is float, "volumes stay in range")
+	DirAccess.remove_absolute(settings.file)
+
+func test_log_reader():
+	var path = ProjectSettings.globalize_path("user://test_bad_log_%d.csv" % OS.get_process_id())
+	var out = FileAccess.open(path, FileAccess.WRITE)
+	var row = "t,v,1,Linux,rogue,3,clear,%s,0,"
+	out.store_string("\n".join([play_log.HEADER, row % "12.5", row % "abc", "t,v,1,Li"]))
+	out.close()
+	var output = []
+	var code = OS.execute("python3", [ProjectSettings.globalize_path("res://tools/read_logs.py"), path], output, true)
+	check(code == 0 and "Skipped 2 damaged lines" in output[0] and "12" in output[0], "the log reader skips damaged lines: %s" % [output])
+	DirAccess.remove_absolute(path)
+
+func test_embers():
+	for found in [9, 10]:
+		gm.relics = range(1, found + 1)
+		await load_garden()
+		await put(player, all_of("Oru.gd")[0].position.x - 60.0, 468)
+		await frames(10)
+		var pages = " ".join(find_script("Dialogue.gd")._pages)
+		check(("embers" in pages) == (found == 10), "Oru speaks of the embers only to a player with all ten, %d" % found)
+		await read_all()
+	gm.relics = []
+
+func test_throne_flower():
+	for seeded in [false, true]:
+		gm.visit = ""
+		gm.heartseed = seeded
+		await load_level(10)
+		var boss = get_nodes_in_group("bosses")[0]
+		boss.position.y -= 60.0
+		boss.die()
+		await frames(5)
+		var flower = find_script("ThroneFlower.gd")
+		check((flower != null) == seeded, "a flower grows on the throne room floor only with the Heartseed")
+		if flower: check(is_equal_approx(flower.position.y, 468.0), "the flower stands on the floor, %s" % flower.position.y)
 
 func test_exit_death():
 	await clear_enemies()
