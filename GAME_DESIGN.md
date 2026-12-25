@@ -60,7 +60,8 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 - **Grappling Hook** — Mid-game unlock (~level 25 area). Swing across gaps.
 
 ### Weapon Cycling
-- **E** key cycles through owned weapons.
+- **E** key or the mouse wheel cycles through owned weapons.
+- **1 to 5** pick a weapon directly; each keeps its number: dagger, void blade, pulse gun, nebula scatter, star cannon.
 - Weapons found as pickups in the world.
 
 ---
@@ -85,13 +86,13 @@ When the Dagger is equipped:
 - Detection is blocked by Misty Veil
 - Stats scale per zone: HP 2→6, Speed 55→105
 
-### Wisp (levels 3-10)
+### Wisp (levels 3-10, and over some crossings from 12 on)
 - Flies. Hovers around one spot, then lunges in pulses at a player it can see, and gives up when drawn too far from home
 
 ### Hopper (levels 2, 4, 6, 7, 9 and some from 11 on)
 - Crouches, then leaps at the player. Never leaps where there is no ground to land on
 
-### Crusher (levels 4 and 9)
+### Crusher (levels 4 and 9, and under a small roof, mostly by the portal, in some levels from 12 on)
 - A hanging stone that shakes, then slams down when the player walks underneath. It can't be destroyed
 
 ### Mini-Boss (levels 5, 15, 25, 35, 45)
@@ -118,9 +119,10 @@ When the Dagger is equipped:
 - **Movement**: Left/Right or A/D (or gamepad), double jump (Space/Up/W), wall jump
   - First jump: moderate height (~138px)
   - Double jump: extra lift (~215px from apex)
+  - A jump pressed up to 0.1s before landing still counts
 - **Attack**: Z, X, J or left click; hold to keep attacking
 - **Dash**: Shift or K; from a wall slide it goes away from the wall. Dashes come back on the ground, a quarter second after the last one ends
-- **Cycle weapon**: E key
+- **Cycle weapon**: E key, mouse wheel or 1 to 5
 - **Starting HP**: 3 (max 3; clearing a level restores 1, or everything after levels 5, 10, 15... in Adventure)
 - **Respawn**: Falling returns the player to the furthest solid ground reached
 
@@ -130,7 +132,7 @@ When the Dagger is equipped:
 
 - **Title**: Left/Right picks the mode, Enter continues its saved run (or starts one), N twice starts a new game
 - **Pause**: Esc or gamepad Start; Q or gamepad Back quits to the title
-- Each mode has its own saved run
+- Each mode has its own saved run, and the Rogue panel shows the furthest level ever reached
 - **Practice** (P or RB on the title): play any level with fitting weapons and health. It follows the Adventure rules and never touches the saved runs
 - **Options** (O or LB on the title or pause screen): music and effects volume, fullscreen (also F11), screen shake, play log folder
 - **Adventure**: flags on each stretch of solid ground after the start save and heal 10% of max health. Dying returns the player to the last flag with the health they had there, or half if that is more; orbs, weapons and beaten enemies are kept, bosses start over
@@ -192,6 +194,7 @@ When the Dagger is equipped:
 | Element       | Position       | Description                          |
 |---------------|----------------|--------------------------------------|
 | HP            | Top-left       | "HP: * * *" style display            |
+| Dashes        | Below HP       | One small pip per dash, dim when spent |
 | Orbs          | Below HP       | "Orbs: N"                            |
 | Weapon        | Below Orbs     | "[Current Weapon Name]"              |
 | Level         | Below Weapon   | "Level N  Zone name"                 |

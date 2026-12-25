@@ -49,13 +49,14 @@ func _wake() -> void:
 	Sound.music("boss")
 
 func restart() -> void:
-	_awake = false
 	phase = 1
 	contact_damage = 1
 	health = max_health
 	position = _home
 	velocity = Vector2.ZERO
 	_show_health()
+	if _player_in_arena(): return
+	_awake = false
 	_hud().hide_boss_bar()
 	Sound.music("zone%d" % GameManager.get_zone())
 

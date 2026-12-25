@@ -19,6 +19,7 @@ const WALL_SLIDE_MAX  = 80.0
 const WALL_JUMP_VX    = 280.0
 const WALL_JUMP_VY    = -490.0
 const WALL_JUMP_LOCK  = 0.18
+const JUMP_BUFFER     = 0.10
 
 var WEAPONS: Dictionary = {}
 
@@ -101,6 +102,9 @@ var _dash_rest: float  = 0.0
 var _wall_sliding: bool  = false
 var _wall_jump_lock: float = 0.0
 
+# A jump pressed just too early waits this long for the floor or a wall.
+var _jump_buffer: float = 0.0
+
 # Misty veil
 var misty_veil_active:  bool  = false
 var _veil_break_timer: float  = 0.0
@@ -168,9 +172,11 @@ func _physics_process(delta):
 		_wall_sliding = false
 
 	# --- Jump ---
-	if Input.is_action_just_pressed("jump"):
+	_jump_buffer = JUMP_BUFFER if Input.is_action_just_pressed("jump") else _jump_buffer - delta
+	if _jump_buffer > 0.0 and (_wall_sliding or jumps_remaining > 0):
+		_jump_buffer = 0.0
 		# A jump cuts a dash short; otherwise the dash would swallow it.
-		if _wall_sliding or jumps_remaining > 0: _dashing = false
+		_dashing = false
 		if _wall_sliding:
 			velocity.y    = WALL_JUMP_VY
 			_facing       = sign(get_wall_normal().x)
@@ -179,7 +185,7 @@ func _physics_process(delta):
 			_wall_sliding = false
 			jumps_remaining = 1
 			Sound.play("wall_jump")
-		elif jumps_remaining > 0:
+		else:
 			Sound.play("jump" if jumps_remaining == 2 else "double_jump")
 			if jumps_remaining == 1: Burst.at(get_tree(), global_position, Color(0.5, 0.95, 1.0, 0.8), 8, 100.0)
 			velocity.y      = JUMP_VELOCITY if jumps_remaining == 2 else JUMP2_VELOCITY
@@ -265,8 +271,14 @@ func _unhandled_input(event):
 		if dash_charges > 0 and not _dashing:
 			_start_dash()
 	elif event.is_action_pressed("cycle_weapon"):
-		if owned_weapons.size() > 1:
-			_cycle_weapon()
+		_cycle_weapon()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN: _cycle_weapon()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: _cycle_weapon(-1)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		# Each weapon keeps its own number, whatever order they were found in.
+		var number = event.physical_keycode - KEY_1
+		if number >= 0 and number < WEAPONS.size(): _switch_weapon(WEAPONS.keys()[number])
 
 func show_suit():
 	if GameManager.relics.size() >= GameManager.RELIC_LEVELS:
@@ -274,6 +286,7 @@ func show_suit():
 
 func bounce(force: float):
 	_dashing = false
+	_jump_buffer = 0.0
 	velocity.y = -force
 	Sound.play("bounce")
 	jumps_remaining = 2
@@ -281,6 +294,7 @@ func bounce(force: float):
 func respawn(point: Vector2):
 	_dashing = false
 	_wall_jump_lock = 0.0
+	_jump_buffer = 0.0
 	_wall_sliding = false
 	jumps_remaining = 2
 	dash_charges = max_dash_charges
@@ -315,9 +329,13 @@ func _start_dash():
 	Sound.play("dash")
 	invincible_timer = max(invincible_timer, DASH_DURATION + 0.05)
 
-func _cycle_weapon():
+func _cycle_weapon(step: int = 1):
 	var idx = owned_weapons.find(current_weapon)
-	current_weapon = owned_weapons[(idx + 1) % owned_weapons.size()]
+	_switch_weapon(owned_weapons[posmod(idx + step, owned_weapons.size())])
+
+func _switch_weapon(id: String):
+	if id == current_weapon or id not in owned_weapons: return
+	current_weapon = id
 	Sound.play("menu")
 	_notify_hud_weapon(false)
 

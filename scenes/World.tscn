@@ -388,7 +388,7 @@ script = ExtResource("11_nrtoj")
 [node name="Hazards" type="Node2D" parent="." unique_id=963697868]
 
 [node name="CrumbPlat1" type="StaticBody2D" parent="Hazards" unique_id=505561738]
-position = Vector2(645, 437)
+position = Vector2(635, 437)
 script = ExtResource("14_dwmkc")
 
 [node name="CrumbPlat2" type="StaticBody2D" parent="Hazards" unique_id=163919446]

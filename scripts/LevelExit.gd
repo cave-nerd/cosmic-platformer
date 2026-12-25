@@ -56,6 +56,7 @@ func _finish_level(player):
 	GameManager.next_speed_mult = 1.0
 	GameManager.next_damage_mult = 1
 	if GameManager.current_level >= GameManager.LAST_LEVEL:
+		GameManager.note_rogue_level(GameManager.LAST_LEVEL + 1)
 		get_tree().current_scene.add_child(VictoryScreen.new())
 	else:
 		var shop = OrbShop.new()

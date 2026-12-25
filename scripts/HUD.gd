@@ -1,9 +1,11 @@
 extends CanvasLayer
 
 const PIP = Vector2(22, 14)
+const DASH_PIP = Vector2(22, 5)
 
 var _flash_tween: Tween
 var _pips: Array[ColorRect] = []
+var _dash_pips: Array[ColorRect] = []
 var _mend_label: Label
 var _seed_label: Label
 
@@ -30,6 +32,10 @@ func _ready():
 
 func _process(_delta):
 	var player = get_node("/root/World/Player")
+	while _dash_pips.size() < player.max_dash_charges:
+		_dash_pips.append(_pip(Vector2(52 + _dash_pips.size() * (DASH_PIP.x + 4), 43), Color.WHITE, DASH_PIP))
+	for i in _dash_pips.size():
+		_dash_pips[i].color = Color(0.45, 1.0, 0.85) if i < player.dash_charges else Color(0.2, 0.22, 0.34)
 	_seed_label.visible = GameManager.heartseed
 	_seed_label.text = "Heartseed ready" if player.seed_ready else "Heartseed resting"
 	_seed_label.modulate = Color(0.6, 1.0, 0.65) if player.seed_ready else Color(0.7, 0.7, 0.7)
@@ -46,10 +52,10 @@ func update_health(hp: float):
 	for i in _pips.size():
 		_pips[i].size.x = PIP.x * clampf(hp - i, 0.0, 1.0)
 
-func _pip(spot: Vector2, color: Color) -> ColorRect:
+func _pip(spot: Vector2, color: Color, size: Vector2 = PIP) -> ColorRect:
 	var rect = ColorRect.new()
 	rect.position = spot
-	rect.size = PIP
+	rect.size = size
 	rect.color = color
 	add_child(rect)
 	return rect

@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -65,6 +65,7 @@ func _initialize():
 	gm.relic_file = "user://test_relics_%d.cfg" % OS.get_process_id()
 	gm.relics = []
 	gm.garden_found = false
+	gm.best_rogue_level = 0
 	settings = root.get_node("Settings")
 	settings.file = "user://test_settings_%d.cfg" % OS.get_process_id()
 	play_log = root.get_node("PlayLog")
@@ -655,10 +656,10 @@ func test_plans():
 
 # Top left and size of everything solid in a plan. Movers cover their whole path.
 func solids(plan) -> Array:
-	return (plan.path + plan.ledges).filter(func(f): return f.kind != "bounce").map(func(f):
-		var h = {"block": f.get("h", 0.0), "ground": 32.0, "mover": 16.0, "crumble": 14.0}.get(f.kind, 18.0)
+	return (plan.path + plan.ledges).filter(func(f): return f.get("kind") != "bounce").map(func(f):
+		var h = {"block": f.get("h", 0.0), "ground": 32.0, "mover": 16.0, "crumble": 14.0}.get(f.get("kind"), 18.0)
 		var rect = Rect2(f.x - f.w / 2.0, f.y, f.w, h)
-		if f.kind == "mover": rect = rect.merge(Rect2(rect.position + f.travel, rect.size))
+		if f.get("kind") == "mover": rect = rect.merge(Rect2(rect.position + f.travel, rect.size))
 		return rect)
 
 func within_reach(from: Dictionary, spot: Vector2, half_width: float) -> bool:
@@ -1407,7 +1408,7 @@ func test_veil_swap():
 func test_plan_layout():
 	for level in range(11, 51):
 		var plan = LevelPlan.new(level)
-		var boxes = plan.ledges.map(func(l): return Rect2(l.x - l.w / 2.0, l.y, l.w, 18.0))
+		var boxes = plan.ledges.map(func(l): return Rect2(l.x - l.w / 2.0, l.y, l.w, l.get("h", 18.0)))
 		for i in boxes.size():
 			for j in i:
 				check(not is_trap(boxes[i], boxes[j]), "level %d has a slot the player can get stuck in at %s" % [level, boxes[i]])
@@ -1420,6 +1421,7 @@ func test_plan_layout():
 				check(absf(foe.pos.x - spike.pos.x) > spike.w / 2.0 + 16.0, "level %d foe stands in spikes at %s" % [level, foe.pos])
 			for j in i:
 				check(foe.pos.distance_to(plan.foes[j].pos) > 40.0, "level %d two foes at %s" % [level, foe.pos])
+			if foe.kind == "wisp": continue
 			check(plan.path.any(func(f): return absf(foe.pos.x - f.x) <= f.w / 2.0 - 10.0 and absf(f.y - 4.0 - foe.pos.y) < 1.0), "level %d foe stands on something at %s" % [level, foe.pos])
 
 func test_foes_and_spikes():
@@ -1522,6 +1524,129 @@ func test_dash_rest():
 			if player.invincible_timer <= 0.0: open += 1
 		check(open > 30, "%d dashes on the ground leave the player open, %d frames of 240" % [charges, open])
 		check(dashes > charges * 2, "dashes still come back, %d in 4 seconds" % dashes)
+
+func test_boss_resume():
+	for level in [5, 10]:
+		gm.checkpoint = 0
+		await load_level(level)
+		var boss = get_nodes_in_group("bosses")[0]
+		var home = boss.position.x
+		var spots = world.get_node("GameSetup").spots
+		var sound = root.get_node("Sound")
+		await put(player, spots[-1].x, spots[-1].y)
+		await frames(90)
+		check(sound.track == "boss", "the fight is on")
+		var fade = sound._fade
+		boss.health = 3
+		player.invincible_timer = 0.0
+		player.take_damage(ceili(player.health))
+		var hidden = 0
+		for i in 10:
+			await physics_frame
+			if not world.get_node("HUD/BossBarBG").visible: hidden += 1
+		check(hidden == 0 and sound._fade == fade and sound.track == "boss", "level %d keeps its boss bar and music on a retry" % level)
+		check(boss.health == boss.max_health and absf(boss.position.x - home) < 40.0, "level %d boss still starts over" % level)
+
+func tap_jump():
+	Input.action_press("jump")
+	await frames(2)
+	Input.action_release("jump")
+
+func test_jump_buffer():
+	await clear_enemies()
+	for item in [[18.0, true], [90.0, false]]:
+		await put(player, 1400, 475)
+		await frames(5)
+		var floor_y = player.global_position.y
+		# One frame in the air first, so the player no longer counts as standing.
+		player.global_position.y = floor_y - 100.0
+		await frames(2)
+		player.global_position.y = floor_y - item[0]
+		player.velocity = Vector2(0, 250)
+		player.jumps_remaining = 0
+		await tap_jump()
+		var highest = 0.0
+		for i in 40:
+			await physics_frame
+			highest = maxf(highest, floor_y - player.global_position.y) if player.velocity.y < 0.0 else highest
+		check((highest > 60.0) == item[1], "a jump pressed %dpx above the floor %s" % [item[0], "counts" if item[1] else "is too early"])
+	player.jumps_remaining = 0
+	player._jump_buffer = 0.1
+	player.bounce(880.0)
+	await frames(3)
+	check(player.velocity.y < -750.0, "an early jump does not cut a bounce short, speed %d" % player.velocity.y)
+
+func test_dash_pips():
+	gm.max_dash_charges = 3
+	await load_level(1)
+	var pips = world.get_node("HUD")._dash_pips
+	var lit = func(): return pips.filter(func(p): return p.color.g > 0.9).size()
+	await put(player, 200, 350)
+	await frames(30)
+	check(pips.size() == 3 and lit.call() == 3, "a pip for every dash")
+	player._start_dash()
+	await frames(4)
+	check(lit.call() == 2, "a spent dash goes dark, %d lit" % lit.call())
+	await frames(40)
+	check(lit.call() == 3, "and lights up again")
+
+func test_weapon_keys():
+	player.owned_weapons = ["dagger", "pulse_gun", "void_blade"]
+	for item in [[KEY_3, "pulse_gun"], [KEY_2, "void_blade"], [KEY_5, "void_blade"], [KEY_1, "dagger"]]:
+		await press(item[0])
+		check(player.current_weapon == item[1], "key %d leaves %s in hand" % [item[0] - KEY_0, player.current_weapon])
+	for item in [[MOUSE_BUTTON_WHEEL_DOWN, "pulse_gun"], [MOUSE_BUTTON_WHEEL_UP, "dagger"], [MOUSE_BUTTON_WHEEL_UP, "void_blade"]]:
+		for down in [true, false]:
+			var e = InputEventMouseButton.new()
+			e.button_index = item[0]
+			e.pressed = down
+			Input.parse_input_event(e)
+			await frames(2)
+		check(player.current_weapon == item[1], "the wheel picks %s" % player.current_weapon)
+	check(world.get_node("HUD").weapon_label.text == "[Void Blade]", "the HUD follows")
+
+func test_rogue_best():
+	gm.best_rogue_level = 0
+	gm.current_level = 8
+	gm.advance_level()
+	check(gm.best_rogue_level == 0, "adventure doesn't count")
+	gm.mode = "rogue"
+	gm.current_level = 6
+	gm.advance_level()
+	gm.reset()
+	gm.advance_level()
+	gm.reset()
+	gm.best_rogue_level = 0
+	gm._ready()
+	check(gm.best_rogue_level == 7, "the best rogue level outlives the run, is %d" % gm.best_rogue_level)
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	var texts = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
+	check(texts.any(func(t): return "Best: level 7" in t), "the title shows it")
+	gm.mode = "rogue"
+	gm.current_level = 50
+	await load_level(50)
+	get_nodes_in_group("bosses")[0].die()
+	await frames(3)
+	await go_to_exit()
+	check(gm.best_rogue_level == 51, "beating rogue counts too")
+
+func test_extras():
+	var wisps = 0
+	var crushers = 0
+	for level in range(11, 51):
+		var plan = LevelPlan.new(level)
+		var boxes = solids(plan)
+		for foe in plan.foes.filter(func(f): return f.kind == "wisp"):
+			wisps += 1
+			check(boxes.all(func(b): return not b.grow(20.0).has_point(foe.pos)), "level %d wisp starts inside something" % level)
+			for point in plan.respawns: check(point.distance_to(foe.pos) > 300.0, "level %d wisp waits at a respawn" % level)
+		for crusher in plan.crushers:
+			crushers += 1
+			for point in plan.respawns: check(absf(point.x - crusher.pos.x) > 150.0, "level %d crusher hangs over a respawn" % level)
+			var floor_y = crusher.pos.y + crusher.drop
+			check(plan.path.any(func(f): return f.kind == "ground" and is_equal_approx(f.y, floor_y) and absf(f.x - crusher.pos.x) < f.w / 2.0 - 80.0), "level %d crusher lands on the ground" % level)
+	check(wisps >= 15 and crushers >= 12, "later levels have %d wisps and %d crushers" % [wisps, crushers])
 
 func test_exit_death():
 	await clear_enemies()

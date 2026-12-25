@@ -181,11 +181,11 @@ func _setup_relic(spot: Vector2):
 func _level_1_hints() -> Array:
 	var hints = [
 		["{move} to move, {jump} to jump\nPress {jump} again in the air to jump higher\n{attack} to attack", Vector2(290, 250)],
-		["While you hold the dagger, enemies can't see you\nWalk straight past, or press {attack} to strike\nStriking shows you for a moment", Vector2(640, 90)],
+		["While you hold the dagger, enemies can't see you\nWalk straight past, or press {attack} to strike\nStriking shows you for a moment", Vector2(560, 85)],
 		["{dash} dashes, even over a gap\nNothing can hurt you while you dash", Vector2(860, 150)],
 		["Fell short? Hold towards a wall\nand press {jump} to kick off it", Vector2(1080, 370)],
 		["{swap} swaps weapons", Vector2(1240, 200)],
-		["Green pads launch you\nCracked planks fall soon after you land", Vector2(1890, 300)],
+		["Green pads launch you\nCracked planks fall soon after you land", Vector2(660, 325)],
 		["Collect orbs to spend in the shop\nafter the portal", Vector2(3400, 290)],
 	]
 	if GameManager.mode == "adventure":
@@ -243,10 +243,10 @@ func _on_player_died():
 func _return_to_checkpoint():
 	for node in get_parent().get_children():
 		if node is Projectile: node.queue_free()
-	for boss in get_tree().get_nodes_in_group("bosses"):
-		boss.restart()
 	_set_health(maxf(GameManager.player_health, GameManager.RETURN_HEALTH * GameManager.player_max_health))
 	_player.respawn(spots[GameManager.checkpoint])
+	# After the player has moved, so a boss knows whether to go back to sleep.
+	for boss in get_tree().get_nodes_in_group("bosses"): boss.restart()
 	_player.invincible_timer = 2.0
 	_hud.show_message("BACK TO THE LAST CHECKPOINT" if GameManager.checkpoint > 0 else "BACK TO THE START", Color(1.0, 0.6, 0.6))
 
@@ -379,10 +379,11 @@ func _setup_hazards(root):
 	post.position += Vector2(745, 477)
 	post.modulate = Color(GameManager.get_zone_theme()["plat"] * 0.75, 1.0)
 	root.get_node("Platforms").add_child(post)
-	for name in ["CrumbPlat1", "CrumbPlat2", "CrumbPlat3", "CrumbPlat4"]:
+	var planks = {"CrumbPlat1": 100.0, "CrumbPlat2": 120.0, "CrumbPlat3": 80.0, "CrumbPlat4": 120.0}
+	for name in planks:
 		var cp = root.get_node_or_null("Hazards/" + name)
 		if cp and cp.has_method("configure"):
-			cp.configure(80.0 if name == "CrumbPlat3" else 120.0, 14.0, Color(0.45, 0.35, 0.55))
+			cp.configure(planks[name], 14.0, Color(0.45, 0.35, 0.55))
 
 	var spike_cfgs = [
 		["Spike3", 100.0, 12.0],

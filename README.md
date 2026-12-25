@@ -27,7 +27,7 @@ There's nothing to install. All versions are on the [releases page](https://gith
 | Jump, double jump | Space | A |
 | Attack | Z, X, J or left click | X |
 | Dash | Shift or K | B |
-| Swap weapon | E | Y |
+| Swap weapon | E, mouse wheel or 1 to 5 | Y |
 | Pause | Esc | Start |
 | Fullscreen | F11 | |
 

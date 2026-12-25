@@ -23,6 +23,8 @@ var practice: bool = false
 var relic_file: String = "user://relics.cfg"
 var relics: Array = []
 var garden_found: bool = false
+# The furthest level any rogue run got to, one past the last once the game is beaten.
+var best_rogue_level: int = 0
 
 # "inside" while in the garden hidden in level 7, "back" while returning from it.
 var visit: String = ""
@@ -51,6 +53,7 @@ func _ready():
 	file.load(relic_file)
 	relics = file.get_value("relics", "levels", [])
 	garden_found = file.get_value("relics", "garden", false)
+	best_rogue_level = maxi(file.get_value("relics", "best_rogue", 0), saved_level("rogue"))
 
 func find_relic(level: int):
 	if level in relics: return
@@ -61,10 +64,16 @@ func find_garden():
 	garden_found = true
 	_save_finds()
 
+func note_rogue_level(level: int):
+	if mode != "rogue" or level <= best_rogue_level: return
+	best_rogue_level = level
+	_save_finds()
+
 func _save_finds():
 	var file = ConfigFile.new()
 	file.set_value("relics", "levels", relics)
 	file.set_value("relics", "garden", garden_found)
+	file.set_value("relics", "best_rogue", best_rogue_level)
 	file.save(relic_file)
 
 func _save_path() -> String:
@@ -108,6 +117,7 @@ func advance_level():
 	var full_heal = mode == "adventure" and current_level % FULL_HEAL_EVERY == 0
 	player_health = float(player_max_health) if full_heal else minf(player_health + 1.0, player_max_health)
 	current_level += 1
+	note_rogue_level(current_level)
 	checkpoint = 0
 	orb_count = 0
 	seed_spent = false

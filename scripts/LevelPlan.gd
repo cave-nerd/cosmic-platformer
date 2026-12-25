@@ -8,6 +8,8 @@ const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
 const GROUND_Y = 468.0
 const MOVER_WIDTH = 130.0
 const PAD_WIDTH = 75.0
+const ROOF_WIDTH = 160.0
+const ROOF_HEIGHT = 146.0
 const CROSSINGS = {
 	1: ["steps", "movers"],
 	2: ["movers", "steps", "crumble"],
@@ -79,6 +81,7 @@ func _init(number: int):
 		else:
 			_add_stretch(i == 0)
 	width = _x
+	if not is_boss and not is_miniboss: _add_extras()
 
 func _pick(options: Array):
 	return options[_rng.randi_range(0, options.size() - 1)]
@@ -208,6 +211,38 @@ func _add_tower(x: float, y: float):
 	orbs.pop_back()
 	var top = ledges.back()
 	power_ups.append({"kind": _pick(["speed_boost", "shield", "damage_boost", "mending_core"]), "pos": Vector2(top.x, top.y - 36.0)})
+
+# Wisps over the crossings and crushers under small roofs. They have their own dice,
+# so the rest of the level stays as it would be without them.
+func _add_extras():
+	_rng.seed = level * 104729
+	var spots = path.filter(func(f): return f.kind != "ground").map(func(f): return Vector2(f.x, f.y - 150.0))
+	spots = spots.filter(func(s): return respawns.all(func(r): return r.distance_to(s) > 320.0))
+	for i in _rng.randi_range(0, 1) + int(zone > 3):
+		if spots.is_empty(): break
+		var spot = _pick(spots)
+		foes.append({"kind": "wisp", "pos": spot})
+		spots = spots.filter(func(s): return s.distance_to(spot) > 500.0)
+
+	var roofs = []
+	for ground in path.slice(1).filter(func(f): return f.kind == "ground"):
+		var left = ground.x - ground.w / 2.0
+		for away in range(230, int(ground.w) - 180, 10):
+			if _has_room(left + away, ground.y): roofs.append(Vector2(left + away, ground.y))
+	if roofs.is_empty() or _rng.randf() < 0.45: return
+	var roof = _pick(roofs)
+	ledges.append({"kind": "block", "x": roof.x, "y": roof.y - ROOF_HEIGHT - 32.0, "w": ROOF_WIDTH, "h": 32.0})
+	for side in [-1.0, 1.0]:
+		columns.append(Rect2(roof.x + side * (ROOF_WIDTH / 2.0 - 20.0) - 20.0, roof.y - ROOF_HEIGHT, 40.0, ROOF_HEIGHT))
+	crushers.append({"pos": Vector2(roof.x, roof.y - ROOF_HEIGHT), "drop": ROOF_HEIGHT})
+
+func _has_room(x: float, y: float) -> bool:
+	var reach = ROOF_WIDTH / 2.0
+	return absf(exit_spot.x - x) > reach + 55.0 \
+		and ledges.all(func(l): return absf(l.x - x) > l.w / 2.0 + reach + 45.0) \
+		and lasers.all(func(l): return absf(l.pos.x - x) > reach + 55.0) \
+		and spikes.all(func(s): return absf(s.pos.x - x) > s.w / 2.0 + 110.0) \
+		and orbs.all(func(o): return absf(o.x - x) > reach + 20.0)
 
 func _add_finish():
 	var w = 1100.0 if is_boss or is_miniboss else 620.0

@@ -53,7 +53,7 @@ func _ready():
 	var version = _label("v" + PlayLog.version, 8, 14, Color(0.5, 0.55, 0.75))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	version.size.x = 1140
-	_label("Move: arrows or A D    Jump: Space    Attack: Z or click    Dash: Shift    Weapon: E    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
+	_label("Move: arrows or A D    Jump: Space    Attack: Z or click    Dash: Shift    Weapon: E or 1-5    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
 	_choose(GameManager.mode)
 
 func _add_panel(mode: String, pos: Vector2):
@@ -66,6 +66,9 @@ func _add_panel(mode: String, pos: Vector2):
 	_panels[mode] = panel
 	var level = GameManager.saved_level(mode)
 	var status = "Saved at level %d" % level if level > 0 else "No saved run"
+	var best = GameManager.best_rogue_level
+	if mode == "rogue" and best > 0:
+		status += "      Best: " + ("all %d levels" % GameManager.LAST_LEVEL if best > GameManager.LAST_LEVEL else "level %d" % best)
 	_label(mode.to_upper(), 8, 22, Color(0.9, 0.95, 1.0), panel)
 	_label(MODES[mode], 40, 15, Color(0.75, 0.78, 0.95), panel)
 	_label(status, 90, 14, Color(0.5, 0.95, 0.8), panel)

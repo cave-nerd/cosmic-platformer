@@ -11,7 +11,7 @@ Controls              Keyboard              Gamepad
   Jump, double jump   Space                 A
   Attack              Z, X, J or left click X
   Dash                Shift or K            B
-  Swap weapon         E                     Y
+  Swap weapon         E, wheel or 1 to 5    Y
   Pause               Esc                   Start
   Fullscreen          F11
 
