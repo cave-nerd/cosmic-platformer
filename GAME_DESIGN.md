@@ -143,7 +143,8 @@ When the Dagger is equipped:
 - **Way in**: level 7 has three sleeping buds. Hitting them with a blade from lowest to highest opens the flower gate on the highest island; a wrong order puts them back to sleep. The stone in level 6 gives the order
 - **The garden**: daylight on a planet, with no enemies or hazards. Falling in the water only returns the player to the bank
 - **Oru**, the last Sower, asks for three lost lights: up the great tree, behind the waterfall and in the high branches past the lake
-- **Heartseed**: Oru's gift. Once per level it stops a killing blow and restores half of max health. It belongs to the run, like weapons, so Rogue loses it on death
+- **Heartseed**: Oru's gift. Once per level it stops a killing blow and restores half of max health. It belongs to the run, like weapons, so Rogue loses it on death. Clearing the level recharges it; quitting and continuing in Adventure does not
+- Rogue only saves between levels, so quitting before level 7 is cleared loses the gift
 - Afterwards the gate leads back to level 7, further along. The practice list gains the garden once it has been found
 - With the Heartseed, the Guardian's defeat message changes
 - The code is in `Oru.gd`, `Bud.gd`, `GardenGate.gd`, `LostLight.gd`, `Dialogue.gd`, `GardenArt.gd` and `_level_0` in `HandmadeLevels.gd`; the harp is `garden_music` in `tools/make_sounds.py`

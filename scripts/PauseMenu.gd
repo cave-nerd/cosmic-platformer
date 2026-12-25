@@ -35,7 +35,7 @@ func _input(event):
 	if is_instance_valid(_options): return
 	if event.is_action_pressed("pause"):
 		# The shop and the victory screen pause the game themselves.
-		if _active or not get_tree().paused:
+		if _active or not get_tree().paused or _speech():
 			_set_active(not _active)
 			get_viewport().set_input_as_handled()
 	elif _active and event.is_action_pressed("options"):
@@ -44,10 +44,17 @@ func _input(event):
 	elif _active and event.is_action_pressed("quit_to_title"):
 		PlayLog.add("quit")
 		_set_active(false)
+		get_tree().paused = false
 		get_tree().change_scene_to_file.call_deferred("res://scenes/Title.tscn")
 
 func _set_active(on: bool):
 	_active = on
 	_label.text = _template.format(Settings.control_names())
 	visible = on
-	get_tree().paused = on
+	var speech = _speech()
+	if speech: speech.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = on or speech != null
+
+# A speech holds the game still too, and waits behind this menu.
+func _speech() -> Node:
+	return get_tree().get_first_node_in_group("dialogue")

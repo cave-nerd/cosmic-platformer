@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -1018,6 +1018,8 @@ func climb(spots: Array) -> bool:
 
 func test_garden_climbs():
 	await load_garden()
+	var trees = world.get_node("Platforms").get_children().filter(func(n): return "kind" in n and n.kind == "tree")
+	check(trees.size() == 2 and trees.all(func(n): return n.z_index < player.z_index), "the trees stand behind the player")
 	all_of("Oru.gd")[0].queue_free()
 	check(await climb([[1130, 460], [1290, 150], [1110, 40], [1300, -90], [1140, -210], [1320, -310]]), "the great tree can be climbed")
 	check(await climb([[3130, 460], [3270, 150], [3090, 30], [2790, 0], [2620, -60]]), "the high branches can be reached")
@@ -1074,12 +1076,14 @@ func test_heartseed():
 	for i in 3:
 		player.invincible_timer = 0.0
 		player.take_damage(1, "spikes")
+	check(player.invincible_timer > 1.8, "the seed gives two safe seconds, %.1f" % player.invincible_timer)
 	check(is_equal_approx(player.health, 1.5) and not player.seed_ready, "the seed stops the killing blow, health %s" % player.health)
 	player.invincible_timer = 0.0
 	player.take_damage(5, "spikes")
 	await frames(3)
 	check(play_log_events().back() == "death", "it works once per level")
-	await load_level(3)
+	gm.advance_level()
+	await load_level(gm.current_level)
 	check(player.seed_ready, "the next level wakes it again")
 
 func play_log_events() -> Array:
@@ -1104,6 +1108,162 @@ func test_garden_quit():
 	menu.chosen.emit(0)
 	await frames(6)
 	check(gm.practice and current_scene.get_node("GameSetup").plan.is_garden, "a found garden can be visited from practice")
+
+func quit_and_continue():
+	await press(KEY_ESCAPE)
+	await press(KEY_Q)
+	await frames(4)
+	await press(KEY_ENTER)
+	await frames(6)
+	world = current_scene
+	player = world.get_node("Player")
+
+# Straight to Oru's gift and back through the gate.
+func finish_garden():
+	await frames(3)
+	world = current_scene
+	player = world.get_node("Player")
+	var setup = world.get_node("GameSetup")
+	setup._on_gift()
+	await frames(2)
+	return setup
+
+func test_garden_rogue():
+	gm.mode = "rogue"
+	gm.current_level = 7
+	gm.save_run()
+	await load_garden()
+	gm.orb_count = 9
+	var setup = await finish_garden()
+	setup._leave_garden()
+	await frames(6)
+	world = current_scene
+	player = world.get_node("Player")
+	check(gm.heartseed and player.global_position.distance_to(world.get_node("GameSetup").spots[2]) < 60.0, "rogue comes back past the gate with the seed")
+	await quit_and_continue()
+	check(gm.mode == "rogue" and gm.current_level == 7 and gm.checkpoint == 0 and gm.orb_count == 0, "a rogue level starts over, checkpoint %d, orbs %d" % [gm.checkpoint, gm.orb_count])
+	check(not gm.heartseed, "what was gained on an unfinished rogue level is lost")
+
+func test_garden_flags():
+	gm.checkpoint = 3
+	await load_level(7)
+	world.get_node("GameSetup")._enter_garden()
+	await frames(6)
+	var setup = await finish_garden()
+	var file = ConfigFile.new()
+	file.load(gm._save_path())
+	check(file.get_value("run", "checkpoint") == 3, "the gift saves the furthest flag, %s" % file.get_value("run", "checkpoint"))
+	setup._leave_garden()
+	await frames(6)
+	check(gm.checkpoint == 3, "the garden does not undo a flag, checkpoint %d" % gm.checkpoint)
+
+func test_seed_quit():
+	gm.current_level = 2
+	gm.heartseed = true
+	gm.save_run()
+	await load_level(2)
+	await clear_enemies()
+	player.invincible_timer = 0.0
+	player.take_damage(9, "spikes")
+	check(not player.seed_ready and gm.heartseed, "the seed is used")
+	await quit_and_continue()
+	check(gm.heartseed and not player.seed_ready, "quitting does not recharge the seed")
+	gm.advance_level()
+	gm.load_run()
+	await load_level(3)
+	check(player.seed_ready, "clearing the level does")
+
+func test_dialogue():
+	await load_garden()
+	var oru = all_of("Oru.gd")[0]
+	await put(player, oru.position.x - 60.0, 468)
+	await frames(10)
+	var box = find_script("Dialogue.gd")
+	var panel = box.get_children().filter(func(n): return n is Panel)[0]
+	check(is_equal_approx(panel.position.x * 2.0 + panel.size.x, 1152.0), "the speech box is centred")
+	var full = settings.values.fullscreen
+	await press(KEY_F11)
+	check(settings.values.fullscreen != full, "F11 works while Oru speaks")
+	await press(KEY_F11)
+	var menu = find_script("PauseMenu.gd")
+	var page = box._page
+	await press(KEY_ESCAPE)
+	check(menu.visible and paused, "Esc pauses while Oru speaks")
+	await press(KEY_ENTER)
+	await press(KEY_ENTER)
+	check(box._page == page, "the speech waits behind the pause menu")
+	await press(KEY_ESCAPE)
+	check(not menu.visible and paused and find_script("Dialogue.gd") == box, "resuming returns to the speech")
+	while box._page < box._pages.size() - 1: await press(KEY_ENTER)
+	await press(KEY_ENTER)
+	if find_script("Dialogue.gd"):
+		box._shown = 999.0
+		var e = InputEventKey.new()
+		e.physical_keycode = KEY_Z
+		e.keycode = KEY_Z
+		e.pressed = true
+		Input.parse_input_event(e)
+		var swung = false
+		for i in 30:
+			await physics_frame
+			swung = swung or player.attack_cooldown > 0.0
+		e = e.duplicate()
+		e.pressed = false
+		Input.parse_input_event(e)
+		for i in 20:
+			await physics_frame
+			swung = swung or player.attack_cooldown > 0.0
+		check(not swung, "closing the speech with attack does not swing at Oru")
+	check(not paused and find_script("Dialogue.gd") == null, "the speech closes")
+
+	await load_garden()
+	await put(player, all_of("Oru.gd")[0].position.x - 60.0, 468)
+	await frames(10)
+	await quit_and_continue()
+	check(not paused and current_scene.name == "World", "quitting in the middle of a speech leaves nothing paused")
+
+func test_mushroom():
+	await load_garden()
+	var pad = world.get_node("Hazards").get_children().filter(func(n): return "skin" in n and n.skin)[0]
+	await put(player, pad.position.x, 440)
+	var least = 1.0
+	for i in 30:
+		await process_frame
+		least = minf(least, pad.skin.scale.y)
+	check(least < 0.9, "mushrooms squash when jumped on")
+	pad.configure(75.0, 880.0)
+	await frames(3)
+	check(is_instance_valid(pad.skin) and pad.skin.get_parent() == pad, "a changed pad keeps its mushroom")
+
+func test_deflect_once():
+	var source = FileAccess.get_file_as_string("res://scripts/Projectile.gd")
+	check(source.find("if from_player: return", source.find("func deflect")) < source.find("Sound.play(\"deflect\")"), "only enemy shots ring when deflected")
+
+func test_garden_log():
+	DirAccess.remove_absolute(play_log.file)
+	await load_garden()
+	await put(player, 890, 640)
+	await frames(8)
+	var rows = Array(FileAccess.get_file_as_string(play_log.file).strip_edges().split("\n")).slice(1).map(func(line): return line.split(","))
+	check(rows.any(func(r): return r[6] == "fall") and rows.all(func(r): return r[5] == "0"), "the garden is logged apart from level 7")
+
+func test_stones():
+	for level in [2, 4, 6, 7, 10]:
+		var plan = LevelPlan.new(level)
+		check(plan.stones.size() == 1, "level %d has a stone" % level)
+		for stone in plan.stones:
+			for i in range(1, plan.respawns.size()):
+				check(absf(stone.x - plan.respawns[i].x) >= 60.0, "level %d stone stands clear of flag %d" % [level, i])
+
+func test_practice_victory():
+	gm.start_practice(50)
+	await load_level(50)
+	get_nodes_in_group("bosses")[0].die()
+	await frames(3)
+	await go_to_exit()
+	await press(KEY_ENTER)
+	await frames(5)
+	check(current_scene.name == "Title" and not gm.practice and not paused, "winning in practice returns to the title")
 
 func test_falls():
 	await load_level(3)

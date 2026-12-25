@@ -44,6 +44,8 @@ func build(root: Node, plan: LevelPlan, theme: Dictionary, weapon: String):
 	for thing in plan.scenery:
 		var art = GardenArt.new().setup(thing.kind, thing.size)
 		art.position = thing.pos
+		# Behind the player, whatever order the scene draws in.
+		art.z_index = -1
 		root.get_node("Platforms").add_child(art)
 	for foothold in plan.path + plan.ledges:
 		foothold["node"] = _add_foothold(foothold)

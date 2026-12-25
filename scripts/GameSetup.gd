@@ -136,16 +136,20 @@ func _on_bud_struck(bud):
 
 func _enter_garden():
 	_carry_player_over()
+	GameManager.flag_before_garden = GameManager.checkpoint
 	GameManager.checkpoint = 0
 	GameManager.visit = "inside"
 	get_tree().reload_current_scene.call_deferred()
 
-# Back to level 7 on the first solid ground past the gate, as if a flag there had been reached.
 func _leave_garden():
 	_carry_player_over()
-	GameManager.checkpoint = 2
+	_set_way_back()
 	GameManager.visit = "back"
 	get_tree().reload_current_scene.call_deferred()
+
+# Back to level 7 on the first solid ground past the gate, or at a later flag if one was reached.
+func _set_way_back():
+	GameManager.checkpoint = maxi(GameManager.flag_before_garden, 2)
 
 func _carry_player_over():
 	GameManager.player_health = _player.health
@@ -153,16 +157,18 @@ func _carry_player_over():
 
 func _on_gift():
 	GameManager.heartseed = true
+	GameManager.seed_spent = false
 	_carry_player_over()
-	GameManager.checkpoint = 2
-	GameManager.save_run()
+	_set_way_back()
+	# Rogue only saves between levels.
+	if GameManager.mode == "adventure": GameManager.save_run()
 	_add_seed()
 	_gate.open()
 	PlayLog.add("gift")
 	_hud.show_message("HEARTSEED\nOnce per level, it saves you from a killing blow", Color(0.6, 1.0, 0.65))
 
 func _add_seed():
-	_player.seed_ready = true
+	_player.seed_ready = not GameManager.seed_spent
 	var seed_node = Heartseed.new()
 	seed_node.setup(_player)
 	add_child(seed_node)

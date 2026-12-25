@@ -383,11 +383,13 @@ func take_damage(amount: int, source: String = ""):
 	if invincible_timer > 0.0 or health <= 0: return
 	health = snappedf(health - amount, 0.01)
 	last_hit = source
-	if health <= 0 and seed_ready: _use_seed()
-	Sound.play("hurt" if health > 0 else "die")
+	if health <= 0 and seed_ready:
+		_use_seed()
+	else:
+		invincible_timer = 1.2
+		Sound.play("hurt" if health > 0 else "die")
 	var cam = get_node_or_null("/root/World/Camera2D")
 	if cam: cam.shake(7.0)
-	invincible_timer = 1.2
 	var hud = get_node_or_null("/root/World/HUD")
 	if hud: hud.update_health(health)
 	if health <= 0:
@@ -395,6 +397,7 @@ func take_damage(amount: int, source: String = ""):
 
 func _use_seed():
 	seed_ready = false
+	GameManager.spend_seed()
 	health = snappedf(GameManager.player_max_health * 0.5, 0.01)
 	invincible_timer = 2.0
 	Sound.play("bloom")

@@ -26,6 +26,8 @@ func add(event: String, x: float = 0.0, detail: String = ""):
 	if out == null: return
 	out.seek_end()
 	if is_new: out.store_line(HEADER)
+	# The garden counts as level 0, apart from the level it is hidden in.
+	var level = 0 if GameManager.visit == "inside" else GameManager.current_level
 	var mode = "practice" if GameManager.practice else GameManager.mode
 	out.store_line(",".join([Time.get_datetime_string_from_system(), version, _run_id, OS.get_name(), mode,
-		GameManager.current_level, event, snappedf(seconds, 0.1), roundi(x), detail].map(func(v): return str(v))))
+		level, event, snappedf(seconds, 0.1), roundi(x), detail].map(func(v): return str(v))))

@@ -17,7 +17,7 @@ func configure(w: float, bounce_force: float) -> void:
 	_bounce_force = bounce_force
 	if is_node_ready():
 		for child in get_children():
-			child.queue_free()
+			if child != skin: child.queue_free()
 		_build()
 
 func _ready() -> void:
@@ -38,7 +38,7 @@ func _build() -> void:
 	if skin:
 		for part in get_children():
 			if part is ColorRect: part.hide()
-		add_child(skin)
+		if not skin.get_parent(): add_child(skin)
 
 func _rect(size: Vector2, pos: Vector2, color: Color) -> ColorRect:
 	var rect = ColorRect.new()
@@ -57,3 +57,4 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	_bounce_anim = max(_bounce_anim - delta, 0.0)
 	_spring_rect.scale.y = 1.0 - _bounce_anim * 2.0
+	if skin: skin.scale.y = 1.0 - _bounce_anim * 1.5

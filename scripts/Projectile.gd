@@ -43,8 +43,8 @@ func _physics_process(delta):
 		queue_free()
 
 func deflect():
-	Sound.play("deflect")
 	if from_player: return
+	Sound.play("deflect")
 	from_player = true
 	direction *= -1
 	speed *= 1.2

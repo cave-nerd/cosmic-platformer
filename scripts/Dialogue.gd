@@ -3,6 +3,8 @@ extends CanvasLayer
 
 signal closed
 
+const ACTIONS = ["confirm", "jump", "attack"]
+
 const LETTERS_PER_SECOND = 55.0
 
 var _pages: Array
@@ -14,6 +16,7 @@ var _closing: bool = false
 func setup(speaker: String, pages: Array):
 	_pages = pages
 	layer = 8
+	add_to_group("dialogue")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var panel = Panel.new()
 	var style = StyleBoxFlat.new()
@@ -22,14 +25,14 @@ func setup(speaker: String, pages: Array):
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(10)
 	panel.add_theme_stylebox_override("panel", style)
-	panel.position = Vector2(206, 116)
-	panel.size = Vector2(800, 170)
+	panel.position = Vector2(196, 116)
+	panel.size = Vector2(760, 170)
 	add_child(panel)
-	_label(speaker, Vector2(236, 128), 18, Color(1.0, 0.85, 0.5))
-	_text = _label("", Vector2(236, 160), 20, Color(0.93, 1.0, 0.92))
-	_text.size = Vector2(740, 90)
+	_label(speaker, Vector2(224, 128), 18, Color(1.0, 0.85, 0.5))
+	_text = _label("", Vector2(224, 160), 20, Color(0.93, 1.0, 0.92))
+	_text.size = Vector2(704, 90)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label("[Enter / Start]  Continue", Vector2(236, 254), 14, Color(0.6, 0.8, 0.65))
+	_label("[Enter / Space / A]  Continue", Vector2(224, 254), 14, Color(0.6, 0.8, 0.65))
 
 func _label(text: String, pos: Vector2, font_size: int, color: Color) -> Label:
 	var label = Label.new()
@@ -55,10 +58,9 @@ func _process(delta: float):
 	_text.visible_characters = int(_shown)
 
 func _input(event):
-	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton): return
+	if not ACTIONS.any(func(action): return event.is_action(action)): return
 	get_viewport().set_input_as_handled()
-	if _closing or event.is_echo(): return
-	if not ["confirm", "jump", "attack"].any(func(action): return event.is_action_pressed(action)): return
+	if _closing or event.is_echo() or not event.is_pressed(): return
 	if _shown < _pages[_page].length():
 		_shown = _pages[_page].length()
 	elif _page < _pages.size() - 1:
@@ -69,8 +71,12 @@ func _input(event):
 
 func _close():
 	_closing = true
-	# A moment's wait, so the key that closed this doesn't also make the player jump.
-	await get_tree().create_timer(0.12).timeout
+	remove_from_group("dialogue")
+	hide()
+	# Wait for the key to come up, or it would also make the player jump or attack.
+	while ACTIONS.any(func(action): return Input.is_action_pressed(action)):
+		await get_tree().process_frame
+	await get_tree().physics_frame
 	get_tree().paused = false
 	closed.emit()
 	queue_free()

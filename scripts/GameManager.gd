@@ -28,6 +28,9 @@ var garden_found: bool = false
 var visit: String = ""
 # Oru's gift. Belongs to the run, like weapons.
 var heartseed: bool = false
+var seed_spent: bool = false
+# The flag reached in level 7 before entering the garden.
+var flag_before_garden: int = 0
 
 var current_level: int = 1
 var checkpoint: int = 0
@@ -41,7 +44,7 @@ var orb_count: int = 0
 var next_speed_mult: float = 1.0
 var next_damage_mult: int = 1
 
-const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "heartseed", "next_speed_mult", "next_damage_mult"]
+const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult"]
 
 func _ready():
 	var file = ConfigFile.new()
@@ -92,12 +95,22 @@ func load_run() -> bool:
 	player_health = clampf(player_health, 0.1, player_max_health)
 	return true
 
+# Written to the save at once, so quitting and continuing doesn't bring the seed back.
+# A rogue level starts over when continued, with the seed as it was.
+func spend_seed():
+	seed_spent = true
+	var file = ConfigFile.new()
+	if mode == "rogue" or file.load(_save_path()) != OK: return
+	file.set_value("run", "seed_spent", true)
+	file.save(_save_path())
+
 func advance_level():
 	var full_heal = mode == "adventure" and current_level % FULL_HEAL_EVERY == 0
 	player_health = float(player_max_health) if full_heal else minf(player_health + 1.0, player_max_health)
 	current_level += 1
 	checkpoint = 0
 	orb_count = 0
+	seed_spent = false
 	save_run()
 
 func reset():
@@ -122,6 +135,8 @@ func _clear():
 	max_dash_charges = START_DASHES
 	owned_weapons = ["dagger"]
 	heartseed = false
+	seed_spent = false
+	flag_before_garden = 0
 	visit = ""
 	orb_count = 0
 	next_speed_mult = 1.0

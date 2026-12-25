@@ -158,7 +158,7 @@ func _level_2():
 	ledge(600, 540, 80)
 	relic(600, 540)
 	exit(3780)
-	stone(1590, 448, "The SOWERS grew gardens between the stars\nWhere they sang, stone took root")
+	stone(1640, 448, "The SOWERS grew gardens between the stars\nWhere they sang, stone took root")
 
 # Up one side of a tower, a look around from the top, then down the other side.
 func _level_3():
@@ -261,7 +261,7 @@ func _level_4():
 	secret(3400, 3520, 142, 290)
 	relic(3465, 290)
 	exit(3720)
-	stone(2190, 428, "When the Void came, the Sowers hid their last garden\nand set a Guardian at the door of the rest")
+	stone(2245, 428, "When the Void came, the Sowers hid their last garden\nand set a Guardian at the door of the rest")
 
 # A short approach to an arena with ledges and springboards for getting out of a charge's way.
 func _level_5():

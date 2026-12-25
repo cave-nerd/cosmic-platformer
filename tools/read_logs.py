@@ -15,9 +15,9 @@ for path in sys.argv[1:]:
             if row["event"] == "death":
                 level["causes"][row["detail"] or "unknown"] += 1
 
-print(f"{'Level':>5} {'Starts':>6} {'Clears':>6} {'Deaths':>6} {'Falls':>6} {'Median s':>8}  Main causes of death")
+print(f"{'Level':>6} {'Starts':>6} {'Clears':>6} {'Deaths':>6} {'Falls':>6} {'Median s':>8}  Main causes of death")
 for number, level in sorted(levels.items()):
     count = level["count"]
     time = f"{median(level['times']):.0f}" if level["times"] else "-"
     causes = ", ".join(f"{cause} {n}" for cause, n in level["causes"].most_common(3))
-    print(f"{number:>5} {count['start']:>6} {count['clear']:>6} {count['death']:>6} {count['fall']:>6} {time:>8}  {causes}")
+    print(f"{number or 'Garden':>6} {count['start']:>6} {count['clear']:>6} {count['death']:>6} {count['fall']:>6} {time:>8}  {causes}")

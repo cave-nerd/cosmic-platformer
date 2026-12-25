@@ -74,11 +74,11 @@ func _draw_leaf():
 
 func _draw_mushroom():
 	var half = size.x / 2.0
-	draw_rect(Rect2(-9, 0, 18, 24), Color(0.95, 0.9, 0.8))
+	draw_rect(Rect2(-9, -14, 18, 15), Color(0.95, 0.9, 0.8))
 	var cap = PackedVector2Array()
-	for i in 13: cap.append(Vector2(-cos(PI * i / 12.0) * (half + 5.0), 9.0 - sin(PI * i / 12.0) * 24.0))
+	for i in 13: cap.append(Vector2(-cos(PI * i / 12.0) * (half + 5.0), -9.0 - sin(PI * i / 12.0) * 24.0))
 	draw_colored_polygon(cap, Color(0.93, 0.36, 0.42))
-	for spot in [Vector2(-half * 0.5, -3), Vector2(2, -9), Vector2(half * 0.55, -1)]: draw_circle(spot, 4.5, Color(1.0, 0.93, 0.88))
+	for spot in [Vector2(-half * 0.5, -21), Vector2(2, -27), Vector2(half * 0.55, -19)]: draw_circle(spot, 4.5, Color(1.0, 0.93, 0.88))
 
 func _draw_tree():
 	var bark = Color(0.33, 0.27, 0.27)
