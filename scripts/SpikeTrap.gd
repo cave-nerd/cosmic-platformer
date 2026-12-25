@@ -18,7 +18,7 @@ func configure(w: float, h: float) -> void:
 		_build()
 
 func _ready() -> void:
-	collision_layer = 0
+	collision_layer = Layers.SPIKE
 	collision_mask = Layers.PLAYER
 	_build()
 

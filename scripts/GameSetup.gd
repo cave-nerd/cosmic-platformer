@@ -346,11 +346,11 @@ func _mover(path_name: String, root, tx: float, ty: float, sp: float, ph: float)
 
 func _setup_moving_platforms(root):
 	_mover("VoidBridge1",  root,   0, -70, 0.70, 0.0)
-	_mover("VoidBridge2",  root,  90,   0, 1.00, 1.6)
-	_mover("SpireLift1",   root,   0,-130, 0.50, 0.0)
-	_mover("SpireLift2",   root,-120,   0, 0.90, 0.8)
+	_mover("VoidBridge2",  root,  45,   0, 1.00, 1.6)
+	_mover("SpireLift1",   root,   0,-105, 0.50, 0.0)
+	_mover("SpireLift2",   root, 100,   0, 0.90, 0.8)
 	_mover("ChasmHop1",    root, 130,   0, 1.10, 0.0)
-	_mover("RiftDrift1",   root, 130,   0, 1.30, 0.0)
+	_mover("RiftDrift1",   root,  80,   0, 0.90, 0.0)
 	_mover("RiftDrift2",   root,   0,-100, 0.80, 2.2)
 	_mover("SanctumFloat", root, 180, -80, 0.60, 0.0)
 
@@ -380,7 +380,7 @@ func _setup_hazards(root):
 	for name in ["CrumbPlat1", "CrumbPlat2", "CrumbPlat3", "CrumbPlat4"]:
 		var cp = root.get_node_or_null("Hazards/" + name)
 		if cp and cp.has_method("configure"):
-			cp.configure(120.0, 14.0, Color(0.45, 0.35, 0.55))
+			cp.configure(80.0 if name == "CrumbPlat3" else 120.0, 14.0, Color(0.45, 0.35, 0.55))
 
 	var laser_cfgs = [
 		["Laser1", 220.0, 0.0,  1.8, 1.4, 0.0],

@@ -3,6 +3,7 @@ extends CanvasLayer
 signal closed
 
 var _rows: VBoxContainer
+var _switches: Dictionary = {}
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -58,6 +59,11 @@ func _add_switch(text: String, key: String):
 		Settings.change(key, on)
 		Sound.play("menu"))
 	_rows.add_child(switch)
+	_switches[key] = switch
+
+# F11 can change a setting from outside this menu.
+func _process(_delta):
+	for key in _switches: _switches[key].set_pressed_no_signal(Settings.values[key])
 
 func _add_button(text: String, action: Callable):
 	var button = Button.new()

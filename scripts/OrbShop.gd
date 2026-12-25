@@ -69,6 +69,7 @@ func _input(event):
 		KEY_3: _buy(3)
 		KEY_4: _buy(4)
 		KEY_ENTER, KEY_KP_ENTER: _close()
+		_: return
 	get_viewport().set_input_as_handled()
 
 func _buy(option: int):

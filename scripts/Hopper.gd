@@ -28,7 +28,7 @@ func _think(delta: float) -> void:
 	_wait = REST
 	var air_time = 2.0 * LEAP_UP / GRAVITY
 	var pace = clampf((player.global_position.x - global_position.x) / air_time, -LEAP_SPEED, LEAP_SPEED)
-	if _ground_at(pace * air_time):
+	if _ground_at(pace * air_time) and not _spikes_at(pace * air_time):
 		velocity = Vector2(pace, -LEAP_UP)
 		Sound.play("hop")
 

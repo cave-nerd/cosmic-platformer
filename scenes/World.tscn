@@ -157,7 +157,7 @@ position = Vector2(500, 160)
 shape = SubResource("CircleShape2D_rm3lh")
 
 [node name="Z3_Step1" type="StaticBody2D" parent="Platforms" unique_id=602104045]
-position = Vector2(1120, 420)
+position = Vector2(1150, 406)
 
 [node name="Z3S1_vis" type="ColorRect" parent="Platforms/Z3_Step1" unique_id=1029059889]
 
@@ -165,7 +165,7 @@ position = Vector2(1120, 420)
 shape = SubResource("CircleShape2D_yncth")
 
 [node name="Z3_Step2" type="StaticBody2D" parent="Platforms" unique_id=197775608]
-position = Vector2(1300, 310)
+position = Vector2(1280, 310)
 
 [node name="Z3S2_vis" type="ColorRect" parent="Platforms/Z3_Step2" unique_id=1107197577]
 
@@ -205,7 +205,7 @@ position = Vector2(2230, 270)
 shape = SubResource("CircleShape2D_aqlsr")
 
 [node name="Z4_Isle3" type="StaticBody2D" parent="Platforms" unique_id=2127709261]
-position = Vector2(2420, 390)
+position = Vector2(2380, 390)
 
 [node name="Z4I3_vis" type="ColorRect" parent="Platforms/Z4_Isle3" unique_id=1945068449]
 
@@ -241,15 +241,15 @@ position = Vector2(500, 430)
 script = ExtResource("2_0uv0p")
 
 [node name="VoidBridge2" type="AnimatableBody2D" parent="Platforms" unique_id=305075942]
-position = Vector2(970, 390)
+position = Vector2(970, 396)
 script = ExtResource("2_0uv0p")
 
 [node name="SpireLift1" type="AnimatableBody2D" parent="Platforms" unique_id=36288034]
-position = Vector2(1480, 340)
+position = Vector2(1407, 340)
 script = ExtResource("2_0uv0p")
 
 [node name="SpireLift2" type="AnimatableBody2D" parent="Platforms" unique_id=1217972102]
-position = Vector2(1650, 290)
+position = Vector2(1655, 270)
 script = ExtResource("2_0uv0p")
 
 [node name="ChasmHop1" type="AnimatableBody2D" parent="Platforms" unique_id=137895681]
@@ -257,11 +257,11 @@ position = Vector2(1620, 440)
 script = ExtResource("2_0uv0p")
 
 [node name="RiftDrift1" type="AnimatableBody2D" parent="Platforms" unique_id=1412333031]
-position = Vector2(2540, 390)
+position = Vector2(2545, 456)
 script = ExtResource("2_0uv0p")
 
 [node name="RiftDrift2" type="AnimatableBody2D" parent="Platforms" unique_id=826037966]
-position = Vector2(2660, 350)
+position = Vector2(2660, 310)
 script = ExtResource("2_0uv0p")
 
 [node name="SanctumFloat" type="AnimatableBody2D" parent="Platforms" unique_id=1869520163]
@@ -279,7 +279,7 @@ position = Vector2(620, 160)
 script = ExtResource("2_1lgw5")
 
 [node name="Enemy3" type="CharacterBody2D" parent="Enemies" unique_id=1823537900]
-position = Vector2(1200, 450)
+position = Vector2(1120, 450)
 script = ExtResource("2_1lgw5")
 
 [node name="Enemy4" type="CharacterBody2D" parent="Enemies" unique_id=1328315751]
@@ -331,7 +331,7 @@ position = Vector2(2820, 330)
 script = ExtResource("6_nthub")
 
 [node name="ShieldedEnemy1" type="CharacterBody2D" parent="Enemies" unique_id=1693418835]
-position = Vector2(1200, 420)
+position = Vector2(1400, 420)
 script = ExtResource("7_44lqw")
 
 [node name="ShieldedEnemy2" type="CharacterBody2D" parent="Enemies" unique_id=644085129]
@@ -353,13 +353,13 @@ position = Vector2(870, 280)
 position = Vector2(1300, 455)
 
 [node name="Orb5" type="Area2D" parent="Collectibles" unique_id=1993355229]
-position = Vector2(1520, 110)
+position = Vector2(1740, 215)
 
 [node name="Orb6" type="Area2D" parent="Collectibles" unique_id=657895768]
-position = Vector2(2230, 225)
+position = Vector2(2132, 315)
 
 [node name="Orb7" type="Area2D" parent="Collectibles" unique_id=1226984484]
-position = Vector2(3175, 155)
+position = Vector2(3385, 65)
 
 [node name="Orb8" type="Area2D" parent="Collectibles" unique_id=58974058]
 position = Vector2(3030, 210)
@@ -423,15 +423,15 @@ script = ExtResource("11_nrtoj")
 [node name="Hazards" type="Node2D" parent="." unique_id=963697868]
 
 [node name="CrumbPlat1" type="StaticBody2D" parent="Hazards" unique_id=505561738]
-position = Vector2(1050, 420)
+position = Vector2(645, 437)
 script = ExtResource("14_dwmkc")
 
 [node name="CrumbPlat2" type="StaticBody2D" parent="Hazards" unique_id=163919446]
-position = Vector2(1640, 280)
+position = Vector2(1660, 187)
 script = ExtResource("14_dwmkc")
 
 [node name="CrumbPlat3" type="StaticBody2D" parent="Hazards" unique_id=1169589745]
-position = Vector2(2120, 360)
+position = Vector2(2132, 360)
 script = ExtResource("14_dwmkc")
 
 [node name="CrumbPlat4" type="StaticBody2D" parent="Hazards" unique_id=1521196723]
@@ -443,7 +443,7 @@ position = Vector2(1200, 460)
 script = ExtResource("15_30fn3")
 
 [node name="Laser2" type="Node2D" parent="Hazards" unique_id=1607464795]
-position = Vector2(2350, 315)
+position = Vector2(2299, 315)
 script = ExtResource("15_30fn3")
 
 [node name="Laser3" type="Node2D" parent="Hazards" unique_id=542160251]
@@ -451,7 +451,7 @@ position = Vector2(3100, 375)
 script = ExtResource("15_30fn3")
 
 [node name="Spike1" type="Area2D" parent="Hazards" unique_id=303241889]
-position = Vector2(620, 500)
+position = Vector2(3600, 462)
 script = ExtResource("16_dgldv")
 
 [node name="Spike2" type="Area2D" parent="Hazards" unique_id=2052763393]

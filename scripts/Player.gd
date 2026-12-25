@@ -299,6 +299,9 @@ func _damage_mult() -> int:
 	return max(_power_damage_mult, level_damage_mult)
 
 func _start_dash():
+	if _wall_sliding:
+		_facing = signf(get_wall_normal().x)
+		_wall_sliding = false
 	_dashing       = true
 	_dash_dir      = _facing
 	_dash_timer    = DASH_DURATION
@@ -329,6 +332,9 @@ func _attack():
 	var weapon = WEAPONS.get(current_weapon, {})
 	if weapon.is_empty(): return
 	attack_cooldown = weapon["cooldown"]
+	# Any attack shows the player, so swapping back to the dagger can't hide a shot.
+	_veil_break_timer = 0.5
+	misty_veil_active = false
 	if weapon["type"] == "melee":
 		_melee_attack(weapon)
 	else:
@@ -336,10 +342,6 @@ func _attack():
 
 func _melee_attack(weapon: Dictionary):
 	Sound.play("swing" if current_weapon == "dagger" else "heavy_swing")
-	if current_weapon == "dagger":
-		_veil_break_timer = 0.5
-		misty_veil_active = false
-
 	var shape = RectangleShape2D.new()
 	shape.size = weapon["hitbox_size"]
 	attack_collision.shape = shape

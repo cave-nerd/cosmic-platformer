@@ -122,6 +122,13 @@ func _update_alert(delta: float) -> void:
 func _floor_ahead(dir: float) -> bool:
 	var from = global_position + Vector2(dir * (_half_width + 4.0), -10.0)
 	var query = PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 40), Layers.WORLD)
+	if get_world_2d().direct_space_state.intersect_ray(query).is_empty(): return false
+	return not _spikes_at(dir * (_half_width + 4.0)) or _spikes_at(0.0)
+
+func _spikes_at(offset: float) -> bool:
+	var from = global_position + Vector2(offset, -40.0)
+	var query = PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 40), Layers.SPIKE)
+	query.collide_with_areas = true
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 func _ignores_veil() -> bool:

@@ -76,7 +76,7 @@ func _steer():
 		var time_left = sqrt(maxf(top.y - pos.y, 0.0) * 2.0 / 980.0)
 		var too_far = left - x > 240.0 * time_left
 		var over_pad = target.kind == "bounce" and x > left and x < right
-		var over_void = x > edge + 10.0 or here.kind == "bounce"
+		var over_void = x > edge + 10.0 or here.kind == "bounce" or (here.kind == "mover" and x > left - 60.0)
 		if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and over_void and not over_pad and (too_low or too_far):
 			_jump()
 	_axis(dir * way)

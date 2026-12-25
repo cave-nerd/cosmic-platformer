@@ -82,8 +82,15 @@ func _physics_process(delta: float) -> void:
 				_timer = RESPAWN_TIME
 				visible = false
 		State.GONE:
-			if _timer <= 0.0:
+			if _timer <= 0.0 and not _is_player_in_the_way():
 				_state = State.IDLE
 				position = _base_pos
 				visible = true
 				_collision.disabled = false
+
+func _is_player_in_the_way() -> bool:
+	var query = PhysicsShapeQueryParameters2D.new()
+	query.shape = _collision.shape
+	query.transform = Transform2D(0.0, get_parent().to_global(_base_pos))
+	query.collision_mask = Layers.PLAYER
+	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()

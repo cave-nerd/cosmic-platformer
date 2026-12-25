@@ -165,15 +165,17 @@ func _add_stretch(has_weapon: bool):
 	var features = ["tower"]
 	if level >= 3: features.append("spikes")
 	if level >= 6: features.append("lasers")
+	# Towers and lasers stay clear of the weapon ledge at the right end.
+	var clear_to = left + w - (170.0 if has_weapon else 0.0)
 	match _pick(features):
 		"tower":
-			_add_tower(left + w / 2.0, y)
+			_add_tower(minf(left + w / 2.0, clear_to - 145.0), y)
 		"spikes":
 			for i in 1 + int(hardness > 0.4):
 				spikes.append({"pos": Vector2(left + w * (0.45 + 0.35 * i), y - 6.0), "w": _rng.randf_range(60.0, 90.0)})
 		"lasers":
 			for i in 1 + int(hardness > 0.4):
-				lasers.append({"pos": Vector2(left + w * (0.4 + 0.35 * i), y - 190.0), "phase": 0.5 * i})
+				lasers.append({"pos": Vector2(minf(left + w * (0.4 + 0.35 * i), clear_to), y - 190.0), "phase": 0.5 * i})
 
 	if has_weapon:
 		var ledge_x = left + w - 90.0
@@ -183,7 +185,17 @@ func _add_stretch(has_weapon: bool):
 	var count = int(w / 260.0) + int(hardness > 0.5)
 	if is_boss: count = 1
 	for i in count:
-		_add_foe(_foe_kind(), left + 200.0 + (w - 250.0) * (i + 0.5) / count, y)
+		_add_foe(_foe_kind(), _free_of_spikes(left + 200.0 + (w - 250.0) * (i + 0.5) / count, left, w), y)
+
+# The nearest place on a stretch with no spikes and nobody else standing there.
+func _free_of_spikes(x: float, left: float, w: float) -> float:
+	for away in range(0, 400, 10):
+		for spot in [x + away, x - away]:
+			if spot < left + 120.0 or spot > left + w - 30.0: continue
+			if spikes.any(func(s): return absf(s.pos.x - spot) < s.w / 2.0 + 24.0): continue
+			if foes.any(func(f): return absf(f.pos.x - spot) < 50.0): continue
+			return spot
+	return x
 
 func _add_tower(x: float, y: float):
 	var floors = _rng.randi_range(2, 3)

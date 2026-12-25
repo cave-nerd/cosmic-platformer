@@ -39,7 +39,7 @@ func control_names() -> Dictionary:
 func _input(event):
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and abs(event.axis_value) > 0.5):
 		using_pad = true
-	elif event is InputEventKey:
+	elif event is InputEventKey or event is InputEventMouseButton:
 		using_pad = false
-		if event.pressed and not event.echo and event.physical_keycode == KEY_F11:
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F11:
 			change("fullscreen", not values.fullscreen)

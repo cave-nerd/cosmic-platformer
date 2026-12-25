@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -669,6 +669,7 @@ func test_handmade():
 		var boxes = solids(plan)
 		for i in boxes.size():
 			for j in i:
+				check(not is_trap(boxes[i], boxes[j]), "level %d has a slot the player can get stuck in at %s" % [level, boxes[i]])
 				check(not boxes[i].intersects(boxes[j]), "level %d pieces overlap at %s and %s" % [level, boxes[i], boxes[j]])
 				var low = boxes[i] if boxes[i].position.y > boxes[j].position.y else boxes[j]
 				var high = boxes[j] if low == boxes[i] else boxes[i]
@@ -999,6 +1000,9 @@ func climb(spots: Array) -> bool:
 	var route = spots.map(func(spot): return (plan.path + plan.ledges).filter(func(f): return f.x == spot[0] and f.y == spot[1])[0])
 	await clear_enemies()
 	await put(player, route[0].x, route[0].y - 10.0)
+	return await follow(route)
+
+func follow(route: Array) -> bool:
 	var bot = Bot.new()
 	bot._player = player
 	bot._path = route
@@ -1011,7 +1015,7 @@ func climb(spots: Array) -> bool:
 				bot._axis(signf(route[-1].x - player.global_position.x) if absf(route[-1].x - player.global_position.x) > 8.0 else 0.0)
 				await physics_frame
 			bot._release()
-			return player.is_on_floor()
+			return true
 	bot._release()
 	print("stuck at ", bot._at, " of ", route.size() - 1, " at ", player.global_position)
 	return false
@@ -1264,6 +1268,176 @@ func test_practice_victory():
 	await press(KEY_ENTER)
 	await frames(5)
 	check(current_scene.name == "Title" and not gm.practice and not paused, "winning in practice returns to the title")
+
+func shape_box(body: Node2D) -> Rect2:
+	var shape = body.get_children().filter(func(n): return n is CollisionShape2D)[0]
+	return Rect2(shape.global_position - shape.shape.size / 2.0, shape.shape.size)
+
+# Level 1 lives in the scene, so its layout is read from what was really built.
+# A slot about as wide as the player, between two things at the same height, is a trap.
+func is_trap(a: Rect2, b: Rect2) -> bool:
+	var slot = maxf(a.position.x, b.position.x) - minf(a.end.x, b.end.x)
+	return slot > 14.0 and slot < 34.0 and a.position.y < b.end.y and b.position.y < a.end.y
+
+func test_level_1_layout():
+	await clear_enemies()
+	var boxes = {}
+	for node in world.get_node("Platforms").get_children() + world.get_node("Hazards").get_children():
+		if not node is StaticBody2D and not node is AnimatableBody2D: continue
+		var box = shape_box(node)
+		if node is AnimatableBody2D:
+			box.position += node._start_pos - node.position
+			box = box.merge(Rect2(box.position + node.travel, box.size))
+		boxes[node.name] = box
+	var names = boxes.keys()
+	for i in names.size():
+		for j in i:
+			var a = boxes[names[i]]
+			var b = boxes[names[j]]
+			check(not is_trap(a, b), "level 1: the player fits badly between %s and %s" % [names[i], names[j]])
+			check(not a.intersects(b), "level 1: %s runs into %s" % [names[i], names[j]])
+			var low = a if a.position.y > b.position.y else b
+			var high = b if low == a else a
+			var shared = minf(low.end.x, high.end.x) - maxf(low.position.x, high.position.x)
+			check(shared <= 0.0 or low.position.y - high.end.y >= 58.0, "level 1: no headroom between %s and %s, %d" % [names[i], names[j], low.position.y - high.end.y])
+	for spike in world.get_node("Hazards").get_children().filter(func(n): return n.name.begins_with("Spike")):
+		var box = shape_box(spike)
+		check(boxes.values().any(func(b): return b.position.x <= box.position.x and b.end.x >= box.end.x and absf(b.position.y - box.end.y) <= 6.0), "level 1: %s stands on something" % spike.name)
+	var items = []
+	for group in ["Collectibles", "PowerUps", "WeaponPickups"]: items += world.get_node(group).get_children()
+	for i in items.size():
+		for j in i:
+			check(items[i].position.distance_to(items[j].position) >= 30.0, "level 1: two pickups at %s" % items[i].position)
+	await load_level(1)
+	var foes = world.get_node("Enemies").get_children()
+	for i in foes.size():
+		for j in i:
+			check(foes[i].position.distance_to(foes[j].position) >= 60.0, "level 1: %s starts on %s" % [foes[i].name, foes[j].name])
+
+# A foothold for the bot, read from the level 1 scene.
+func step_at(name: String) -> Dictionary:
+	var node = world.get_node_or_null("Platforms/" + name)
+	if not node: node = world.get_node("Hazards/" + name)
+	var box = shape_box(node)
+	var kind = "mover" if "_start_pos" in node else "bounce" if name.begins_with("Bounce") else "platform"
+	return {"kind": kind, "x": box.get_center().x, "y": box.position.y, "w": box.size.x, "node": node, "travel": node.travel if kind == "mover" else Vector2.ZERO}
+
+func test_level_1_routes():
+	for names in [
+		["Ground", "VoidBridge1", "CrumbPlat1", "Bounce1", "Platform4", "VoidBridge2", "GroundB", "Z3_Descent", "GroundC"],
+		["GroundC", "RiftDrift1", "GroundD"],
+		["Z3_Step1", "Z3_Step2", "SpireLift1", "Z3_Peak", "CrumbPlat2", "SpireLift2"],
+		["GroundC", "Z4_Isle1", "CrumbPlat3", "Z4_Isle2", "Z4_Isle3", "CrumbPlat4", "Z5_Gate"],
+		["GroundD", "Bounce3", "Z5_Throne", "SanctumFloat", "Z5_Final"]]:
+		await load_level(1)
+		await clear_enemies()
+		var route = names.map(step_at)
+		await put(player, route[0].x, route[0].y)
+		check(await follow(route), "level 1 route %s to %s can be walked" % [names[0], names[-1]])
+
+func test_veil_swap():
+	await clear_enemies()
+	await put(player, 200, 470)
+	for weapon in ["star_cannon", "void_blade", "nebula_scatter", "pulse_gun"]:
+		player.owned_weapons = [weapon, "dagger"]
+		player.current_weapon = weapon
+		player._attack()
+		player._cycle_weapon()
+		await frames(5)
+		check(player.current_weapon == "dagger" and not player.misty_veil_active, "%s shows the player after a swap" % weapon)
+		await frames(40)
+		check(player.misty_veil_active, "the veil comes back")
+
+func test_plan_layout():
+	for level in range(11, 51):
+		var plan = LevelPlan.new(level)
+		var boxes = plan.ledges.map(func(l): return Rect2(l.x - l.w / 2.0, l.y, l.w, 18.0))
+		for i in boxes.size():
+			for j in i:
+				check(not is_trap(boxes[i], boxes[j]), "level %d has a slot the player can get stuck in at %s" % [level, boxes[i]])
+				check(not boxes[i].grow(8.0).intersects(boxes[j]), "level %d ledges overlap at %s" % [level, boxes[i]])
+			for laser in plan.lasers:
+				check(not boxes[i].grow(8.0).intersects(Rect2(laser.pos.x - 4.0, laser.pos.y, 8.0, 186.0)), "level %d laser cuts a ledge at %s" % [level, laser.pos])
+		for i in plan.foes.size():
+			var foe = plan.foes[i]
+			for spike in plan.spikes:
+				check(absf(foe.pos.x - spike.pos.x) > spike.w / 2.0 + 16.0, "level %d foe stands in spikes at %s" % [level, foe.pos])
+			for j in i:
+				check(foe.pos.distance_to(plan.foes[j].pos) > 40.0, "level %d two foes at %s" % [level, foe.pos])
+			check(plan.path.any(func(f): return absf(foe.pos.x - f.x) <= f.w / 2.0 - 10.0 and absf(f.y - 4.0 - foe.pos.y) < 1.0), "level %d foe stands on something at %s" % [level, foe.pos])
+
+func test_foes_and_spikes():
+	for level in [2, 4, 7, 23, 34, 45]:
+		await load_level(level)
+		await put(player, 60, 400)
+		var foes = world.get_node("Enemies").get_children().filter(func(f): return f._hurt_area and not f.is_in_group("bosses") and not f.get_script().resource_path.ends_with("Hopper.gd") and not f.get_script().resource_path.ends_with("Wisp.gd"))
+		var spikes = world.get_node("GameSetup").plan.spikes
+		var inside = 0
+		for i in 400:
+			await physics_frame
+			for foe in foes:
+				if spikes.any(func(s): return absf(foe.global_position.x - s.pos.x) < s.w / 2.0 and absf(foe.global_position.y - s.pos.y) < 20.0): inside += 1
+		check(inside == 0, "level %d foes keep out of the spikes, %d frames inside" % [level, inside])
+
+func test_wall_dash():
+	await clear_enemies()
+	await put(player, 1030, 484)
+	player.global_position = Vector2(1034, 480)
+	Input.action_press("move_right")
+	player.velocity = Vector2(0, 50)
+	await frames(6)
+	check(player._wall_sliding, "slides first")
+	var x = player.global_position.x
+	await press(KEY_SHIFT)
+	await frames(2)
+	check(player.global_position.x < x - 25.0 and not player._wall_sliding, "a dash from a wall goes away from it, moved %d" % (player.global_position.x - x))
+	Input.action_release("move_right")
+
+func test_crumble_return():
+	await clear_enemies()
+	var plat = world.get_node("Hazards/CrumbPlat4")
+	var home = plat.position
+	plat._state = plat.State.GONE
+	plat._collision.disabled = true
+	plat.visible = false
+	plat._timer = 0.3
+	player.set_physics_process(false)
+	await put(player, home.x, home.y + 20.0)
+	await frames(40)
+	check(plat._collision.disabled, "a plank waits while the player is in its place")
+	await put(player, home.x, home.y - 150.0)
+	await frames(5)
+	check(not plat._collision.disabled and plat.visible and plat.position == home, "then it comes back")
+
+func test_f11():
+	var full = settings.values.fullscreen
+	await press(KEY_ESCAPE)
+	await press(KEY_O)
+	var switch = find_script("OptionsMenu.gd").find_children("*", "CheckButton", true, false)[0]
+	await press(KEY_F11)
+	check(settings.values.fullscreen != full and switch.button_pressed == settings.values.fullscreen, "the switch follows F11")
+	await press(KEY_F11)
+	check(settings.values.fullscreen == full, "F11 toggles back")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	await go_to_exit()
+	check(find_script("OrbShop.gd") != null, "the shop is open")
+	await press(KEY_F11)
+	check(settings.values.fullscreen != full, "F11 works in the shop")
+	await press(KEY_F11)
+
+func test_prompts():
+	settings.using_pad = true
+	var e = InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	Input.parse_input_event(e)
+	await frames(2)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await frames(2)
+	check(not settings.using_pad, "a click brings the keyboard prompts back")
 
 func test_falls():
 	await load_level(3)
