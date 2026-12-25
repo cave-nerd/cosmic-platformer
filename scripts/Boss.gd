@@ -67,6 +67,7 @@ func _tint() -> Color:
 func die() -> void:
 	if _dead: return
 	if _remembers:
+		Sound.play("bloom")
 		Burst.at(get_tree(), global_position + Vector2(0, -44), death_color, 40, 280.0)
 		Burst.at(get_tree(), global_position + Vector2(0, -44), ThroneFlower.PETAL, 40, 280.0)
 		var flower = ThroneFlower.new()

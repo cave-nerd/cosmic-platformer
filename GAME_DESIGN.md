@@ -87,14 +87,14 @@ When the Dagger is equipped:
 - Stats scale per zone: HP 2→6, Speed 55→105
 
 ### Wisp (levels 3-10, and over some crossings from 12 on)
-- Flies. Hovers around one spot. Drifts at a player it can see, flares for 0.35s, then darts in a straight line, so a dart can be dodged. Gives up when drawn too far from home
+- Flies. Hovers around one spot. Drifts at a player it can see, flares for 0.35s, then darts in a straight line. It stops aiming 0.14s before the dart, so a quick dodge isn't followed. None hang in the way of a bounce. Gives up when drawn too far from home
 
 ### Hopper (levels 2, 4, 6, 7, 9 and some from 11 on)
 - Crouches, then leaps at the player. Never leaps where there is no ground to land on
 
 ### Crusher (levels 4 and 9, and under a small roof, mostly by the portal, in some levels from 12 on)
 - A hanging stone that shakes, then slams down when the player walks underneath. It can't be destroyed
-- The slam kills any enemy below, shielded or not, so guards can be lured under it. Only the player sets it off
+- The slam kills any enemy below, shielded or not, so guards can be lured under it. Only the player sets it off, by stepping under its edge, so a guard close behind is caught
 
 ### Mini-Boss (levels 5, 15, 25, 35, 45)
 - **Nebula Sentinel** — HP: 15–23 (scales with zone)

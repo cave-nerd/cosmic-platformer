@@ -216,8 +216,14 @@ func _add_tower(x: float, y: float):
 # so the rest of the level stays as it would be without them.
 func _add_extras():
 	_rng.seed = level * 104729
-	var spots = path.filter(func(f): return f.kind != "ground").map(func(f): return Vector2(f.x, f.y - 150.0))
-	spots = spots.filter(func(s): return respawns.all(func(r): return r.distance_to(s) > 320.0))
+	var spots = []
+	for i in range(1, path.size()):
+		# Nothing in the way of a bounce, where there is no time to see it coming.
+		if path[i].kind in ["ground", "bounce"] or path[i - 1].kind == "bounce": continue
+		var highest = path[i].y + minf(path[i].get("travel", Vector2.ZERO).y, 0.0)
+		spots.append(Vector2(path[i].x, highest - 150.0))
+	spots = spots.filter(func(s): return respawns.all(func(r): return r.distance_to(s) > 320.0) \
+		and ledges.all(func(l): return not Rect2(l.x - l.w / 2.0, l.y, l.w, l.get("h", 18.0)).grow(30.0).has_point(s)))
 	for i in _rng.randi_range(0, 1) + int(zone > 3):
 		if spots.is_empty(): break
 		var spot = _pick(spots)

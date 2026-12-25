@@ -187,7 +187,7 @@ func _level_1_hints() -> Array:
 		["Fell short? Hold towards a wall\nand press {jump} to kick off it", Vector2(1080, 370)],
 		["{swap} swaps weapons", Vector2(1240, 200)],
 		["Green pads launch you\nCracked planks fall soon after you land", Vector2(660, 325)],
-		["The stones still remember\nwho walked here\nbefore the dark", LEVEL_1_STONE + Vector2(0, -95)],
+		["The stones still remember\nwho walked here\nbefore the dark", LEVEL_1_STONE + Vector2(0, -95), true],
 		["Collect orbs to spend in the shop\nafter the portal", Vector2(3400, 290)],
 	]
 	if GameManager.mode == "adventure":
@@ -197,7 +197,7 @@ func _level_1_hints() -> Array:
 func _show_hints(hints: Array):
 	for item in hints:
 		var hint = Hint.new()
-		hint.setup(item[0], item[1], _player)
+		hint.setup(item[0], item[1], _player, Hint.CARVED if item.size() > 2 else Hint.PLAIN)
 		add_child(hint)
 
 func _setup_checkpoints():

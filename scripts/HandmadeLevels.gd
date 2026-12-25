@@ -93,7 +93,7 @@ func relic(x: float, y: float):
 # A carved stone standing at x, y with its text above it.
 func stone(x: float, y: float, text: String):
 	_plan.stones.append(Vector2(x, y))
-	hint(text, x, y - 95.0)
+	_plan.hints.append([text, Vector2(x, y - 95.0), true])
 
 func scenery(kind: String, x: float, y: float, w: float, h: float):
 	_plan.scenery.append({"kind": kind, "pos": Vector2(x, y), "size": Vector2(w, h)})
@@ -403,7 +403,7 @@ func _level_7():
 	orbs([[3900, 280], [3990, 100], [4050, 100]])
 	foe("wisp", 1240, -60)
 	foe("wisp", 2110, -60)
-	foe("wisp", 3440, 30)
+	foe("wisp", 3510, -50)
 	ledge(960, -130, 90, "isle")
 	relic(960, -130)
 	exit(4260)

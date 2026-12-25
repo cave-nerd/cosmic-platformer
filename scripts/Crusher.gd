@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 		State.WAITING:
 			var player = get_node("/root/World/Player")
 			var away = player.global_position - global_position
-			if absf(away.x) < SIZE.x / 2.0 + 28.0 and away.y > 0.0 and away.y < _drop + SIZE.y + 30.0:
+			if absf(away.x) < SIZE.x / 2.0 and away.y > 0.0 and away.y < _drop + SIZE.y + 30.0:
 				state = State.SHAKING
 				_timer = WARNING
 				Sound.play("crumble")
@@ -65,6 +65,7 @@ func _physics_process(delta: float) -> void:
 				state = State.RESTING
 				_timer = REST
 				Sound.play("slam")
+				_shake(4.0)
 				Burst.at(get_tree(), global_position + Vector2(0, _drop + SIZE.y), Color(0.6, 0.6, 0.75), 14)
 		State.RESTING:
 			_hit()
@@ -77,4 +78,9 @@ func _hit() -> void:
 	for body in _hit_zone.get_overlapping_bodies():
 		if body.collision_layer == Layers.PLAYER: body.take_damage(1, "crusher")
 		# Only the slam itself, or guards would die by walking into a stone at rest.
-		elif state == State.FALLING or _timer > REST - 0.1: body.die()
+		elif (state == State.FALLING or _timer > REST - 0.1) and not body.is_in_group("bosses"):
+			body.die()
+			_shake(7.0)
+
+func _shake(strength: float) -> void:
+	get_node("/root/World/Camera2D").shake(strength)

@@ -8,6 +8,8 @@ const DART_RANGE = 260.0
 const DART_SPEED = 340.0
 const DART_TIME = 0.45
 const FLARE_TIME = 0.35
+# It stops aiming this long before the dart, so a quick dodge isn't followed.
+const AIM_LOCK = 0.14
 const REST = 1.1
 
 enum State { DRIFTING, FLARING, DARTING }
@@ -16,6 +18,7 @@ var _home: Vector2
 var _t: float = 0.0
 var state: State = State.DRIFTING
 var _wait: float = 0.3
+var _aim: Vector2
 
 func _ready() -> void:
 	super()
@@ -56,11 +59,13 @@ func _hunt(delta: float) -> void:
 				_enter(State.FLARING, FLARE_TIME)
 				Sound.play("wisp")
 		State.FLARING:
-			_face_player()
+			if _wait > AIM_LOCK:
+				_face_player()
+				_aim = position.direction_to(target)
 			velocity = velocity.move_toward(Vector2.ZERO, 900.0 * delta)
 			if _wait <= 0.0:
 				_enter(State.DARTING, DART_TIME)
-				velocity = position.direction_to(target) * DART_SPEED
+				velocity = _aim * DART_SPEED
 		State.DARTING:
 			if _wait <= 0.0 or get_slide_collision_count() > 0: _enter(State.DRIFTING, REST)
 

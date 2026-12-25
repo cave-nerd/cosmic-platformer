@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "safe_saves", "log_reader", "embers", "throne_flower", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -1680,7 +1680,7 @@ func test_crushed_foes():
 	guard._speed = 0.0
 	await frames(60)
 	check(crusher.state == crusher.State.WAITING, "an enemy alone does not set a crusher off")
-	await put(player, crusher.position.x - 50.0, 470)
+	await put(player, crusher.position.x - 30.0, 470)
 	while crusher.state != crusher.State.RESTING: await physics_frame
 	await frames(4)
 	check(not is_instance_valid(guard), "a crusher flattens a guard, shield and all")
@@ -1690,6 +1690,79 @@ func test_crushed_foes():
 	crusher._timer = 0.4
 	await frames(10)
 	check(is_instance_valid(guard), "a stone at rest hurts no enemies")
+
+func test_crusher_lure():
+	for gap in [0.0, 40.0]:
+		await load_level(4)
+		await clear_enemies()
+		var crusher = find_script("Crusher.gd")
+		player.current_weapon = "pulse_gun"
+		player.owned_weapons = ["pulse_gun"]
+		await put(player, crusher.position.x - 90.0, 468)
+		var guard = null
+		if gap > 0.0:
+			player.invincible_timer = 99.0
+			guard = load("res://scripts/ShieldedEnemy.gd").new()
+			guard.position = Vector2(crusher.position.x - 45.0 - gap, 464)
+			world.get_node("Enemies").add_child(guard)
+			await frames(2)
+		Input.action_press("move_right")
+		for i in 60:
+			await physics_frame
+			if player.global_position.x > crusher.position.x + 60.0: Input.action_release("move_right")
+		Input.action_release("move_right")
+		check(crusher.state != crusher.State.WAITING, "running underneath sets a crusher off")
+		if guard == null: check(player.health == 3, "a player who keeps running gets through unharmed")
+		check(not is_instance_valid(guard), "a guard chasing close behind is crushed")
+
+func test_wisp_aim():
+	for early in [true, false]:
+		var wisp = await lone_foe("Wisp.gd", 3330)
+		wisp._home = Vector2(3330, 440)
+		player.current_weapon = "pulse_gun"
+		player.owned_weapons = ["pulse_gun"]
+		player.invincible_timer = 99.0
+		await put(player, 3440, 468)
+		while wisp.state != wisp.State.FLARING or wisp._wait > (0.3 if early else 0.1): await physics_frame
+		var moved = Vector2(3390, 330)
+		player.set_physics_process(false)
+		player.global_position = moved
+		var before = wisp.position.direction_to(Vector2(3440, 444))
+		while wisp.state != wisp.State.DARTING: await physics_frame
+		var after = wisp.position.direction_to(moved + Vector2(0, -24))
+		var heading = wisp.velocity.normalized()
+		check(heading.dot(after if early else before) > 0.98, "a wisp %s, heading %s" % ["follows a move early in the flare" if early else "does not follow a late dodge", heading])
+		player.set_physics_process(true)
+		wisp.queue_free()
+
+func test_wisp_bounce():
+	for level in range(11, 51):
+		var plan = LevelPlan.new(level)
+		for foe in plan.foes.filter(func(f): return f.kind == "wisp"):
+			for i in plan.path.size() - 1:
+				if plan.path[i].kind != "bounce": continue
+				check(absf(foe.pos.x - plan.path[i].x) > 60.0 and absf(foe.pos.x - plan.path[i + 1].x) > 60.0, "level %d wisp hangs over a bounce at %s" % [level, foe.pos])
+	for delay in [28, 36, 44, 52]:
+		await load_level(7)
+		var wisps = world.get_node("Enemies").get_children().filter(func(n): return n.get_script().resource_path.ends_with("/Wisp.gd"))
+		var wisp = wisps.filter(func(w): return w.position.x > 3300.0)[0]
+		wisp._t = delay
+		for foe in world.get_node("Enemies").get_children():
+			if foe != wisp: foe.queue_free()
+		await frames(2)
+		player.current_weapon = "pulse_gun"
+		player.owned_weapons = ["pulse_gun"]
+		player.invincible_timer = 0.0
+		await put(player, 3365, 405)
+		var warned = false
+		for i in 110:
+			await physics_frame
+			if i == delay: Input.action_press("move_right")
+			if player.global_position.x > 3515.0: Input.action_release("move_right")
+			warned = warned or wisp.state == wisp.State.DARTING
+			if not warned: check(player.health == 3, "the last wisp in level 7 warns before it touches a bouncing player")
+			if player.health < 3: break
+		Input.action_release("move_right")
 
 func write_save(text: String):
 	var out = FileAccess.open(gm._save_path(), FileAccess.WRITE)
