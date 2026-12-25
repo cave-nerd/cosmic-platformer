@@ -9,7 +9,7 @@ Starting it
 Controls              Keyboard              Gamepad
   Move                Arrows or A / D       Left stick or D-pad
   Jump, double jump   Space                 A
-  Attack              Z or J                X
+  Attack              Z, X, J or left click X
   Dash                Shift or K            B
   Swap weapon         E                     Y
   Pause               Esc                   Start

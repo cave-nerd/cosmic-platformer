@@ -6,6 +6,7 @@ const Burst = preload("res://scripts/Burst.gd")
 const Art = preload("res://scripts/Art.gd")
 const Layers = preload("res://scripts/Layers.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
+const Slash = preload("res://scripts/Slash.gd")
 
 const SPEED           = 240.0
 const JUMP_VELOCITY   = -520.0
@@ -200,6 +201,8 @@ func _physics_process(delta):
 	# --- Attack cooldown tick ---
 	if attack_cooldown > 0.0:
 		attack_cooldown -= delta
+	if attack_cooldown <= 0.0 and Input.is_action_pressed("attack"):
+		_attack()
 	if _swing_timer > 0.0:
 		_swing_timer -= delta
 		if _swing_timer <= 0.0:
@@ -250,10 +253,7 @@ func _physics_process(delta):
 	global_position.x = clampf(global_position.x, 14.0, level_width - 14.0)
 
 func _unhandled_input(event):
-	if event.is_action_pressed("attack"):
-		if attack_cooldown <= 0.0:
-			_attack()
-	elif event.is_action_pressed("dash"):
+	if event.is_action_pressed("dash"):
 		if dash_charges > 0 and not _dashing:
 			_start_dash()
 	elif event.is_action_pressed("cycle_weapon"):
@@ -336,6 +336,11 @@ func _melee_attack(weapon: Dictionary):
 	attack_area.monitoring = true
 	_swing_weapon = weapon
 	_swing_timer  = weapon["active_time"]
+
+	var slash = Slash.new()
+	slash.position = Vector2(4.0 * _facing, -32)
+	slash.setup(weapon["hitbox_offset"] + weapon["hitbox_size"].x / 2.0, weapon["active_time"], weapon["color_flash"], _facing)
+	add_child(slash)
 
 func _projectile_attack(weapon: Dictionary):
 	Sound.play(current_weapon)

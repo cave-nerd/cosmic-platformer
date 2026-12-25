@@ -1,6 +1,6 @@
 extends Node
 
-const KEYS = {"move": "Arrows or A / D", "jump": "Space", "attack": "Z", "dash": "Shift", "swap": "E"}
+const KEYS = {"move": "Arrows or A / D", "jump": "Space", "attack": "Z or left click", "dash": "Shift", "swap": "E"}
 const PAD = {"move": "Left stick", "jump": "A", "attack": "X", "dash": "B", "swap": "Y"}
 
 var file: String = "user://settings.cfg"

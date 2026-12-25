@@ -3,6 +3,8 @@ extends CanvasLayer
 const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
 
 var _active: bool = false
+var _template: String
+var _label: Label
 var _options: CanvasLayer
 
 func _ready():
@@ -15,10 +17,12 @@ func _ready():
 	add_child(back)
 	var label = Label.new()
 	var adventure = GameManager.mode == "adventure"
-	label.text = "PAUSED\n%s mode\n\n[Esc / Start]  Resume\n[O / LB]  Options\n[Q / Back]  Quit to title\n\n%s" % [
+	label.text = "PAUSED\n%s mode\n\n[Esc / Start]  Resume\n[O / LB]  Options\n[Q / Back]  Quit to title\n\n%s\n\nMove: {move}    Jump: {jump}    Attack: {attack}\nDash: {dash}    Swap weapon: {swap}" % [
 		"Practice" if GameManager.practice else GameManager.mode.capitalize(),
 		"Practice runs end when you quit. Your saved runs are not touched." if GameManager.practice
 		else "You will continue from the last checkpoint." if adventure else "This level starts over when you continue the run."]
+	_template = label.text
+	_label = label
 	label.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0))
 	label.add_theme_font_size_override("font_size", 22)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -43,5 +47,6 @@ func _input(event):
 
 func _set_active(on: bool):
 	_active = on
+	_label.text = _template.format(Settings.control_names())
 	visible = on
 	get_tree().paused = on

@@ -115,7 +115,7 @@ When the Dagger is equipped:
 - **Movement**: Left/Right or A/D (or gamepad), double jump (Space/Up/W), wall jump
   - First jump: moderate height (~138px)
   - Double jump: extra lift (~215px from apex)
-- **Attack**: Z or J
+- **Attack**: Z, X, J or left click; hold to keep attacking
 - **Dash**: Shift or K
 - **Cycle weapon**: E key
 - **Starting HP**: 3 (max 3; clearing a level restores 1, or everything after levels 5, 10, 15... in Adventure)

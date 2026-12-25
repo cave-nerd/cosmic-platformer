@@ -117,7 +117,7 @@ position = Vector2(620, 200)
 shape = SubResource("CircleShape2D_nrtoj")
 
 [node name="Platform4" type="StaticBody2D" parent="Platforms" unique_id=1366925533]
-position = Vector2(850, 320)
+position = Vector2(880, 320)
 
 [node name="Shape4" type="ColorRect" parent="Platforms/Platform4" unique_id=721285599]
 
@@ -221,7 +221,7 @@ position = Vector2(2820, 380)
 shape = SubResource("CircleShape2D_128ka")
 
 [node name="Z5_Throne" type="StaticBody2D" parent="Platforms" unique_id=1145763832]
-position = Vector2(3030, 255)
+position = Vector2(3070, 255)
 
 [node name="Z5T_vis" type="ColorRect" parent="Platforms/Z5_Throne" unique_id=1038514324]
 
@@ -237,7 +237,7 @@ position = Vector2(3350, 370)
 shape = SubResource("CircleShape2D_b64vv")
 
 [node name="VoidBridge1" type="AnimatableBody2D" parent="Platforms" unique_id=1081798007]
-position = Vector2(820, 430)
+position = Vector2(500, 430)
 script = ExtResource("2_0uv0p")
 
 [node name="VoidBridge2" type="AnimatableBody2D" parent="Platforms" unique_id=305075942]
@@ -253,7 +253,7 @@ position = Vector2(1650, 290)
 script = ExtResource("2_0uv0p")
 
 [node name="ChasmHop1" type="AnimatableBody2D" parent="Platforms" unique_id=137895681]
-position = Vector2(1880, 420)
+position = Vector2(1620, 440)
 script = ExtResource("2_0uv0p")
 
 [node name="RiftDrift1" type="AnimatableBody2D" parent="Platforms" unique_id=1412333031]
@@ -265,7 +265,7 @@ position = Vector2(2660, 350)
 script = ExtResource("2_0uv0p")
 
 [node name="SanctumFloat" type="AnimatableBody2D" parent="Platforms" unique_id=1869520163]
-position = Vector2(3160, 200)
+position = Vector2(3205, 200)
 script = ExtResource("2_0uv0p")
 
 [node name="Enemies" type="Node2D" parent="." unique_id=259756977]
@@ -303,7 +303,7 @@ position = Vector2(3050, 450)
 script = ExtResource("2_1lgw5")
 
 [node name="Enemy9" type="CharacterBody2D" parent="Enemies" unique_id=1454088261]
-position = Vector2(3030, 205)
+position = Vector2(3070, 205)
 script = ExtResource("2_1lgw5")
 
 [node name="Enemy10" type="CharacterBody2D" parent="Enemies" unique_id=61123140]
@@ -319,7 +319,7 @@ position = Vector2(3300, 460)
 script = ExtResource("5_7c4bj")
 
 [node name="RangedEnemy1" type="CharacterBody2D" parent="Enemies" unique_id=4791588]
-position = Vector2(850, 280)
+position = Vector2(880, 280)
 script = ExtResource("6_nthub")
 
 [node name="RangedEnemy2" type="CharacterBody2D" parent="Enemies" unique_id=1780669217]
@@ -409,7 +409,7 @@ shape = SubResource("CircleShape2D_0uv0p")
 [node name="WeaponPickups" type="Node2D" parent="." unique_id=1371760392]
 
 [node name="PulseGunPickup" type="Area2D" parent="WeaponPickups" unique_id=2074147192]
-position = Vector2(870, 240)
+position = Vector2(900, 240)
 script = ExtResource("8_b3faq")
 
 [node name="VoidBladePickup" type="Area2D" parent="WeaponPickups" unique_id=1263889587]
@@ -467,15 +467,15 @@ position = Vector2(3200, 462)
 script = ExtResource("16_dgldv")
 
 [node name="Bounce1" type="Area2D" parent="Hazards" unique_id=882939444]
-position = Vector2(950, 470)
+position = Vector2(745, 470)
 script = ExtResource("17_rm3lh")
 
 [node name="Bounce2" type="Area2D" parent="Hazards" unique_id=264150106]
-position = Vector2(1890, 430)
+position = Vector2(1895, 461)
 script = ExtResource("17_rm3lh")
 
 [node name="Bounce3" type="Area2D" parent="Hazards" unique_id=1655044401]
-position = Vector2(2960, 450)
+position = Vector2(2953, 461)
 script = ExtResource("17_rm3lh")
 
 [node name="PowerUps" type="Node2D" parent="." unique_id=2039101503]

@@ -10,8 +10,8 @@ A 2D action platformer set in the ruins of a cosmic civilisation. Sneak past gua
 
 | System | File |
 |---|---|
-| Windows (64-bit) | [cosmic-platformer-0.3.0-alpha-windows.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.0-alpha/cosmic-platformer-0.3.0-alpha-windows.zip) |
-| Linux (64-bit) | [cosmic-platformer-0.3.0-alpha-linux.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.0-alpha/cosmic-platformer-0.3.0-alpha-linux.zip) |
+| Windows (64-bit) | [cosmic-platformer-0.3.1-alpha-windows.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.1-alpha/cosmic-platformer-0.3.1-alpha-windows.zip) |
+| Linux (64-bit) | [cosmic-platformer-0.3.1-alpha-linux.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.3.1-alpha/cosmic-platformer-0.3.1-alpha-linux.zip) |
 
 There's nothing to install. All versions are on the [releases page](https://github.com/cave-nerd/cosmic-platformer/releases).
 
@@ -25,7 +25,7 @@ There's nothing to install. All versions are on the [releases page](https://gith
 |---|---|---|
 | Move | Arrows or A / D | Left stick or D-pad |
 | Jump, double jump | Space | A |
-| Attack | Z or J | X |
+| Attack | Z, X, J or left click | X |
 | Dash | Shift or K | B |
 | Swap weapon | E | Y |
 | Pause | Esc | Start |
@@ -64,7 +64,6 @@ The game keeps a log on your own computer so I can see which levels are too hard
 
 ## Known issues
 
-- The Windows version hasn't been tried on a real Windows computer yet. If it doesn't start, please tell me.
 - Difficulty hasn't been balanced yet, especially after level 10.
 - There's no Mac version.
 

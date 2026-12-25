@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -389,7 +389,7 @@ func test_hazards():
 	check(player.health == 1, "spikes keep hurting")
 	check(abs(world.get_node("Hazards/Laser1")._timer - world.get_node("Hazards/Laser2")._timer) > 1.0, "lasers are out of step")
 	player.health = 3
-	await put(player, 2960, 445)
+	await put(player, 2953, 456)
 	await frames(6)
 	check(player.velocity.y < -700, "bounce pad launches")
 
@@ -795,6 +795,46 @@ func test_slam():
 		waves = maxi(waves, world.get_children().filter(func(n): return n is Area2D and "proj_size" in n and n.proj_size.y == 26.0).size())
 	check(highest < 420.0, "guardian leaps in the second phase")
 	check(waves == 2, "a slam sends a wave each way, saw %d" % waves)
+
+func test_attack_input():
+	await clear_enemies()
+	await put(player, 1200, 470)
+	for code in [KEY_Z, KEY_X, KEY_J]:
+		await frames(30)
+		await press(code)
+		check(player.attack_cooldown > 0.0 and find_script("Slash.gd") != null, "key %d swings a blade you can see" % code)
+	await frames(40)
+	check(find_script("Slash.gd") == null, "the swing disappears")
+	for down in [true, false]:
+		var click = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = Vector2(500, 300)
+		click.pressed = down
+		Input.parse_input_event(click)
+		await frames(2)
+	check(player.attack_cooldown > 0.0, "a left click attacks")
+	player.current_weapon = "pulse_gun"
+	await frames(40)
+	await press(KEY_Z)
+	check(world.get_children().any(func(n): return "proj_size" in n), "the gun shoots")
+
+# Every pad must launch from anywhere on it without hitting anything overhead.
+func test_pads():
+	for level in range(1, 11):
+		gm.checkpoint = 0
+		await load_level(level)
+		await clear_enemies()
+		for node in world.get_node("Hazards").get_children():
+			if not node.has_method("configure") or not "_bounce_force" in node: continue
+			for side in [-1.0, 0.0, 1.0]:
+				player.invincible_timer = 99.0
+				await put(player, node.global_position.x + side * node._pad_width / 2.0, node.global_position.y - 30.0)
+				var top = 9999.0
+				for i in 70:
+					await physics_frame
+					top = minf(top, player.global_position.y)
+				var rise = node.global_position.y - top
+				check(rise > 330.0, "level %d pad at %s side %d rises freely, only %d" % [level, node.global_position, side, rise])
 
 func test_falls():
 	await load_level(3)

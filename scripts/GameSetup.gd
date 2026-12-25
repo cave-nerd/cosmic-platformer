@@ -71,7 +71,7 @@ func _setup_relic(spot: Vector2):
 
 func _level_1_hints() -> Array:
 	var hints = [
-		["{move} to move, {jump} to jump\nPress {jump} again in the air to jump higher", Vector2(290, 250)],
+		["{move} to move, {jump} to jump\nPress {jump} again in the air to jump higher\n{attack} to attack", Vector2(290, 250)],
 		["While you hold the dagger, enemies can't see you\nWalk straight past, or press {attack} to strike\nStriking shows you for a moment", Vector2(640, 90)],
 		["{dash} dashes, even over a gap\nNothing can hurt you while you dash", Vector2(860, 150)],
 		["Fell short? Hold towards a wall\nand press {jump} to kick off it", Vector2(1080, 370)],
@@ -235,7 +235,7 @@ func _setup_moving_platforms(root):
 	_mover("VoidBridge2",  root,  90,   0, 1.00, 1.6)
 	_mover("SpireLift1",   root,   0,-130, 0.50, 0.0)
 	_mover("SpireLift2",   root,-120,   0, 0.90, 0.8)
-	_mover("ChasmHop1",    root, 100,   0, 1.10, 0.0)
+	_mover("ChasmHop1",    root, 130,   0, 1.10, 0.0)
 	_mover("RiftDrift1",   root, 130,   0, 1.30, 0.0)
 	_mover("RiftDrift2",   root,   0,-100, 0.80, 2.2)
 	_mover("SanctumFloat", root, 180, -80, 0.60, 0.0)
@@ -292,7 +292,7 @@ func _setup_hazards(root):
 	for name in ["Bounce1", "Bounce2", "Bounce3"]:
 		var bp = root.get_node_or_null("Hazards/" + name)
 		if bp and bp.has_method("configure"):
-			bp.configure(75.0, 880.0)
+			bp.configure(60.0 if name != "Bounce2" else 75.0, 880.0)
 
 func _setup_power_ups(root):
 	var configs = [

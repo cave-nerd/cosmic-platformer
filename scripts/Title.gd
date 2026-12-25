@@ -50,7 +50,7 @@ func _ready():
 	var version = _label("v" + PlayLog.version, 8, 14, Color(0.5, 0.55, 0.75))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	version.size.x = 1140
-	_label("Move: arrows or A D    Jump: Space    Attack: Z    Dash: Shift    Weapon: E    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
+	_label("Move: arrows or A D    Jump: Space    Attack: Z or click    Dash: Shift    Weapon: E    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
 	_choose(GameManager.mode)
 
 func _add_panel(mode: String, pos: Vector2):
