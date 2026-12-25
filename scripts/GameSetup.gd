@@ -179,6 +179,7 @@ func _setup_player(root):
 	p.health = GameManager.player_health
 	p.owned_weapons = GameManager.owned_weapons.duplicate()
 	p.max_dash_charges = GameManager.max_dash_charges
+	p.dash_charges = p.max_dash_charges
 	p.level_speed_mult = GameManager.next_speed_mult
 	p.level_damage_mult = GameManager.next_damage_mult
 	p.current_weapon = p.owned_weapons[0]

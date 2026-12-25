@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
-	_sprite.flip_h = direction > 0.0
+	if _sprite: _sprite.flip_h = direction > 0.0
 	modulate = _tint()
 
 	move_and_slide()

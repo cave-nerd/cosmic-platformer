@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -778,6 +778,16 @@ func test_crusher():
 	await put(player, crusher.position.x - 200.0, 470)
 	await frames(200)
 	check(crusher.state == 0, "crusher resets")
+	player.invincible_timer = 99.0
+	await put(player, crusher.position.x, 470)
+	while crusher.state != crusher.State.RESTING: await physics_frame
+	await put(player, crusher.position.x - 100.0, 470)
+	player.health = 3
+	player.invincible_timer = 0.0
+	crusher._timer = 0.5
+	await put(player, crusher.position.x, 470)
+	await frames(3)
+	check(player.health == 2, "a landed crusher can't be walked through unharmed")
 
 func test_slam():
 	await load_level(10)
@@ -835,6 +845,104 @@ func test_pads():
 					top = minf(top, player.global_position.y)
 				var rise = node.global_position.y - top
 				check(rise > 330.0, "level %d pad at %s side %d rises freely, only %d" % [level, node.global_position, side, rise])
+
+func press_pad(button: JoyButton):
+	for down in [true, false]:
+		var e = InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+		await frames(3)
+
+func test_dash_jump():
+	await clear_enemies()
+	await put(player, 1200, 300)
+	player._start_dash()
+	await frames(2)
+	var y = player.global_position.y
+	Input.action_press("jump")
+	await frames(6)
+	Input.action_release("jump")
+	check(player.global_position.y < y - 25.0, "jumping out of a dash lifts the player, by %d" % (y - player.global_position.y))
+
+func test_pad_start():
+	await go_to_exit()
+	check(paused, "shop is open")
+	await press_pad(JOY_BUTTON_START)
+	await frames(5)
+	check(not paused and gm.current_level == 2, "Start leaves the shop without pausing the next level")
+	await load_level(50)
+	get_nodes_in_group("bosses")[0].die()
+	await frames(3)
+	await go_to_exit()
+	await press_pad(JOY_BUTTON_START)
+	await frames(5)
+	check(not paused and gm.current_level == 1, "Start leaves the victory screen without pausing")
+
+func test_orphans():
+	await clear_enemies()
+	var before = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	for i in 5:
+		var hopper = await lone_foe("Hopper.gd", 1200)
+		await frames(3)
+		hopper.die()
+		await frames(3)
+	var left = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - before
+	check(left <= 0, "hoppers leave nothing behind, %d orphans" % left)
+
+func test_respawn_state():
+	await clear_enemies()
+	await put(player, 1200, 300)
+	player._attack()
+	player.jumps_remaining = 0
+	player.dash_charges = 0
+	player._wall_jump_lock = 0.1
+	player.respawn(Vector2(1200, 300))
+	check(not player.attack_area.monitoring and player._swing_timer <= 0.0 and player._body_sprite.modulate == Color.WHITE, "respawning ends a swing")
+	check(player.jumps_remaining == 2 and player.dash_charges == player.max_dash_charges and player._wall_jump_lock <= 0.0, "respawning restores jumps and dashes")
+
+func test_boss_timers():
+	await load_level(5)
+	var boss = get_nodes_in_group("bosses")[0]
+	boss._shield_timer = 0.8
+	boss._dash_timer = 0.01
+	boss.restart()
+	check(boss._shield_timer == 0.0 and boss._dash_timer > 3.0, "a restarted sentinel has no shield or dash ready")
+	await load_level(10)
+	boss = get_nodes_in_group("bosses")[0]
+	boss._shoot_timer = 0.01
+	boss.restart()
+	check(boss._shoot_timer > 1.5, "a restarted guardian does not shoot at once")
+
+func test_backtrack():
+	await load_level(3)
+	var spots = world.get_node("GameSetup").spots
+	await clear_enemies()
+	await put(player, spots[2].x, spots[2].y)
+	await put(player, 600.0, 635)
+	await frames(8)
+	check(player.global_position.distance_to(spots[2]) < 30.0, "falling on the way back for the relic returns to the summit")
+
+func test_backstab():
+	var guard = await lone_foe("ShieldedEnemy.gd", 1300)
+	guard.health = 9
+	guard.set_physics_process(false)
+	guard.direction = 1.0
+	await put(player, 1340, 470)
+	guard.take_damage(1)
+	check(guard.health == 9, "the shield stops a hit from the front")
+	await put(player, 1260, 470)
+	guard.take_damage(1)
+	check(guard.health == 8, "a hit from behind gets past the shield")
+
+func test_dash_charges():
+	gm.max_dash_charges = 4
+	await load_level(2)
+	check(not player.is_on_floor() and player.dash_charges == 4, "bought dashes are ready before landing, has %d" % player.dash_charges)
+
+func test_window():
+	check(ProjectSettings.get_setting("display/window/stretch/aspect") == "keep", "other screen shapes get plain bars, aspect is %s" % ProjectSettings.get_setting("display/window/stretch/aspect"))
+	check(root.title == "Cosmic Platformer", "window title is %s" % root.title)
 
 func test_falls():
 	await load_level(3)

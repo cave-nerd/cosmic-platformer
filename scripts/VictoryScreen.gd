@@ -21,6 +21,7 @@ func _input(event):
 		and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]
 	var pad = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START
 	if key or pad:
+		get_viewport().set_input_as_handled()
 		get_tree().paused = false
 		GameManager.reset()
 		get_tree().reload_current_scene.call_deferred()

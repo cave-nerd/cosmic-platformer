@@ -40,7 +40,8 @@ func _tint() -> Color:
 	return super()
 
 func take_damage(amount: int) -> void:
-	if _shield_active:
+	var in_front = (player.global_position.x - global_position.x) * direction >= 0.0
+	if _shield_active and in_front:
 		_flash_timer = 0.1
 		Sound.play("blocked")
 		return

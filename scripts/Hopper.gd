@@ -12,7 +12,6 @@ func _ready() -> void:
 	super()
 	detection_radius = 280.0
 	patrol_range = 80.0
-	_sprite = Sprite2D.new()
 	_build_shape(Vector2(36, 28))
 
 func _think(delta: float) -> void:

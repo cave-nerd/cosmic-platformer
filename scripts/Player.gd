@@ -164,6 +164,8 @@ func _physics_process(delta):
 
 	# --- Jump ---
 	if Input.is_action_just_pressed("jump"):
+		# A jump cuts a dash short; otherwise the dash would swallow it.
+		if _wall_sliding or jumps_remaining > 0: _dashing = false
 		if _wall_sliding:
 			velocity.y    = WALL_JUMP_VY
 			_facing       = sign(get_wall_normal().x)
@@ -272,6 +274,14 @@ func bounce(force: float):
 
 func respawn(point: Vector2):
 	_dashing = false
+	_wall_jump_lock = 0.0
+	_wall_sliding = false
+	jumps_remaining = 2
+	dash_charges = max_dash_charges
+	_swing_timer = 0.0
+	attack_area.monitoring = false
+	_body_sprite.modulate = Color.WHITE
+	_fall_speed = 0.0
 	velocity = Vector2.ZERO
 	global_position = point
 	invincible_timer = max(invincible_timer, 1.0)

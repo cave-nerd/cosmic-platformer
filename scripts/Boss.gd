@@ -59,3 +59,4 @@ func restart() -> void:
 	super()
 	_slamming = false
 	_slam_timer = SLAM_EVERY
+	_shoot_timer = 2.0

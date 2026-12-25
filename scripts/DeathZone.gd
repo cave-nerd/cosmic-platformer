@@ -26,17 +26,10 @@ func _physics_process(_delta):
 		var point = respawn_points[i]
 		if absf(pos.x - point.x) < 40.0 and pos.y < point.y + 40.0 and pos.y > point.y - _reach: _reached = i
 
-# The last safe ground the player had already reached.
-func _respawn_point(x: float) -> Vector2:
-	var best = respawn_points[0]
-	for i in _reached + 1:
-		if respawn_points[i].x <= x: best = respawn_points[i]
-	return best
-
 func _on_body_entered(body):
 	if body.has_method("die"):
 		body.die()
 	elif body.has_method("respawn"):
 		Sound.play("fall")
 		PlayLog.add("fall", body.global_position.x)
-		body.respawn.call_deferred(_respawn_point(body.global_position.x))
+		body.respawn.call_deferred(respawn_points[_reached])

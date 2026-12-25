@@ -119,7 +119,7 @@ When the Dagger is equipped:
 - **Dash**: Shift or K
 - **Cycle weapon**: E key
 - **Starting HP**: 3 (max 3; clearing a level restores 1, or everything after levels 5, 10, 15... in Adventure)
-- **Respawn**: Falling returns the player to the last solid ground reached
+- **Respawn**: Falling returns the player to the furthest solid ground reached
 
 ---
 

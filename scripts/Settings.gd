@@ -9,6 +9,8 @@ var using_pad: bool = false
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The project keeps its old name, because the save folder is named after it.
+	get_window().title = "Cosmic Platformer"
 	load_values()
 
 func load_values():

@@ -208,7 +208,7 @@ func _level_4():
 	ground(0, 400)
 	step(510, 420, 110)
 	orbs([[510, 380]])
-	hint("A guard's shield drops every few seconds\nWait for it, or sneak past", 330, 300)
+	hint("A guard's shield drops every few seconds\nWait for it, or sneak up from behind", 330, 300)
 
 	ground(620, 1700)
 	ledge(756, 360, 80)

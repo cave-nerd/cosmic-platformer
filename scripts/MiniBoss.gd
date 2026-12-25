@@ -41,3 +41,8 @@ func take_damage(amount: int) -> void:
 		super(amount)
 	else:
 		Sound.play("blocked")
+
+func restart() -> void:
+	super()
+	_dash_timer = 3.5
+	_shield_timer = 0.0

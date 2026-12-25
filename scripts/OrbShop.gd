@@ -53,6 +53,8 @@ func _refresh_orb_count():
 
 func _input(event):
 	if event is InputEventJoypadButton and event.pressed:
+		# Otherwise Start would close the shop and open the pause menu.
+		get_viewport().set_input_as_handled()
 		match event.button_index:
 			JOY_BUTTON_DPAD_UP: _buy(1)
 			JOY_BUTTON_DPAD_LEFT: _buy(2)

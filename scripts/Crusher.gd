@@ -59,14 +59,18 @@ func _physics_process(delta: float) -> void:
 		State.FALLING:
 			_speed += 2600.0 * delta
 			_stone.position.y = minf(_stone.position.y + _speed * delta, _drop)
-			for body in _hit_zone.get_overlapping_bodies(): body.take_damage(1, "crusher")
+			_hit()
 			if _stone.position.y >= _drop:
 				state = State.RESTING
 				_timer = REST
 				Sound.play("slam")
 				Burst.at(get_tree(), global_position + Vector2(0, _drop + SIZE.y), Color(0.6, 0.6, 0.75), 14)
 		State.RESTING:
+			_hit()
 			if _timer <= 0.0: state = State.RISING
 		State.RISING:
 			_stone.position.y = move_toward(_stone.position.y, 0.0, 70.0 * delta)
 			if _stone.position.y == 0.0: state = State.WAITING
+
+func _hit() -> void:
+	for body in _hit_zone.get_overlapping_bodies(): body.take_damage(1, "crusher")
