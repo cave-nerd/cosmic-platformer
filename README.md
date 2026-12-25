@@ -10,8 +10,8 @@ A 2D action platformer set in the ruins of a cosmic civilisation. Sneak past gua
 
 | System | File |
 |---|---|
-| Windows (64-bit) | [cosmic-platformer-0.5.1-alpha-windows.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.5.1-alpha/cosmic-platformer-0.5.1-alpha-windows.zip) |
-| Linux (64-bit) | [cosmic-platformer-0.5.1-alpha-linux.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.5.1-alpha/cosmic-platformer-0.5.1-alpha-linux.zip) |
+| Windows (64-bit) | [cosmic-platformer-0.6.0-alpha-windows.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.6.0-alpha/cosmic-platformer-0.6.0-alpha-windows.zip) |
+| Linux (64-bit) | [cosmic-platformer-0.6.0-alpha-linux.zip](https://github.com/cave-nerd/cosmic-platformer/releases/download/v0.6.0-alpha/cosmic-platformer-0.6.0-alpha-linux.zip) |
 
 There's nothing to install. All versions are on the [releases page](https://github.com/cave-nerd/cosmic-platformer/releases).
 
