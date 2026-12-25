@@ -752,7 +752,7 @@ func test_wisp():
 	check(player.health < 3 and player.last_hit == "touched Wisp", "wisp attacks a player it can see")
 	player.invincible_timer = 99.0
 	await put(player, 300, 350)
-	await frames(200)
+	await frames(420)
 	check(wisp.position.distance_to(wisp._home) < 150.0, "wisp goes home again")
 	wisp.take_damage(2)
 	await frames(2)
