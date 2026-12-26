@@ -277,7 +277,8 @@ func _unhandled_input(event):
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: _cycle_weapon(-1)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		# Each weapon keeps its own number, whatever order they were found in.
-		var number = event.physical_keycode - KEY_1
+		var first = KEY_KP_1 if event.physical_keycode >= KEY_KP_0 and event.physical_keycode <= KEY_KP_9 else KEY_1
+		var number = event.physical_keycode - first
 		if number >= 0 and number < WEAPONS.size(): _switch_weapon(WEAPONS.keys()[number])
 
 func show_suit():
@@ -412,6 +413,7 @@ func take_damage(amount: int, source: String = ""):
 	if health <= 0 and seed_ready:
 		_use_seed()
 	else:
+		if health > 0: GameManager.note_damage(health)
 		invincible_timer = 1.2
 		Sound.play("hurt" if health > 0 else "die")
 	var cam = get_node_or_null("/root/World/Camera2D")
@@ -423,8 +425,8 @@ func take_damage(amount: int, source: String = ""):
 
 func _use_seed():
 	seed_ready = false
-	GameManager.spend_seed()
 	health = snappedf(GameManager.player_max_health * 0.5, 0.01)
+	GameManager.spend_seed(health)
 	invincible_timer = 2.0
 	Sound.play("bloom")
 	Burst.at(get_tree(), global_position + Vector2(0, -32), Color(0.5, 1.0, 0.6), 40, 260.0)

@@ -28,7 +28,7 @@ func _ready():
 	_add_switch("Fullscreen (F11)", "fullscreen")
 	_add_switch("Screen shake", "shake")
 	_add_button("Open the play log folder", func(): OS.shell_open(ProjectSettings.globalize_path("user://")))
-	_add_button("Back (Esc)", _close)
+	_add_button("Back (Esc / B)", _close)
 	_rows.get_child(1).get_child(1).grab_focus()
 
 func _add_slider(text: String, key: String):

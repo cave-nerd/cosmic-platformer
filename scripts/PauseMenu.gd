@@ -21,7 +21,7 @@ func _ready():
 		"Practice" if GameManager.practice else GameManager.mode.capitalize(),
 		"Practice runs end when you quit. Your saved runs are not touched." if GameManager.practice
 		else "Quitting now takes you back to your last flag in level 7." if GameManager.visit == "inside" and adventure
-		else "You will continue from the last checkpoint." if adventure else "This level starts over when you continue the run."]
+		else "You will continue from the last checkpoint." if adventure else "This level starts over when you continue the run.\nHealth you lost on it stays lost."]
 	_template = label.text
 	_label = label
 	label.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0))

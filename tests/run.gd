@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -43,7 +43,7 @@ func put(node: Node2D, x: float, y: float):
 
 func go_to_exit():
 	await put(player, world.get_node("LevelExit").position.x, 460)
-	await frames(8)
+	await frames(35)
 
 func press(code: Key):
 	var e = InputEventKey.new()
@@ -116,7 +116,7 @@ func test_melee():
 func test_shop():
 	gm.orb_count = 0
 	await put(player, 3720, 470)
-	await frames(5)
+	await frames(35)
 	check(paused, "shop pauses the game")
 	gm.orb_count = 40
 	for k in [KEY_1, KEY_2, KEY_2, KEY_3, KEY_4]: await press(k)
@@ -1592,9 +1592,9 @@ func test_dash_pips():
 
 func test_weapon_keys():
 	player.owned_weapons = ["dagger", "pulse_gun", "void_blade"]
-	for item in [[KEY_3, "pulse_gun"], [KEY_2, "void_blade"], [KEY_5, "void_blade"], [KEY_1, "dagger"]]:
+	for item in [[KEY_3, "pulse_gun"], [KEY_2, "void_blade"], [KEY_5, "void_blade"], [KEY_1, "dagger"], [KEY_KP_3, "pulse_gun"], [KEY_KP_0, "pulse_gun"], [KEY_KP_1, "dagger"]]:
 		await press(item[0])
-		check(player.current_weapon == item[1], "key %d leaves %s in hand" % [item[0] - KEY_0, player.current_weapon])
+		check(player.current_weapon == item[1], "key %s leaves %s in hand" % [OS.get_keycode_string(item[0]), player.current_weapon])
 	for item in [[MOUSE_BUTTON_WHEEL_DOWN, "pulse_gun"], [MOUSE_BUTTON_WHEEL_UP, "dagger"], [MOUSE_BUTTON_WHEEL_UP, "void_blade"]]:
 		for down in [true, false]:
 			var e = InputEventMouseButton.new()
@@ -1834,6 +1834,75 @@ func test_throne_flower():
 		var flower = find_script("ThroneFlower.gd")
 		check((flower != null) == seeded, "a flower grows on the throne room floor only with the Heartseed")
 		if flower: check(is_equal_approx(flower.position.y, 468.0), "the flower stands on the floor, %s" % flower.position.y)
+
+func test_pad_menus():
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	for item in [[JOY_BUTTON_RIGHT_SHOULDER, "LevelSelect.gd"], [JOY_BUTTON_LEFT_SHOULDER, "OptionsMenu.gd"]]:
+		await press_pad(item[0])
+		check(find_script(item[1]) != null, "the gamepad opens %s" % item[1])
+		await press_pad(JOY_BUTTON_B)
+		check(find_script(item[1]) == null and current_scene.name == "Title", "B closes %s" % item[1])
+	await press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	await press_pad(JOY_BUTTON_A)
+	await frames(6)
+	check(current_scene.name == "World" and gm.current_level == 2, "A picks a level, got %d" % gm.current_level)
+	await press_pad(JOY_BUTTON_START)
+	await press_pad(JOY_BUTTON_LEFT_SHOULDER)
+	await press_pad(JOY_BUTTON_B)
+	check(paused and find_script("OptionsMenu.gd") == null, "B leaves the options for the pause menu")
+
+func test_shop_keys():
+	for keys in [[KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN], [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4]]:
+		await load_level(1)
+		gm.orb_count = 40
+		await put(player, 3720, 470)
+		await frames(3)
+		check(paused, "shop is open")
+		await press(keys[0])
+		await press_pad(JOY_BUTTON_DPAD_UP)
+		check(gm.orb_count == 40, "a key pressed on the way in buys nothing, %d orbs" % gm.orb_count)
+		await frames(30)
+		var shop = find_script("OrbShop.gd")
+		for i in 4:
+			await press(keys[i])
+			check(shop._sold.size() == i + 1 and shop._sold.back() == i + 1, "%s buys item %d" % [OS.get_keycode_string(keys[i]), i + 1])
+		gm.reset()
+
+func test_rogue_quit():
+	gm.mode = "rogue"
+	gm.heartseed = true
+	gm.current_level = 2
+	gm.player_max_health = 4
+	gm.player_health = 4.0
+	gm.save_run()
+	await load_level(2)
+	await clear_enemies()
+	await hurt(3)
+	player.health = 3.0
+	await hurt(1)
+	await quit_and_continue()
+	check(gm.mode == "rogue" and gm.current_level == 2 and player.health == 1.0, "quitting a rogue level gives no health back, %s" % player.health)
+	check(player.seed_ready, "an unused seed is still there")
+	await clear_enemies()
+	await hurt(1)
+	check(player.health == 2.0 and not player.seed_ready, "the seed saves the player")
+	await quit_and_continue()
+	check(player.health == 2.0 and not player.seed_ready, "a used seed stays used and what it gave is kept, %s" % player.health)
+	gm.player_health = player.health
+	gm.advance_level()
+	await load_level(3)
+	check(player.health == 3.0 and player.seed_ready, "clearing the level heals and wakes the seed")
+	await clear_enemies()
+	player.seed_ready = false
+	await hurt(9)
+	check(gm.saved_level("rogue") == 0 and gm.current_level == 1, "dying still ends the run")
+
+func hurt(amount: int):
+	player.invincible_timer = 0.0
+	player.take_damage(amount, "spikes")
+	await frames(3)
 
 func test_exit_death():
 	await clear_enemies()

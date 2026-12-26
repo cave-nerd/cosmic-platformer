@@ -13,7 +13,16 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# The project keeps its old name, because the save folder is named after it.
 	get_window().title = "Cosmic Platformer"
+	# Godot binds no gamepad buttons to these two.
+	_bind_pad("ui_accept", JOY_BUTTON_A)
+	_bind_pad("ui_cancel", JOY_BUTTON_B)
 	load_values()
+
+func _bind_pad(action: String, button: JoyButton):
+	var event = InputEventJoypadButton.new()
+	event.device = -1
+	event.button_index = button
+	InputMap.action_add_event(action, event)
 
 func load_values():
 	var saved = SafeConfig.new()

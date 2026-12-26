@@ -17,6 +17,8 @@ var _info_label: Label
 var _item_labels: Array = []
 # Each item sells once per visit, so orbs from one good level can't buy everything.
 var _sold: Array = []
+# The arrows also move and jump, so keys pressed on the way in must not buy anything.
+var _wait: float = 0.4
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -63,10 +65,14 @@ func _refresh():
 		_item_labels[i].text = "[%s]  %s  —  %s" % [ITEMS[i][0], ITEMS[i][1], state]
 		_item_labels[i].modulate.a = 0.45 if is_maxed(option) or option in _sold or GameManager.orb_count < price(option) else 1.0
 
+func _process(delta):
+	_wait -= delta
+
 func _input(event):
 	if event is InputEventJoypadButton and event.pressed:
 		# Otherwise Start would close the shop and open the pause menu.
 		get_viewport().set_input_as_handled()
+		if _wait > 0.0: return
 		match event.button_index:
 			JOY_BUTTON_DPAD_UP: _buy(1)
 			JOY_BUTTON_DPAD_LEFT: _buy(2)
@@ -74,12 +80,12 @@ func _input(event):
 			JOY_BUTTON_DPAD_DOWN: _buy(4)
 			JOY_BUTTON_START: _close()
 		return
-	if not (event is InputEventKey) or not event.pressed or event.echo: return
+	if not (event is InputEventKey) or not event.pressed or event.echo or _wait > 0.0: return
 	match event.physical_keycode:
-		KEY_1: _buy(1)
-		KEY_2: _buy(2)
-		KEY_3: _buy(3)
-		KEY_4: _buy(4)
+		KEY_1, KEY_KP_1, KEY_UP: _buy(1)
+		KEY_2, KEY_KP_2, KEY_LEFT: _buy(2)
+		KEY_3, KEY_KP_3, KEY_RIGHT: _buy(3)
+		KEY_4, KEY_KP_4, KEY_DOWN: _buy(4)
 		KEY_ENTER, KEY_KP_ENTER: _close()
 		_: return
 	get_viewport().set_input_as_handled()

@@ -139,7 +139,7 @@ When the Dagger is equipped:
 - **Adventure**: flags on each stretch of solid ground after the start save and heal 10% of max health. Dying returns the player to the last flag with the health they had there, or half if that is more; orbs, weapons and beaten enemies are kept, bosses start over
 - **Mending** (Adventure only) makes flags heal more for a time, up to 50%: a mending core on some towers adds 30% for 40s, a shard dropped by a quarter of ranged and shielded enemies adds 10% for 20s
 - The healing numbers are constants at the top of `GameManager.gd`; the item strengths are in `PowerUp.gd`
-- **Rogue**: no flags. The run is saved between levels, and dying deletes it and restarts at level 1
+- **Rogue**: no flags. The run is saved between levels, and dying deletes it and restarts at level 1. Quitting restarts the level, but health lost on it stays lost and a used Heartseed stays used
 
 ---
 
@@ -149,7 +149,7 @@ When the Dagger is equipped:
 - **Way in**: level 7 has three sleeping buds. Hitting them with a blade from lowest to highest opens the flower gate on the highest island; a wrong order puts them back to sleep. The stone in level 6 gives the order
 - **The garden**: daylight on a planet, with no enemies or hazards. Falling in the water only returns the player to the bank
 - **Oru**, the last Sower, asks for three lost lights: up the great tree, behind the waterfall and in the high branches past the lake
-- **Heartseed**: Oru's gift. Once per level it stops a killing blow and restores half of max health. It belongs to the run, like weapons, so Rogue loses it on death. Clearing the level recharges it; quitting and continuing in Adventure does not
+- **Heartseed**: Oru's gift. Once per level it stops a killing blow and restores half of max health. It belongs to the run, like weapons, so Rogue loses it on death. Clearing the level recharges it; quitting and continuing does not
 - Rogue only saves between levels, so quitting before level 7 is cleared loses the gift
 - Afterwards the gate leads back to level 7, further along. The practice list gains the garden once it has been found
 - With the Heartseed, the Guardian of level 10 falls in green and gold petals, a flower grows where it stood and its defeat message changes

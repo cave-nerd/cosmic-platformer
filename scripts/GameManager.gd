@@ -120,13 +120,22 @@ func load_run() -> bool:
 	if "dagger" not in owned_weapons: owned_weapons.push_front("dagger")
 	return true
 
-# Written to the save at once, so quitting and continuing doesn't bring the seed back.
-# A rogue level starts over when continued, with the seed as it was.
-func spend_seed():
+# These two are written to the save at once, so quitting and continuing can't undo them.
+# A rogue level starts over when continued, but what was lost on it stays lost.
+func spend_seed(health_left: float):
 	seed_spent = true
+	_update_save({"seed_spent": true, "player_health": health_left} if mode == "rogue" else {"seed_spent": true})
+
+func note_damage(health_left: float):
+	if mode != "rogue": return
 	var file = SafeConfig.new()
-	if mode == "rogue" or file.read(_save_path()) != OK: return
-	file.set_value("run", "seed_spent", true)
+	if file.read(_save_path()) == OK and health_left < file.value("run", "player_health", player_health):
+		_update_save({"player_health": health_left})
+
+func _update_save(values: Dictionary):
+	var file = SafeConfig.new()
+	if file.read(_save_path()) != OK: return
+	for key in values: file.set_value("run", key, values[key])
 	file.save(_save_path())
 
 func advance_level():
