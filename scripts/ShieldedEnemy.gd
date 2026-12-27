@@ -14,7 +14,7 @@ func _ready() -> void:
 	alert_time = 4.0
 	mending_chance = 0.25
 	_build_body(Art.SOLDIER, Vector2(28, 48))
-	_sprite.self_modulate = Color(0.6, 0.75, 1.0)
+	_sprite.modulate = Color(0.6, 0.75, 1.0)
 
 	_shield = ColorRect.new()
 	_shield.color = Color(0.7, 0.85, 1.0, 0.8)

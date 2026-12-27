@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -722,10 +722,10 @@ func test_relics():
 	check(gm.relics.size() == 1, "a new run keeps the relics")
 	gm.relics = range(1, 10)
 	await load_level(10)
-	check(player._body_sprite.self_modulate == Color.WHITE, "plain suit until the last relic")
+	check(not player._body.is_gold(), "plain suit until the last relic")
 	var relic = find_script("Relic.gd")
 	await put(player, relic.position.x, relic.position.y + 20.0)
-	check(gm.relics.size() == 10 and player._body_sprite.self_modulate != Color.WHITE, "all ten turn the suit gold")
+	check(gm.relics.size() == 10 and player._body.is_gold(), "all ten turn the suit gold")
 
 	await load_level(4)
 	var wall = find_script("SecretWall.gd")
@@ -768,10 +768,10 @@ func test_seeds():
 	await put(player, 200, 460)
 	check(player._trail.get_point_count() <= 4, "a respawn cuts the trail short")
 	await load_level(1)
-	check(player._trail != null and player._body_sprite.self_modulate != Color.WHITE, "both rewards are worn on every level")
+	check(player._trail != null and player._body.is_gold(), "both rewards are worn on every level")
 	gm.relics = range(11, 21)
 	await load_level(1)
-	check(player._trail != null and player._body_sprite.self_modulate == Color.WHITE, "seeds alone don't turn the suit gold")
+	check(player._trail != null and not player._body.is_gold(), "seeds alone don't turn the suit gold")
 	gm.relics = []
 
 # Like climb, but spots that match no foothold are places on the floor.
@@ -962,7 +962,7 @@ func test_respawn_state():
 	player.dash_charges = 0
 	player._wall_jump_lock = 0.1
 	player.respawn(Vector2(1200, 300))
-	check(not player.attack_area.monitoring and player._swing_timer <= 0.0 and player._body_sprite.modulate == Color.WHITE, "respawning ends a swing")
+	check(not player.attack_area.monitoring and player._swing_timer <= 0.0 and player._body.modulate == Color.WHITE, "respawning ends a swing")
 	check(player.jumps_remaining == 2 and player.dash_charges == player.max_dash_charges and player._wall_jump_lock <= 0.0, "respawning restores jumps and dashes")
 
 func test_boss_timers():
@@ -2055,6 +2055,58 @@ func test_wisp_health():
 		await load_level(level)
 		for foe in world.get_node("Enemies").get_children():
 			if foe.get_script().resource_path.ends_with("/Wisp.gd"): check(foe.health == mini(plan.zone + 1, 3), "level %d wisp has %d health" % [level, foe.health])
+
+func test_legs():
+	await clear_enemies()
+	var body = player._body
+	await put(player, 200, 460)
+	await frames(40)
+	var still = body._leg[0].rotation
+	await frames(20)
+	check(absf(body._leg[0].rotation - still) < 0.01, "the legs rest while the player stands")
+	var near = [INF, -INF]
+	var far = [INF, -INF]
+	Input.action_press("move_right")
+	for i in 40:
+		await physics_frame
+		near = [minf(near[0], body._leg[0].rotation), maxf(near[1], body._leg[0].rotation)]
+		far = [minf(far[0], body._far_leg[0].rotation), maxf(far[1], body._far_leg[0].rotation)]
+		var low = maxf(body._lowest(body._leg), body._lowest(body._far_leg)) * body.PIXEL + body._root.position.y
+		check(absf(low) < 0.1, "a foot is always on the floor, off by %f" % low)
+	Input.action_release("move_right")
+	check(near[1] - near[0] > 0.8 and far[1] - far[0] > 0.8, "both legs swing while running, %s %s" % [near, far])
+	check(player._body.scale.x == 1.0, "the body faces right")
+	Input.action_press("move_left")
+	await frames(3)
+	Input.action_release("move_left")
+	check(player._body.scale.x == -1.0, "the body turns round")
+	await load_level(1)
+	var foe = world.get_node("Enemies/Enemy3")
+	var turns = [INF, -INF]
+	for i in 90:
+		await physics_frame
+		turns = [minf(turns[0], foe._sprite._legs[0].rotation), maxf(turns[1], foe._sprite._legs[0].rotation)]
+	check(turns[1] - turns[0] > 0.3, "a patrolling soldier moves its legs, %s" % [turns])
+
+func test_in_hand():
+	await clear_enemies()
+	var body = player._body
+	var looks = {}
+	for id in player.WEAPONS:
+		player.owned_weapons = ["dagger", id]
+		player.current_weapon = id
+		await frames(3)
+		check(body.weapon == id and body._hand.get_child_count() == 1, "%s is in the hand" % id)
+		var held = body._hand.get_child(0)
+		check((held._shape.texture == body.Art.DAGGER) == (player.WEAPONS[id].type == "melee"), "%s looks like what it is" % id)
+		looks[[held.scale, held._shape.self_modulate]] = true
+	check(looks.size() == player.WEAPONS.size(), "every weapon looks different in the hand")
+	player.current_weapon = "dagger"
+	player._attack()
+	await frames(3)
+	check(not body._hand.visible, "the hand is empty while the swing shows the blade")
+	await frames(30)
+	check(body._hand.visible, "the blade is back after the swing")
 
 func test_exit_death():
 	await clear_enemies()

@@ -5,6 +5,7 @@ const Art = preload("res://scripts/Art.gd")
 const Layers = preload("res://scripts/Layers.gd")
 const Orb = preload("res://scripts/Orb.gd")
 const PowerUp = preload("res://scripts/PowerUp.gd")
+const Walker = preload("res://scripts/Walker.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
 
 const GRAVITY = 980.0
@@ -32,7 +33,7 @@ var _flash_timer: float = 0.0
 var _knockback_timer: float = 0.0
 var _half_width: float = 12.0
 var _dead: bool = false
-var _sprite: Sprite2D
+var _sprite: Node2D
 var _hurt_area: Area2D
 
 func _ready() -> void:
@@ -42,7 +43,7 @@ func _ready() -> void:
 	player = get_node_or_null("/root/World/Player")
 
 func _build_body(tex: Texture2D, size: Vector2) -> void:
-	_sprite = Art.standing(tex, size.y)
+	_sprite = Walker.new(tex, size.y) if tex in Walker.CUTS else Art.standing(tex, size.y)
 	add_child(_sprite)
 	_build_shape(size)
 
@@ -82,10 +83,11 @@ func _physics_process(delta: float) -> void:
 
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
-	if _sprite: _sprite.flip_h = direction > 0.0
 	modulate = _tint()
 
 	move_and_slide()
+	if _sprite is Walker: _sprite.animate(delta, velocity.x, is_on_floor(), direction)
+	elif _sprite: _sprite.flip_h = direction > 0.0
 	_touch_player()
 
 func _think(_delta: float) -> void:

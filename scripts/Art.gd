@@ -1,6 +1,8 @@
 extends RefCounted
 
 const PLAYER   = preload("res://textures/player_sprite_1775318279734.png")
+# The player's picture without its rifle, arms, legs and cape.
+const PLAYER_BODY = preload("res://textures/player_body.png")
 const SOLDIER  = preload("res://textures/enemy_soldier_1775318290158.png")
 const MINIBOSS = preload("res://textures/enemy_miniboss_1775318306698.png")
 const BOSS     = preload("res://textures/enemy_boss_1775318320294.png")

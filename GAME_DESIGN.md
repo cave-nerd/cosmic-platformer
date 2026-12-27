@@ -224,6 +224,8 @@ When the Dagger is equipped:
 
 ### Player
 - `Player/Sprite` — 32×64 rect — cosmic adventurer, teal/cyan suit
+- `PlayerBody.gd` cuts the picture into limbs at the joints and poses them: standing, running, rising, falling, sliding, dashing, swinging and shooting. The weapon in the hand is the one in use. A new picture needs new outlines there and a new `player_body.png`, the picture without rifle, arms, legs and cape
+- `Walker.gd` does the same for the legs of the soldiers and the Sentinel. The Guardian floats on its slab
 
 ### Enemies
 - `Enemies/Enemy*` — 28×48 — basic alien soldiers, red/pink tones

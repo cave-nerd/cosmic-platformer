@@ -3,8 +3,8 @@ extends CharacterBody2D
 signal died
 
 const Burst = preload("res://scripts/Burst.gd")
-const Art = preload("res://scripts/Art.gd")
 const Layers = preload("res://scripts/Layers.gd")
+const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
 const Slash = preload("res://scripts/Slash.gd")
 const Trail = preload("res://scripts/Trail.gd")
@@ -133,7 +133,7 @@ var seed_ready: bool = false
 var _fall_speed: float = 0.0
 var _swing_timer: float = 0.0
 var _swing_weapon: Dictionary = {}
-var _body_sprite: Sprite2D
+var _body: PlayerBody
 var _trail: Line2D
 
 @onready var attack_area:      Area2D          = $AttackArea
@@ -148,9 +148,9 @@ func _ready():
 	attack_area.collision_mask = Layers.ENEMY | Layers.SHOT
 	attack_area.monitoring = false
 	sprite.color = Color.TRANSPARENT
-	_body_sprite = Art.standing(Art.PLAYER, 64.0)
-	_body_sprite.position.y -= 7.0
-	sprite.add_child(_body_sprite)
+	_body = PlayerBody.new()
+	_body.position.y = -7.0
+	sprite.add_child(_body)
 	show_suit()
 	attack_area.body_entered.connect(_on_attack_hit)
 	attack_area.area_entered.connect(_on_attack_area_hit)
@@ -223,7 +223,7 @@ func _physics_process(delta):
 		_swing_timer -= delta
 		if _swing_timer <= 0.0:
 			attack_area.monitoring = false
-			_body_sprite.modulate = Color.WHITE
+			_body.modulate = Color.WHITE
 
 	# --- Timers ---
 	if _veil_break_timer > 0.0:
@@ -245,28 +245,30 @@ func _physics_process(delta):
 	# --- Misty veil state ---
 	misty_veil_active = (_veil_break_timer <= 0.0 and current_weapon == "dagger")
 
-	# --- Modulate (affects sprite texture via cascade) ---
+	# --- Look ---
 	if invincible_timer > 0.0:
 		invincible_timer -= delta
-		modulate = Color(1, 1, 1, 0.5) if fmod(invincible_timer, 0.2) > 0.1 else Color(1, 1, 1, 1)
+		_body.self_modulate = Color(1, 1, 1, 0.5) if fmod(invincible_timer, 0.2) > 0.1 else Color(1, 1, 1, 1)
 	elif _dashing:
-		modulate = Color(0.5, 0.85, 1.0, 0.72)
+		_body.self_modulate = Color(0.5, 0.85, 1.0, 0.72)
 	elif misty_veil_active:
-		modulate = Color(0.75, 0.90, 1.0, 0.50)
+		_body.self_modulate = Color(0.75, 0.90, 1.0, 0.50)
 	elif _damage_mult() > 1:
-		modulate = Color(1.0, 0.65, 0.2, 1.0)
+		_body.self_modulate = Color(1.0, 0.65, 0.2, 1.0)
 	elif _power_speed_timer > 0.0:
-		modulate = Color(0.4, 1.0, 0.5, 1.0)
+		_body.self_modulate = Color(0.4, 1.0, 0.5, 1.0)
 	else:
-		modulate = Color(1, 1, 1, 1)
+		_body.self_modulate = Color(1, 1, 1, 1)
 
-	_body_sprite.flip_h = _facing < 0.0
 	if not is_on_floor(): _fall_speed = velocity.y
 	move_and_slide()
 	if is_on_floor() and _fall_speed > 250.0:
 		Burst.at(get_tree(), global_position + Vector2(0, -7), Color(0.6, 0.65, 0.85, 0.7), 7, 80.0)
 	if is_on_floor(): _fall_speed = 0.0
 	global_position.x = clampf(global_position.x, 14.0, level_width - 14.0)
+	_body.scale.x = _facing
+	_body.hold(current_weapon)
+	_body.animate(delta, velocity, is_on_floor(), _wall_sliding, _dashing)
 
 func _unhandled_input(event):
 	if event.is_action_pressed("dash"):
@@ -285,7 +287,7 @@ func _unhandled_input(event):
 
 func show_suit():
 	if GameManager.embers() == GameManager.RELIC_SET:
-		_body_sprite.self_modulate = Color(1.9, 1.35, 0.45)
+		_body.turn_gold()
 	if GameManager.seeds() == GameManager.RELIC_SET and not _trail:
 		_trail = Trail.new()
 		add_child(_trail)
@@ -313,7 +315,8 @@ func respawn(point: Vector2):
 	_dash_rest = 0.0
 	_swing_timer = 0.0
 	attack_area.monitoring = false
-	_body_sprite.modulate = Color.WHITE
+	_body.stop_swing()
+	_body.modulate = Color.WHITE
 	_fall_speed = 0.0
 	velocity = Vector2.ZERO
 	global_position = point
@@ -382,7 +385,8 @@ func _melee_attack(weapon: Dictionary):
 	shape.size = weapon["hitbox_size"]
 	attack_collision.shape = shape
 	attack_area.position   = Vector2(weapon["hitbox_offset"] * _facing, -32)
-	_body_sprite.modulate  = weapon["color_flash"]
+	_body.modulate = weapon["color_flash"]
+	_body.swing(weapon["active_time"] * 1.6)
 	attack_area.monitoring = true
 	_swing_weapon = weapon
 	_swing_timer  = weapon["active_time"]
@@ -393,6 +397,7 @@ func _melee_attack(weapon: Dictionary):
 	add_child(slash)
 
 func _projectile_attack(weapon: Dictionary):
+	_body.kick()
 	Sound.play(current_weapon)
 	for angle in weapon.get("angles", [0.0]):
 		var proj = Projectile.new()

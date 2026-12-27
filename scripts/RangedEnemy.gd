@@ -12,7 +12,7 @@ func _ready() -> void:
 	alert_time = 4.0
 	mending_chance = 0.25
 	_build_body(Art.SOLDIER, Vector2(26, 44))
-	_sprite.self_modulate = Color(1.0, 0.85, 0.35)
+	_sprite.modulate = Color(1.0, 0.85, 0.35)
 
 func _think(delta: float) -> void:
 	if not is_alerted:
