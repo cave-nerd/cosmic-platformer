@@ -1,6 +1,8 @@
 extends "res://scripts/BossBase.gd"
 
 const DASH_SPEED: float = 320.0
+# How long before a dash it shows.
+const WARNING: float = 0.45
 
 var _dash_timer: float = 3.5
 var _shield_timer: float = 0.0
@@ -12,6 +14,12 @@ func _ready() -> void:
 	orb_drops = 3
 	hit_color = Color(1.5, 0.5, 1.5)
 	_build_body(Art.MINIBOSS, Vector2(40, 60))
+	_build_effects("MiniBoss", Art.MINIBOSS, Vector2(40, 60), [
+		[Vector2(6, 92), 2.0, 8, 0.45, 1],
+		[Vector2(136, 14), 3.0, 10, 0.6, 1],
+		[Vector2(62, 24), 4.0, 10, 0.6, 2],
+		[Vector2(90, 172), 12.0, 16, 0.6, 2],
+	], Vector2(150, 60))
 	_build_bar(60.0, -78.0, Color(0.75, 0.1, 1.0))
 
 func _think(delta: float) -> void:
@@ -34,9 +42,18 @@ func _think(delta: float) -> void:
 	var walk = 80.0 if phase == 1 else 110.0
 	velocity.x = move_toward(velocity.x, direction * walk, 400.0 * delta)
 
+func _is_charging() -> bool:
+	return _dash_timer < WARNING
+
+func _is_thrusting() -> bool:
+	return absf(velocity.x) > 130.0
+
+func _shield_left() -> float:
+	return _shield_timer
+
 func _tint() -> Color:
 	if _shield_timer > 0.0:
-		return Color(1.0, 1.0, 0.5, 0.6 + sin(_shield_timer * 30.0) * 0.4)
+		return Color(1.35, 1.35, 1.2)
 	return super()
 
 func take_damage(amount: int) -> void:

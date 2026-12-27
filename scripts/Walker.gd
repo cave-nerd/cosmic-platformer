@@ -48,6 +48,9 @@ func _init(tex: Texture2D, height: float):
 	add_child(_body)
 	scale = Vector2.ONE * _scale
 
+func paint(look: Material):
+	for piece in _legs + [_body]: piece.paint(look)
+
 func animate(delta: float, speed: float, on_floor: bool, facing: float):
 	scale.x = -_scale * facing
 	_cycle = fmod(_cycle + absf(speed) * delta / _stride, 1.0)

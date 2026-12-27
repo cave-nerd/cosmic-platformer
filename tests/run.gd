@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -2107,6 +2107,72 @@ func test_in_hand():
 	check(not body._hand.visible, "the hand is empty while the swing shows the blade")
 	await frames(30)
 	check(body._hand.visible, "the blade is back after the swing")
+
+func test_boss_elements():
+	var looks = {}
+	for level in range(5, 51, 5):
+		gm.checkpoint = 0
+		await load_level(level)
+		var boss = get_nodes_in_group("bosses")[0]
+		var effects = boss._effects
+		looks[[effects.element.name, boss._sprite.get_script()]] = true
+		var burning = func(): return effects._burners.filter(func(b): return b[0].emitting).size()
+		await frames(3)
+		var calm = burning.call()
+		check(calm > 0 and not effects._charge.emitting and not effects._thrust.emitting, "level %d boss smoulders while it sleeps" % level)
+		player.set_physics_process(false)
+		player.invincible_timer = 99.0
+		await put(player, boss.global_position.x - 260.0, boss.global_position.y - 200.0)
+		if level % 10 == 0:
+			boss.health = int(boss.max_health * 0.5)
+			await frames(5)
+			check(effects._charge.emitting, "level %d slam is announced" % level)
+			var leapt = false
+			for i in 60:
+				await physics_frame
+				leapt = leapt or effects._thrust.emitting and not effects._charge.emitting
+			check(leapt, "level %d leap burns" % level)
+			boss.health = int(boss.max_health * 0.2)
+			await frames(120)
+		else:
+			boss._dash_timer = 0.3
+			await frames(5)
+			check(effects._charge.emitting, "level %d dash is announced" % level)
+			await frames(20)
+			check(effects._thrust.emitting, "level %d dash burns" % level)
+			boss.health = 3
+			await frames(5)
+			check(effects._shield > 0.0, "level %d shield shows" % level)
+		check(burning.call() == effects._burners.size() and calm < effects._burners.size(), "level %d boss burns more in its last phase" % level)
+		player.global_position.x = 60.0
+		boss.restart()
+		await frames(3)
+		check(burning.call() == calm and not effects._charge.emitting, "level %d boss calms down after a restart" % level)
+	check(looks.size() == 10, "all ten boss fights look different")
+	var boss = get_nodes_in_group("bosses")[0]
+	player.global_position = boss.global_position + Vector2(-200, -200)
+	boss.take_damage(999)
+	await frames(200)
+	check(find_script("BossDeath.gd") == null and world.get_children().filter(func(n): return n is CPUParticles2D).is_empty(), "nothing is left of the blasts")
+
+# What the player sees of a shot has to cover what hits.
+func test_boss_shots():
+	for level in range(10, 51, 10):
+		gm.checkpoint = 0
+		await load_level(level)
+		var boss = get_nodes_in_group("bosses")[0]
+		boss.set_physics_process(false)
+		for size in [Vector2(24, 8), Vector2(18, 26)]:
+			for way in [-1.0, 1.0]:
+				boss.direction = way
+				var shot = boss._shoot(300.0, Vector2(40, -120), Color.WHITE, size)
+				var strip = shot._skin.texture.get_image()
+				var picture = strip.get_region(Rect2i(shot._skin.frame * 16, 0, 16, 16)).get_used_rect().size
+				var seen = (Vector2(picture) * shot._skin.scale).rotated(shot._skin.rotation).abs()
+				check(seen.x >= size.x * 0.8 and seen.y >= size.y * 0.8 and seen.x < size.x * 2.0 and seen.y < size.y * 2.2, "level %d shot of %s looks %s" % [level, size, seen])
+				shot.deflect()
+				check(shot._skin.self_modulate.g > shot._skin.self_modulate.r, "a deflected shot turns green")
+				shot.queue_free()
 
 func test_exit_death():
 	await clear_enemies()

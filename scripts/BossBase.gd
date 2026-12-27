@@ -1,5 +1,8 @@
 extends "res://scripts/Foe.gd"
 
+const BossDeath = preload("res://scripts/BossDeath.gd")
+const BossEffects = preload("res://scripts/BossEffects.gd")
+
 var display_name: String = ""
 var defeat_message: String = ""
 var phase: int = 1
@@ -8,10 +11,42 @@ var _bar_width: float = 60.0
 var _home: Vector2
 var _arena_left: float
 var _awake: bool = false
+var _effects: BossEffects
+var _size: Vector2
+var _shown_phase: int = 1
 
 func _ready() -> void:
 	super()
 	set_physics_process(false)
+
+func _build_effects(kind: String, tex: Texture2D, size: Vector2, burners: Array, back: Vector2) -> void:
+	var zone = GameManager.get_zone()
+	_size = size
+	var paint = BossEffects.recolor(zone, kind)
+	if _sprite is Walker: _sprite.paint(paint)
+	else: _sprite.material = paint
+	_effects = BossEffects.new()
+	add_child(_effects)
+	_effects.setup(BossEffects.of_zone(zone), tex.get_size(), size.y, burners, back)
+
+func _is_charging() -> bool:
+	return false
+
+func _is_thrusting() -> bool:
+	return false
+
+func _shield_left() -> float:
+	return 0.0
+
+func _process(_delta: float) -> void:
+	_effects.show_state(direction, phase, _awake and _is_charging(), _awake and _is_thrusting(), _shield_left())
+	if phase > _shown_phase: _effects.flare(40, 300.0)
+	_shown_phase = phase
+
+func _shoot(speed: float, offset: Vector2, _color: Color, size: Vector2) -> Node2D:
+	var shot = super(speed, offset, _effects.element.shot, size)
+	_effects.trail(shot, size)
+	return shot
 
 func _build_bar(width: float, y: float, color: Color) -> void:
 	_bar_width = width
@@ -45,6 +80,7 @@ func _player_in_arena() -> bool:
 
 func _wake() -> void:
 	_awake = true
+	_effects.flare(30, 240.0)
 	_hud().show_boss_bar(display_name)
 	Sound.music("boss")
 
@@ -94,4 +130,11 @@ func die() -> void:
 		Sound.music("zone%d" % GameManager.get_zone())
 	_hud().update_boss_health(0, max_health)
 	_hud().show_message(defeat_message, Color(1.0, 0.75, 0.1))
+	_fall_apart()
 	super()
+
+func _fall_apart() -> void:
+	var blasts = BossDeath.new()
+	blasts.position = global_position
+	blasts.setup(_effects.element, _size)
+	get_tree().current_scene.add_child.call_deferred(blasts)

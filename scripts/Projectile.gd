@@ -11,7 +11,9 @@ var from_player: bool  = false
 var angle: float       = 0.0
 var pierce: bool       = false
 var life: float        = 2.2
+var trail: CPUParticles2D
 var _vis: ColorRect
+var _skin: Sprite2D
 
 func _ready():
 	_set_side()
@@ -32,6 +34,29 @@ func _rect(size: Vector2, color: Color) -> ColorRect:
 	add_child(rect)
 	return rect
 
+# Shows the shot as one picture of a strip instead of a bar.
+func wear(strip: Texture2D, pictures: int, which: int):
+	for rect in get_children().filter(func(n): return n is ColorRect): rect.hide()
+	_skin = _picture(strip, pictures, which, proj_color)
+	_skin.scale = Vector2(minf(proj_size.x, proj_size.y) * 2.2, maxf(proj_size.x, proj_size.y) * 1.7) / strip.get_height()
+	add_child(_skin)
+	var core = _picture(strip, pictures, which, Color(1.0, 1.0, 0.9))
+	core.scale = Vector2.ONE * 0.55
+	_skin.add_child(core)
+	_aim_skin()
+
+func _picture(strip: Texture2D, pictures: int, which: int, color: Color) -> Sprite2D:
+	var picture = Sprite2D.new()
+	picture.texture = strip
+	picture.hframes = pictures
+	picture.frame = which
+	picture.self_modulate = color
+	return picture
+
+# The tip of a flying flame points back the way it came.
+func _aim_skin():
+	if proj_size.x > proj_size.y: _skin.rotation = -direction * PI / 2.0
+
 func _set_side():
 	collision_layer = 0 if from_player else Layers.SHOT
 	collision_mask = Layers.WORLD | (Layers.ENEMY if from_player else Layers.PLAYER)
@@ -51,6 +76,10 @@ func deflect():
 	damage *= 2
 	life = 2.2
 	_vis.color = Color(0.3, 1.0, 0.4)
+	if trail: trail.modulate = Color(0.3, 1.0, 0.4)
+	if _skin:
+		_skin.self_modulate = Color(0.3, 1.0, 0.4)
+		_aim_skin()
 	_set_side.call_deferred()
 
 func _on_hit(body):

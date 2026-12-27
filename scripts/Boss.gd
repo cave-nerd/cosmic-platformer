@@ -8,6 +8,7 @@ var _shoot_timer: float = 2.0
 var _slam_timer: float = SLAM_EVERY
 var _slamming: bool = false
 var _remembers: bool = false
+var _t: float = 0.0
 
 func _ready() -> void:
 	super()
@@ -20,6 +21,14 @@ func _ready() -> void:
 	orb_drops = 5
 	hit_color = Color(1.6, 0.4, 0.4)
 	_build_body(Art.BOSS, Vector2(56, 88))
+	_build_effects("Boss", Art.BOSS, Vector2(56, 88), [
+		[Vector2(97, 22), 6.0, 16, 0.9, 1],
+		[Vector2(28, 172), 8.0, 12, 0.7, 1],
+		[Vector2(165, 145), 6.0, 12, 0.7, 2],
+		[Vector2(140, 55), 10.0, 18, 0.9, 2],
+		[Vector2(70, 60), 8.0, 14, 0.9, 3],
+		[Vector2(105, 232), 24.0, 26, 1.0, 3],
+	], Vector2(105, 240))
 	_build_bar(90.0, -104.0, Color(1.0, 0.1, 0.1))
 
 func _think(delta: float) -> void:
@@ -49,6 +58,7 @@ func _slam(delta: float) -> bool:
 			_slam_timer = SLAM_EVERY - phase * 0.5
 			Sound.play("slam")
 			get_node("/root/World/Camera2D").shake(9.0)
+			BossEffects.blast(get_tree(), global_position + Vector2(0, -8), _effects.element, 44, 340.0, 1.2)
 			for side in [-1.0, 1.0]:
 				direction = side
 				_shoot(270.0, Vector2(40, -14), Color(1.0, 0.7, 0.2), Vector2(18, 26))
@@ -60,8 +70,20 @@ func _slam(delta: float) -> bool:
 		velocity.y = -430.0
 	return true
 
+func _is_charging() -> bool:
+	return phase >= 2 and _slam_timer < CROUCH and not _slamming
+
+func _is_thrusting() -> bool:
+	return _slamming
+
+func _process(delta: float) -> void:
+	super(delta)
+	# It hovers on its slab, and trembles before a slam.
+	_t += delta
+	_sprite.position = Vector2(randf_range(-1.5, 1.5) if _is_charging() else 0.0, -_size.y / 2.0 - 3.0 + sin(_t * 2.2) * 2.5)
+
 func _tint() -> Color:
-	if _slam_timer < CROUCH and not _slamming and phase >= 2: return Color(1.7, 1.3, 0.5)
+	if _is_charging(): return Color(1.7, 1.3, 0.5)
 	return super()
 
 func die() -> void:
@@ -75,6 +97,10 @@ func die() -> void:
 		flower.position = Vector2(global_position.x, _home.y + 4.0)
 		get_tree().current_scene.add_child.call_deferred(flower)
 	super()
+
+# A Guardian that remembers goes in petals instead.
+func _fall_apart() -> void:
+	if not _remembers: super()
 
 func restart() -> void:
 	super()

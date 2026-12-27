@@ -13,5 +13,5 @@ func _init(tex: Texture2D, outline: Array, joint: Vector2):
 func tint(color: Color):
 	_shape.self_modulate = color
 
-func paint(material_: Material):
-	_shape.material = material_
+func paint(look: Material):
+	_shape.material = look

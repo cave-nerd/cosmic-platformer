@@ -128,6 +128,11 @@ When the Dagger is equipped:
 - Drops 5 orbs on death
 - Boss health bar shown at top of HUD
 
+### Boss elements
+- Each zone's bosses have their own colours and element: fire (1–10), violet void flame (11–20), petals (21–30), molten sparks that fall (31–40) and starlight (41–50)
+- More of the boss burns in every new phase. The element gathers around it before a dash or a slam, trails its shots, bursts at a slam and tears it apart at the end. The Sentinel's shield is a visible bubble
+- Only for show: `BossEffects.gd` never touches the fight. The sprites are made by `tools/make_effects.py`
+
 ---
 
 ## Player

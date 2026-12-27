@@ -146,7 +146,7 @@ func _touch_player() -> void:
 func _tint() -> Color:
 	return hit_color if _flash_timer > 0.0 else Color.WHITE
 
-func _shoot(speed: float, offset: Vector2, color: Color, size: Vector2) -> void:
+func _shoot(speed: float, offset: Vector2, color: Color, size: Vector2) -> Node2D:
 	Sound.play("enemy_shot")
 	var proj = Projectile.new()
 	proj.speed = speed
@@ -155,6 +155,7 @@ func _shoot(speed: float, offset: Vector2, color: Color, size: Vector2) -> void:
 	proj.proj_size = size
 	proj.position = global_position + Vector2(offset.x * direction, offset.y)
 	get_tree().current_scene.add_child(proj)
+	return proj
 
 func knock_back(push: float) -> void:
 	velocity.x = push
