@@ -14,11 +14,11 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 - The exit stays locked until the boss or mini-boss is defeated
 - Clearing level 50 shows the victory screen
 - Player retains weapons and orb count resets each level
-- Levels 1–10 are hand-made. Level 1 lives in `World.tscn` and levels 2–10 in `HandmadeLevels.gd`
-- Levels 11–50 are laid out by `LevelPlan.gd` from the level number, so each one is different but always the same when replayed
+- Levels 1–20 are hand-made. Level 1 lives in `World.tscn` and levels 2–20 in `HandmadeLevels.gd`
+- Levels 21–50 are laid out by `LevelPlan.gd` from the level number, so each one is different but always the same when replayed
 - Gaps are crossed by steps, moving platforms, crumbling planks or bounce pads, depending on the zone
-- Boss and mini-boss arenas after level 10 have three ledges, with the middle one higher or lower than the sides. Mini-boss arenas add two springboards
-- In levels 11–50 spikes and laser gates can turn up on any stretch of ground
+- Boss and mini-boss arenas after level 20 have three ledges, with the middle one higher or lower than the sides. Mini-boss arenas add two springboards
+- In levels 21–50 spikes and laser gates can turn up on any stretch of ground
 - Player gains +1 HP on level clear (up to max)
 
 ### Hand-made Levels
@@ -34,6 +34,20 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 | 8 | The Drift | Moving platforms with hardly any ground and one rest island |
 | 9 | The Long Fall | Starts at the top of the world and drops to the bottom |
 | 10 | The Guardian's Throne | Golden stairs to a tiered boss arena |
+| 11 | The Hopper Pits | Two pits of hoppers under cracked planks; the Nebula Scatter turns up here |
+| 12 | The Breathing Deep | Teaches updrafts, up to three in a row with no footholds |
+| 13 | Lights Out | A dark level with lanterns to wake |
+| 14 | The Stone Press | Crushers in halls, over spikes and above small platforms |
+| 15 | The Second Watch | Mini-boss arena with updrafts at both ends |
+| 16 | The Beam Well | Up a well on updrafts with beams across them, then down a shaft |
+| 17 | The Ferry | Three stretches of long, slow moving platforms |
+| 18 | The Drowned Garden | A dark, dead garden of trees, water and floating isles |
+| 19 | The Falling Road | Nearly every foothold crumbles |
+| 20 | The Hollow Guardian | A wide boss arena in tiers, with updrafts at both ends |
+
+### Updrafts and Darkness
+- **Updraft** (`Updraft.gd`): rising air that carries the player to its top, holds them there and gives both jumps back. Enemies and shots ignore it
+- **Dark levels** (13 and 18): only the player, the enemies' eyes, pickups, beams and lanterns give light. A lantern (`Lantern.gd`) wakes when touched; waking all of them drops 7 orbs at the last one
 
 ### Zone Themes
 | Zone | Levels | Name             | Color Palette         |
@@ -87,13 +101,13 @@ When the Dagger is equipped:
 - Detection is blocked by Misty Veil
 - Stats scale per zone: HP 2→6, Speed 55→105
 
-### Wisp (levels 3-10, and over some crossings from 12 on)
+### Wisp (levels 3-10, and most levels from 11 on)
 - Flies. Hovers around one spot. Drifts at a player it can see, flares for 0.35s, then darts in a straight line. It stops aiming 0.14s before the dart, so a quick dodge isn't followed. None hang in the way of a bounce. HP: 2, then 3 from zone 2 on. Gives up when drawn too far from home
 
-### Hopper (levels 2, 4, 6, 7, 9 and some from 11 on)
+### Hopper (levels 2, 4, 6, 7, 9 and most from 11 on)
 - Crouches, then leaps at the player. Never leaps where there is no ground to land on
 
-### Crusher (levels 4 and 9, and under a small roof, mostly by the portal, in some levels from 12 on)
+### Crusher (levels 4, 9 and 14, and under a small roof, mostly by the portal, in some levels from 21 on)
 - A hanging stone that shakes, then slams down when the player walks underneath. It can't be destroyed
 - The slam kills any enemy below, shielded or not, so guards can be lured under it. Only the player sets it off, by stepping under its edge, so a guard close behind is caught
 
@@ -146,7 +160,7 @@ When the Dagger is equipped:
 
 ## The Sowers' Garden (spoilers)
 
-- **Lore**: the Sowers grew the islands of level 7. When the Void came they hid their last garden and set their strongest gardener, now the Guardian of level 10, to keep the door. Carved stones in levels 1, 2, 4, 5, 6, 7, 9 and 10 tell this in pieces
+- **Lore**: the Sowers grew the islands of level 7. When the Void came they hid their last garden and set their strongest gardener, now the Guardian of level 10, to keep the door. Carved stones in levels 1, 2, 4, 5, 6, 7, 9 and 10 tell this in pieces. Those from level 11 on tell what the Void did below: nothing was planted, the lanterns died, one garden could not be hidden, and the Guardian of level 20 was never a gardener
 - **Way in**: level 7 has three sleeping buds. Hitting them with a blade from lowest to highest opens the flower gate on the highest island; a wrong order puts them back to sleep. The stone in level 6 gives the order
 - **The garden**: daylight on a planet, with no enemies or hazards. Falling in the water only returns the player to the bank
 - **Oru**, the last Sower, asks for three lost lights: up the great tree, behind the waterfall and in the high branches past the lake

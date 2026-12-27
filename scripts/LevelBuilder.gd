@@ -9,6 +9,7 @@ const CrumblingPlatform = preload("res://scripts/CrumblingPlatform.gd")
 const BouncePad = preload("res://scripts/BouncePad.gd")
 const SpikeTrap = preload("res://scripts/SpikeTrap.gd")
 const LaserBeam = preload("res://scripts/LaserBeam.gd")
+const Updraft = preload("res://scripts/Updraft.gd")
 const PowerUp = preload("res://scripts/PowerUp.gd")
 const GardenArt = preload("res://scripts/GardenArt.gd")
 const Crusher = preload("res://scripts/Crusher.gd")
@@ -86,6 +87,10 @@ func _add_foothold(f: Dictionary) -> Node2D:
 			var pad = BouncePad.new()
 			pad.configure(f.w, 880.0 + (_plan.zone - 1) * 20.0)
 			return _add("Hazards", pad, Vector2(f.x, f.y + 7.0))
+		"draft":
+			var draft = Updraft.new()
+			draft.setup(Vector2(f.w, f.bottom - f.y))
+			return _add("Hazards", draft, Vector2(f.x, f.y))
 	return _add_platform(f)
 
 func _add_garden_piece(f: Dictionary) -> Node2D:
@@ -106,6 +111,7 @@ func _add_garden_piece(f: Dictionary) -> Node2D:
 
 func _add_platform(f: Dictionary) -> Node2D:
 	match f.get("art", {3: "isle", 5: "sanctum"}.get(_plan.zone, "crystal")):
+		"moss", "leaf": return _add_solid(f, 18.0, GardenArt.new().setup(f.art, Vector2(f.w, 18.0)), Color.WHITE)
 		"isle": return _add_solid(f, 18.0, Art.isle(f.w), _tint)
 		"sanctum": return _add_solid(f, 20.0, Art.tiles(Art.SANCTUM, f.w, 34.0), Color.WHITE)
 	return _add_solid(f, 18.0, Art.tiles(Art.CRYSTAL, f.w, 32.0), _tint)

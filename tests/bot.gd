@@ -36,6 +36,12 @@ func _top(f: Dictionary) -> Vector2:
 func _locate(pos: Vector2):
 	for i in _path.size():
 		var top = _top(_path[i])
+		if _path[i].kind == "draft":
+			if absf(pos.x - top.x) < _path[i].w / 2.0 and pos.y > top.y - 50.0 and pos.y < _path[i].bottom and not _player.is_on_floor():
+				if i < _at: falls += 1
+				_at = i
+				return
+			continue
 		if abs(pos.x - top.x) > _path[i].w / 2.0 + 14.0: continue
 		var landed = _player.is_on_floor() and abs(pos.y - 7.0 - top.y) < 9.0
 		var launched = _path[i].kind == "bounce" and _player.velocity.y < -700.0
@@ -59,6 +65,7 @@ func _steer():
 	var left = top.x * way - target.w / 2.0
 	var right = top.x * way + target.w / 2.0
 
+	if _ride(pos, here, target, way): return
 	var dir = 1.0
 	var edge = _top(here).x * way + here.w / 2.0
 	if _player.is_on_floor():
@@ -80,10 +87,24 @@ func _steer():
 		var time_left = sqrt(maxf(top.y - pos.y, 0.0) * 2.0 / 980.0)
 		var too_far = left - x > 240.0 * time_left
 		var over_pad = target.kind == "bounce" and x > left and x < right
-		var over_void = x > edge + 10.0 or here.kind == "bounce" or (here.kind == "mover" and x > left - 60.0)
+		var over_void = x > edge + 10.0 or here.kind in ["bounce", "draft"] or (here.kind == "mover" and x > left - 60.0)
 		if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and over_void and not over_pad and (too_low or too_far):
 			_jump()
 	_axis(dir * way)
+
+# Into rising air, and up until the next foothold is in reach.
+func _ride(pos: Vector2, here: Dictionary, target: Dictionary, way: float) -> bool:
+	if here.kind == "draft" and pos.y > here.y - 50.0 and absf(pos.x - here.x) < here.w / 2.0:
+		var high_enough = pos.y < here.y + 15.0 or target.kind != "draft" and pos.y < _top(target).y - 15.0
+		if not high_enough:
+			_axis(signf(here.x - pos.x) if absf(here.x - pos.x) > 8.0 else 0.0)
+			return true
+	if target.kind != "draft": return false
+	_axis(signf(target.x - pos.x) if absf(target.x - pos.x) > 8.0 else 0.0)
+	var edge = here.x * way + here.w / 2.0
+	var gap = target.x * way - target.w / 2.0 - edge
+	if _player.is_on_floor() and gap > 0.0 and pos.x * way > edge - 14.0: _jump()
+	return true
 
 # A press only counts if the button was up on the frame before.
 func _jump():

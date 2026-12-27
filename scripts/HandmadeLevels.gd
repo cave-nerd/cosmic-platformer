@@ -1,6 +1,6 @@
 extends RefCounted
-# Levels 2-10, each built around one idea. They fill in a LevelPlan by hand.
-# ground, step, mover, plank and pad are the main route, listed from start to exit.
+# Levels 2-20, each built around one idea. They fill in a LevelPlan by hand.
+# ground, step, mover, plank, pad and draft are the main route, listed from start to exit.
 # Everything else is optional: side platforms, roofs, scenery, enemies and rewards.
 
 const GROUND_Y = 468.0
@@ -18,6 +18,16 @@ const NAMES = {
 	8: "The Drift",
 	9: "The Long Fall",
 	10: "The Guardian's Throne",
+	11: "The Hopper Pits",
+	12: "The Breathing Deep",
+	13: "Lights Out",
+	14: "The Stone Press",
+	15: "The Second Watch",
+	16: "The Beam Well",
+	17: "The Ferry",
+	18: "The Drowned Garden",
+	19: "The Falling Road",
+	20: "The Hollow Guardian",
 }
 
 var _plan
@@ -44,6 +54,10 @@ func plank(x: float, y: float, w: float = 120.0):
 
 func pad(x: float, y: float = 460.0):
 	_plan.path.append({"kind": "bounce", "x": x, "y": y, "w": 75.0})
+
+# Rising air from bottom up to y, where the player hovers.
+func draft(x: float, y: float, w: float = 110.0, bottom: float = 650.0):
+	_plan.path.append({"kind": "draft", "x": x, "y": y, "w": w, "bottom": bottom})
 
 # Turns the piece just added into an optional one.
 func aside():
@@ -94,6 +108,9 @@ func relic(x: float, y: float):
 func stone(x: float, y: float, text: String):
 	_plan.stones.append(Vector2(x, y))
 	_plan.hints.append([text, Vector2(x, y - 95.0), true])
+
+func lantern(x: float, y: float):
+	_plan.lanterns.append(Vector2(x, y))
 
 func scenery(kind: String, x: float, y: float, w: float, h: float):
 	_plan.scenery.append({"kind": kind, "pos": Vector2(x, y), "size": Vector2(w, h)})
@@ -561,6 +578,569 @@ func _level_10():
 	relic(820, -60)
 	exit(2670)
 	stone(370, GROUND_Y, "It was a gardener once")
+
+# --- The Void Depths ---
+
+# Two pits full of hoppers with cracked planks above them. A good place to try a weapon that hits a crowd.
+func _level_11():
+	ground(0, 420)
+	ledge(230, 340, 120)
+	weapon(230, 340)
+	stone(370, GROUND_Y, "Below this line\nthe Sowers planted nothing")
+	step(525, 400, 110)
+
+	ground(640, 1500, 540, 128)
+	ledge(790, 400, 110)
+	plank(935, 370, 110)
+	aside()
+	plank(1080, 370, 110)
+	aside()
+	ledge(1230, 350, 120)
+	plank(1380, 370, 110)
+	aside()
+	foe("hopper", 860, 540)
+	foe("hopper", 1080, 540)
+	foe("hopper", 1300, 540)
+	orbs([[935, 332], [1080, 332], [1230, 312], [1380, 332], [960, 500], [1190, 500]])
+
+	step(1610, 430, 110)
+	step(1745, 340, 120)
+	ground(1880, 2330, 400)
+	block(2010, 2230, 210)
+	columns([2030, 2210], 242, 400)
+	foe("shielded", 2140, 400)
+	foe("ranged", 2120, 210)
+	item("damage_boost", 2050, 210)
+	orbs([[1745, 300], [2150, 172], [2190, 172], [2080, 362]])
+
+	# The second pit has an upper floor, and something behind the far wall of the lower one.
+	ground(2440, 3420, 540, 128)
+	ledge(2560, 430, 80)
+	block(2650, 3180, 380)
+	columns([2670, 2900, 3160], 412, 540)
+	foe("hopper", 2760, 540)
+	foe("hopper", 2950, 540)
+	foe("soldier", 2760, 380)
+	foe("shielded", 3000, 380)
+	secret(3084, 3180, 412, 540)
+	item("mending_core", 3135, 540)
+	ledge(2920, 260, 120)
+	orbs([[2720, 342], [2840, 342], [2900, 222], [2940, 222], [2850, 500], [3110, 440], [3150, 440]])
+
+	step(3530, 440, 110)
+	plank(3660, 370)
+	step(3795, 300, 120)
+	foe("wisp", 3660, 170)
+	ground(3930, 4760)
+	ledge(4250, 340, 150)
+	foe("ranged", 4250, 340)
+	foe("hopper", 4180)
+	foe("hopper", 4430)
+	orbs([[3660, 330], [3795, 260], [4215, 302], [4285, 302]])
+	exit(4680)
+
+# The first updrafts. They start small, then take over from the floor.
+func _level_12():
+	_plan.top = -460.0
+	ground(0, 420)
+	stone(200, GROUND_Y, "The Void is not empty\nListen. It breathes")
+	hint("Step into the rising air\nJump from the top of it", 400, 270)
+	draft(525, 220, 110)
+	step(700, 240, 130)
+	step(865, 190, 120)
+	foe("soldier", 865, 190)
+	draft(1000, -30, 110)
+	step(1165, -10, 140)
+	foe("ranged", 1180, -10)
+	ledge(850, -60, 110)
+	orbs([[525, 380], [525, 300], [700, 200], [1000, 160], [1000, 70], [830, -100], [870, -100]])
+	plank(1315, 50)
+	step(1450, 140, 120)
+
+	ground(1580, 2230)
+	draft(1910, 110, 110, GROUND_Y)
+	aside()
+	ledge(2065, 120, 130)
+	ledge(1740, 170, 110)
+	weapon(2065, 120)
+	foe("hopper", 1800)
+	foe("shielded", 2080)
+	orbs([[1910, 340], [1910, 250], [1720, 132], [1760, 132]])
+
+	# No footholds here, only air.
+	draft(2345, 250, 110)
+	draft(2540, 210, 110)
+	draft(2735, 150, 110)
+	step(2900, 160, 140)
+	foe("ranged", 2910, 160)
+	orbs([[2345, 210], [2440, 130], [2540, 170], [2640, 90], [2735, 110]])
+
+	ground(3050, 3600, 300)
+	foe("shielded", 3270, 300)
+	foe("hopper", 3450, 300)
+	draft(3715, -190, 120)
+	ledge(3560, -180, 130)
+	item("mending_core", 3560, -180)
+	ledge(3390, -260, 110)
+	step(3880, 100, 130)
+	orbs([[3715, 180], [3715, 60], [3715, -60], [3370, -300], [3410, -300]])
+	draft(4040, 30, 110)
+	step(4200, 50, 130)
+	foe("wisp", 4350, -110)
+	plank(4350, 150)
+	step(4490, 270, 120)
+	orbs([[4040, 200], [4350, 110], [4490, 230]])
+
+	ground(4620, 5240)
+	foe("hopper", 4900)
+	foe("soldier", 5020)
+	exit(5160)
+
+# No light but your own, and lanterns that have been cold a long time.
+func _level_13():
+	_plan.dark = true
+	ground(0, 440)
+	lantern(300, GROUND_Y)
+	hint("Touch a cold lantern to wake it", 300, 330)
+	step(550, 400, 120)
+	step(690, 320, 120)
+	lantern(690, 320)
+	step(830, 400, 110)
+	orbs([[550, 360], [830, 360]])
+
+	ground(950, 1720)
+	ledge(1085, 365, 70)
+	block(1160, 1570, 262, 64)
+	columns([1180, 1340, 1545], 326)
+	lantern(1230, GROUND_Y)
+	foe("shielded", 1360)
+	foe("soldier", 1500)
+	lantern(1330, 262)
+	ledge(1470, 140, 120)
+	weapon(1470, 140)
+	orbs([[1290, 430], [1430, 430], [1190, 224], [1240, 224], [1410, 224]])
+
+	plank(1820, 420)
+	plank(1950, 350)
+	mover(2090, 330, Vector2(180, 0), 0.45)
+	step(2460, 300, 120)
+	lantern(2460, 300)
+	foe("wisp", 1960, 150)
+	orbs([[1820, 380], [1950, 310], [2180, 270], [2260, 270]])
+
+	ground(2580, 3160, 400)
+	stone(2780, 400, "When the lanterns died\nwe learned the way by heart")
+	lantern(2900, 400)
+	foe("soldier", 2970, 400)
+	foe("hopper", 3060, 400)
+	orbs([[2840, 362], [3000, 362]])
+
+	step(3270, 300, 110)
+	step(3400, 200, 120)
+	step(3540, 100, 120)
+	lantern(3540, 100)
+	ledge(3400, -10, 110)
+	item("shield", 3400, -10)
+	step(3680, 190, 120)
+	plank(3815, 290)
+	foe("wisp", 3700, -30)
+	orbs([[3270, 260], [3400, 160], [3680, 150], [3815, 250]])
+
+	ground(3950, 4760)
+	lantern(4110, GROUND_Y)
+	ledge(4300, 340, 130)
+	foe("hopper", 4280)
+	foe("shielded", 4450)
+	orbs([[4270, 302], [4330, 302]])
+	lantern(4560, GROUND_Y)
+	exit(4680)
+
+# A works full of hanging stones. They fall on whoever is underneath.
+func _level_14():
+	ground(0, 420)
+	hint("A stone falls on anyone below it\nBring company", 330, 300)
+	ground(520, 1530)
+	ledge(655, 365, 70)
+	block(710, 1410, 262, 64)
+	columns([740, 950, 1170, 1380], 326)
+	crusher(850, 326)
+	crusher(1060, 326)
+	crusher(1280, 326)
+	foe("shielded", 960)
+	foe("shielded", 1180)
+	foe("ranged", 1100, 262)
+	ledge(1250, 145, 120)
+	weapon(1250, 145)
+	orbs([[900, 224], [960, 224], [1360, 224], [950, 430], [1170, 430], [1350, 430]])
+
+	step(1640, 390, 110)
+	orbs([[1640, 350]])
+	ground(1760, 2660, 428)
+	block(1910, 2530, 222)
+	columns([1930, 2080, 2320, 2510], 254, 428)
+	crusher(2000, 254, 428)
+	crusher(2200, 254, 428)
+	crusher(2430, 254, 428)
+	spikes(2100, 428, 60)
+	spikes(2310, 428, 60)
+	foe("soldier", 2470, 428)
+	foe("hopper", 2200, 222)
+	foe("ranged", 2420, 222)
+	ledge(2590, 330, 80)
+	orbs([[2050, 184], [2110, 184], [2340, 184], [2100, 340], [2310, 340]])
+	stone(2600, 428, "They pressed dead stone\nuntil it was soil again")
+
+	# Three presses over nothing.
+	step(2780, 340, 120)
+	step(2960, 290, 130)
+	step(3140, 230, 130)
+	step(3320, 300, 130)
+	for spot in [[2960, 290], [3140, 230], [3320, 300]]:
+		block(spot[0] - 60, spot[0] + 60, spot[1] - 232)
+		crusher(spot[0], spot[1] - 200, spot[1])
+	orbs([[2780, 300], [2870, 230], [3050, 180], [3230, 180]])
+
+	ground(3450, 4620)
+	ledge(3625, 380, 70)
+	block(3670, 4320, 290)
+	block(3730, 4320, 110)
+	columns([3690, 4000, 4180], 142)
+	crusher(3800, 322)
+	crusher(3930, 322)
+	crusher(4120, 322)
+	foe("shielded", 3870)
+	foe("soldier", 4040)
+	crusher(3850, 142, 290)
+	crusher(4080, 142, 290)
+	foe("shielded", 3970, 290)
+	secret(4200, 4320, 142, 290)
+	item("mending_core", 4265, 290)
+	foe("hopper", 4420)
+	orbs([[3760, 252], [3910, 252], [4140, 252], [4240, 180], [4290, 180], [4060, 430]])
+	exit(4540)
+
+# The second Sentinel. Rising air on both sides of its arena instead of springboards.
+func _level_15():
+	_plan.top = -320.0
+	ground(0, 420)
+	ledge(250, 340, 120)
+	weapon(250, 340)
+	draft(525, 200, 110)
+	step(700, 220, 130)
+	foe("ranged", 710, 220)
+	plank(845, 270)
+	step(985, 350, 130)
+	stone(985, 350, "One watchman fell\nand the deep sent another")
+	orbs([[525, 360], [525, 280], [845, 230]])
+
+	ground(1110, 2510)
+	columns([1290, 1430, 2230, 2370], 150)
+	draft(1360, 110, 90, GROUND_Y)
+	aside()
+	draft(2300, 110, 90, GROUND_Y)
+	aside()
+	ledge(1530, 340, 150)
+	ledge(2130, 340, 150)
+	ledge(1830, 330, 170)
+	ledge(1690, 210, 130)
+	ledge(1970, 210, 130)
+	ledge(1830, 70, 120)
+	item("shield", 1830, 70)
+	orbs([[1360, 240], [2300, 240], [1530, 302], [2130, 302], [1690, 172], [1970, 172]])
+	_plan.boss_spot = Vector2(2010, GROUND_Y - 4.0)
+	exit(2430)
+
+# Up a well on rising air, with beams across it, and down again on the far side.
+func _level_16():
+	_plan.top = -960.0
+	_plan.flag_reach = 250.0
+	ground(0, 420)
+	hint("Wait beside the air until the beam goes out", 780, 290)
+	ground(490, 1120)
+	columns([600, 1090], -560)
+	draft(720, 170, 110, GROUND_Y)
+	step(855, 190, 130)
+	draft(980, -90, 100, 170)
+	step(855, -70, 130)
+	draft(720, -350, 110, -90)
+	step(855, -330, 130)
+	draft(980, -610, 100, -350)
+	laser(640, 290, 145, 0, 0.0)
+	laser(925, 40, 145, 0, 0.3)
+	laser(640, -220, 145, 0, 0.5)
+	laser(925, -480, 145, 0, 0.8)
+	foe("wisp", 855, -190)
+	orbs([[720, 380], [720, 220], [980, 110], [980, -30], [720, -150], [720, -290], [980, -410], [980, -550]])
+
+	ground(1090, 1760, -580, 64)
+	block(1290, 1610, -794)
+	columns([1310, 1590], -762, -580)
+	laser(1370, -762, 178, 90, 0.0)
+	laser(1450, -762, 178, 90, 0.5)
+	laser(1530, -762, 178, 90, 0.0)
+	ledge(1245, -690, 70)
+	weapon(1450, -794)
+	foe("shielded", 1670, -580)
+	orbs([[1410, -618], [1490, -618], [1350, -832], [1550, -832]])
+
+	step(1860, -480, 120)
+	plank(2000, -370)
+	step(1860, -250, 120)
+	laser(1790, -150, 280, 0, 0.0)
+	step(2000, -60, 120)
+	laser(1790, 40, 280, 0, 0.5)
+	step(1860, 110, 120)
+	step(2000, 220, 120)
+	columns([1780, 2085], -440, 640)
+	foe("ranged", 2000, -60)
+	orbs([[2000, -410], [1860, -290], [1930, -110], [1860, 70], [2000, 180]])
+
+	ground(2140, 2780, 340)
+	laser(2330, 320, 200, 0, 0.0)
+	ledge(2430, 220, 120)
+	ledge(2590, 110, 110)
+	item("mending_core", 2590, 110)
+	foe("hopper", 2640, 340)
+	orbs([[2410, 182], [2450, 182]])
+
+	mover(2890, 330, Vector2(0, -260), 0.4)
+	laser(2810, 200, 160, 0, 0.3)
+	step(3050, 90, 120)
+	plank(3190, 180)
+	step(3325, 290, 120)
+	foe("wisp", 3190, -20)
+	orbs([[2890, 20], [3190, 140], [3325, 250]])
+
+	ground(3450, 4320)
+	block(3650, 4050, 246)
+	columns([3670, 4030], 278)
+	for i in 4: laser(3710 + 90 * i, 278, 186, 90, 0.5 * (i % 2))
+	foe("soldier", 3920)
+	ledge(3580, 355, 80)
+	orbs([[3755, 430], [3845, 430], [3935, 430], [3750, 208], [3850, 208], [3950, 208]])
+	exit(4240)
+
+# Three slow ferries across a very wide dark. Company comes and goes on the way.
+func _level_17():
+	_plan.top = -340.0
+	ground(0, 420)
+	hint("The ferry is slow, but it comes back", 330, 300)
+	mover(530, 440, Vector2(700, 0), 0.16, 1.0)
+	ledge(760, 290, 100)
+	ledge(1010, 270, 110)
+	foe("ranged", 1010, 270)
+	ledge(880, 150, 100)
+	laser(880, 180, 230, 90, 0.0)
+	laser(1130, 230, 180, 90, 0.5)
+	orbs([[740, 252], [780, 252], [860, 112], [900, 112], [640, 390], [1200, 390]])
+
+	ground(1420, 1960, 420)
+	stone(1870, 420, "The ferrymen left first\nTheir boats still keep the hours")
+	ledge(1640, 290, 130)
+	weapon(1640, 290)
+	foe("soldier", 1650, 420)
+	foe("hopper", 1780, 420)
+
+	mover(2070, 420, Vector2(600, -300), 0.18)
+	ledge(2270, 30, 110)
+	ledge(2430, -60, 100)
+	item("shield", 2430, -60)
+	foe("wisp", 2360, 190)
+	orbs([[2170, 320], [2320, 240], [2470, 170], [2270, -10], [2620, 80]])
+	step(2850, 110, 130)
+
+	ground(2990, 3450, 200)
+	block(3140, 3330, 10)
+	columns([3160, 3310], 42, 200)
+	foe("shielded", 3230, 200)
+	foe("ranged", 3250, 10)
+	orbs([[3190, 162], [3270, 162], [3180, -28], [3220, -28]])
+
+	# Change boats in the middle.
+	mover(3560, 230, Vector2(380, 0), 0.25)
+	mover(4110, 330, Vector2(450, 0), 0.2, 1.0)
+	ledge(3760, 60, 110)
+	ledge(3920, -50, 100)
+	item("mending_core", 3920, -50)
+	laser(4340, 90, 220, 90, 0.0)
+	foe("wisp", 4000, 110)
+	ledge(4230, 105, 110)
+	orbs([[3740, 22], [3780, 22], [3660, 170], [4210, 67], [4250, 67], [4450, 270]])
+
+	ground(4710, 5420)
+	ledge(5060, 340, 140)
+	foe("ranged", 5060, 340)
+	foe("hopper", 5150)
+	orbs([[5030, 302], [5090, 302]])
+	exit(5340)
+
+# What is left of a garden after the Void has had it. Dark, wet and not quite dead.
+func _level_18():
+	_plan.dark = true
+	_plan.top = -460.0
+	scenery("water", 690, 530, 540, 170)
+	scenery("tree", 1180, -140, 120, 608)
+	scenery("water", 3480, 530, 680, 170)
+	scenery("tree", 4260, 10, 100, 458)
+	ground(0, 440)
+	lantern(200, GROUND_Y)
+	stone(360, GROUND_Y, "This one they could not hide")
+	step(560, 470, 110, "leaf")
+	step(700, 440, 110, "leaf")
+	step(840, 470, 110, "leaf")
+	orbs([[560, 430], [700, 400], [840, 430]])
+
+	ground(960, 1580)
+	foe("soldier", 1290)
+	foe("hopper", 1440)
+	ledge(1080, 330, 130, "moss")
+	ledge(1270, 220, 130, "moss")
+	ledge(1090, 100, 120, "moss")
+	ledge(1270, -20, 130, "moss")
+	lantern(1270, -20)
+	weapon(1090, 100)
+	foe("wisp", 1420, 40)
+	orbs([[1080, 292], [1250, 182], [1290, 182]])
+	lantern(1140, GROUND_Y)
+
+	draft(1690, 150, 110)
+	step(1850, 170, 140, "isle")
+	lantern(1850, 170)
+	step(2010, 80, 130, "isle")
+	foe("ranged", 2010, 80)
+	draft(2150, -80, 110)
+	step(2310, -60, 150, "isle")
+	lantern(2310, -60)
+	ledge(2020, -200, 120, "isle")
+	item("mending_core", 2020, -200)
+	plank(2460, 40)
+	step(2600, 150, 130, "isle")
+	foe("wisp", 2580, -60)
+	orbs([[1690, 330], [1690, 230], [2150, 120], [2150, 10], [2460, 0]])
+
+	ground(2740, 3150, 420)
+	lantern(2900, 420)
+	foe("shielded", 3010, 420)
+	step(3250, 460, 110, "leaf")
+	mover(3375, 440, Vector2(200, 0), 0.45)
+	step(3730, 430, 110, "leaf")
+	foe("wisp", 3500, 230)
+	orbs([[3250, 420], [3440, 390], [3560, 390], [3730, 390]])
+
+	ground(3840, 4640)
+	foe("soldier", 4060)
+	foe("hopper", 4200)
+	ledge(4150, 340, 120, "moss")
+	ledge(4340, 240, 130, "moss")
+	lantern(4340, 240)
+	orbs([[4150, 302], [4320, 90], [4360, 90]])
+	exit(4560)
+
+# Nearly everything falls. Keep going.
+func _level_19():
+	_plan.top = -480.0
+	_plan.flag_reach = 250.0
+	ground(0, 400)
+	hint("Don't stop", 330, 330)
+	plank(500, 410)
+	plank(640, 350)
+	plank(780, 290)
+	plank(915, 330, 100)
+	plank(1050, 270, 100)
+	plank(1185, 210, 100)
+	step(1325, 230, 120)
+	foe("ranged", 1330, 230)
+	plank(1465, 310)
+	ledge(1050, 100, 90)
+	item("speed_boost", 1050, 100)
+	orbs([[500, 370], [640, 310], [780, 250], [915, 290], [1050, 230], [1185, 170], [1465, 270]])
+
+	ground(1590, 2060, 420)
+	ledge(1830, 300, 130)
+	weapon(1830, 300)
+	foe("shielded", 1860, 420)
+	stone(1990, 420, "Everything they built here\nis still falling")
+
+	plank(2170, 330)
+	plank(2310, 230)
+	plank(2170, 130)
+	plank(2310, 30)
+	plank(2450, -60)
+	foe("wisp", 2480, 120)
+	orbs([[2170, 290], [2310, 190], [2170, 90], [2310, -10], [2450, -100]])
+
+	ground(2580, 3060, -80, 64)
+	foe("hopper", 2800, -80)
+	foe("ranged", 2960, -80)
+	ledge(2830, -210, 130)
+	orbs([[2800, -250], [2860, -250]])
+
+	plank(3165, 10)
+	laser(3235, -140, 330, 90, 0.0)
+	plank(3305, 100)
+	laser(3375, -60, 330, 90, 0.5)
+	plank(3445, 190)
+	plank(3585, 280)
+	orbs([[3165, -30], [3305, 60], [3445, 150], [3585, 240]])
+
+	ground(3710, 4100, 380)
+	foe("shielded", 3960, 380)
+	# Miss a plank here and the deep throws you back.
+	draft(4205, 110, 110)
+	plank(4360, 120, 100)
+	plank(4500, 120, 100)
+	plank(4640, 120, 100)
+	plank(4780, 170, 100)
+	plank(4915, 250, 100)
+	for x in [4430, 4570, 4710]:
+		draft(x, 330, 110)
+		aside()
+	foe("wisp", 4620, -90)
+	orbs([[4205, 260], [4360, 80], [4500, 80], [4640, 80], [4780, 130], [4915, 210]])
+
+	ground(5000, 5640)
+	foe("soldier", 5260)
+	foe("hopper", 5390)
+	exit(5560)
+
+# The second Guardian, in a hall that breathes.
+func _level_20():
+	_plan.top = -360.0
+	ground(0, 440)
+	ledge(210, 340, 120)
+	weapon(210, 340)
+	stone(360, GROUND_Y, "This one was never a gardener\nIt only learned the shape")
+	step(550, 400, 120)
+	draft(690, 100, 110)
+	step(860, 120, 160)
+	foe("shielded", 870, 120)
+	step(1020, 60, 120)
+	foe("wisp", 1160, -110)
+	plank(1160, 150)
+	step(1300, 270, 130)
+	foe("ranged", 1310, 270)
+	columns([860, 1020, 1300], 290, 640)
+	orbs([[550, 360], [690, 300], [690, 200], [1020, 20], [1160, 110]])
+
+	ground(1430, 2930)
+	columns([1610, 1750, 1960, 2400, 2610, 2750], 40)
+	draft(1680, 60, 100, GROUND_Y)
+	aside()
+	draft(2680, 60, 100, GROUND_Y)
+	aside()
+	ledge(1860, 340, 150)
+	ledge(2180, 340, 170)
+	ledge(2500, 340, 150)
+	ledge(2020, 210, 130)
+	ledge(2340, 210, 130)
+	ledge(1840, 90, 120)
+	ledge(2520, 90, 120)
+	ledge(2180, 80, 150)
+	item("shield", 1840, 90)
+	item("speed_boost", 2520, 90)
+	orbs([[1680, 250], [2680, 250], [2020, 172], [2340, 172], [2150, 42], [2180, 42], [2210, 42]])
+	_plan.boss_spot = Vector2(2350, GROUND_Y - 4.0)
+	exit(2840)
 
 # A planet's surface in daylight. Nothing here wants to hurt anyone.
 func _level_0():

@@ -35,7 +35,7 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 
 ## What's in it
 
-- **50 levels** in five zones. The first ten are designed by hand, and the rest are generated layouts that stay the same every time you play.
+- **50 levels** in five zones. The first twenty are designed by hand, and the rest are generated layouts that stay the same every time you play.
 - **Two modes.** Adventure has checkpoints. Rogue gives you one life for the whole run.
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
 - **A shop** between levels where you spend the orbs you collect.
@@ -80,7 +80,7 @@ Good places to start:
 
 | To change | Look at |
 |---|---|
-| Levels 2 to 10 | `scripts/HandmadeLevels.gd`: each level is a short list of platforms, enemies and rewards |
+| Levels 2 to 20 | `scripts/HandmadeLevels.gd`: each level is a short list of platforms, enemies and rewards |
 | Level 1 | `scenes/World.tscn` |
 | Levels 11 to 50 | `scripts/LevelPlan.gd` generates them |
 | Healing and starting health | The top of `scripts/GameManager.gd` |

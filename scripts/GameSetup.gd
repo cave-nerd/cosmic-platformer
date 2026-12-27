@@ -4,6 +4,7 @@ const Art = preload("res://scripts/Art.gd")
 const Bud = preload("res://scripts/Bud.gd")
 const GardenGate = preload("res://scripts/GardenGate.gd")
 const Heartseed = preload("res://scripts/Heartseed.gd")
+const Lantern = preload("res://scripts/Lantern.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 const LostLight = preload("res://scripts/LostLight.gd")
 const Oru = preload("res://scripts/Oru.gd")
@@ -19,6 +20,8 @@ const PauseMenu = preload("res://scripts/PauseMenu.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
 
 var plan: LevelPlan
+# For waking every lantern in a dark level.
+const LANTERN_ORBS = 7
 const LEVEL_1_RELIC = Vector2(300, 20)
 const LEVEL_1_STONE = Vector2(3555, 468)
 
@@ -76,6 +79,7 @@ func _ready():
 	if plan: _setup_sowers(root)
 	if GameManager.heartseed: _add_seed()
 	_show_hints(_level_1_hints() if level == 1 else plan.hints)
+	if plan and plan.dark: _setup_dark(root, backdrop)
 	if GameManager.checkpoint == 0 and level in HandmadeLevels.NAMES:
 		_hud.show_message(HandmadeLevels.NAMES[level].to_upper(), Color(0.85, 0.9, 1.0))
 	if _in_garden:
@@ -87,6 +91,53 @@ func _ready():
 	GameManager.visit = ""
 	if came_back: return
 	PlayLog.add("start", _player.position.x, "checkpoint %d" % GameManager.checkpoint)
+
+func _setup_dark(root, backdrop):
+	for canvas in [[self, Color(0.17, 0.18, 0.32)], [backdrop, Color(0.4, 0.4, 0.55)]]:
+		var shade = CanvasModulate.new()
+		shade.color = canvas[1]
+		canvas[0].add_child(shade)
+	var glow = Lantern.light(230.0, Color(0.75, 0.85, 1.0), 0.75)
+	glow.position.y = -30.0
+	_player.add_child(glow)
+	for foe in root.get_node("Enemies").get_children():
+		var eyes = Lantern.light(85.0, Color(1.0, 0.45, 0.4), 0.9)
+		eyes.position.y = -22.0
+		foe.add_child(eyes)
+	var lanterns = []
+	for spot in plan.lanterns:
+		var lantern = Lantern.new()
+		lantern.position = spot
+		add_child(lantern)
+		lantern.setup(_player, GameManager.checkpoint > 0 and spot.x < spots[GameManager.checkpoint].x)
+		lantern.woken.connect(_on_lantern.bind(lantern, lanterns))
+		lanterns.append(lantern)
+	for node in get_children() + root.get_node("Hazards").get_children().filter(func(n): return not n is StaticBody2D): _keep_bright(node)
+	# The portal builds itself after this.
+	_keep_bright.call_deferred(root.get_node("LevelExit"))
+	for group in ["Collectibles", "PowerUps", "WeaponPickups"]:
+		for node in root.get_node(group).get_children(): _keep_bright(node)
+		root.get_node(group).child_entered_tree.connect(_keep_bright, CONNECT_DEFERRED)
+	# Shots and sparks.
+	root.child_entered_tree.connect(_keep_bright, CONNECT_DEFERRED)
+
+func _keep_bright(node: Node):
+	if not is_instance_valid(node) or node is CanvasLayer: return
+	if node is CanvasItem and not node is Light2D:
+		node.material = CanvasItemMaterial.new()
+		node.material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	for child in node.get_children(): _keep_bright(child)
+
+func _on_lantern(lantern: Node2D, lanterns: Array):
+	var left = lanterns.filter(func(l): return not l.lit).size()
+	if left > 0: return
+	for i in LANTERN_ORBS:
+		var orb = Orb.new()
+		orb.position = lantern.position + Vector2((i - (LANTERN_ORBS - 1) / 2.0) * 32.0, -105.0)
+		get_node("/root/World/Collectibles").add_child(orb)
+	Sound.play("bloom")
+	PlayLog.add("lanterns", lantern.position.x)
+	_hud.show_message("EVERY LANTERN BURNS\nThe dark gives something back", Color(1.0, 0.9, 0.6))
 
 func _setup_sowers(root):
 	for i in plan.buds.size():

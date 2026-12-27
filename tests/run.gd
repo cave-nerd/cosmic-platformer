@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "wisp_health", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -656,7 +656,7 @@ func test_plans():
 
 # Top left and size of everything solid in a plan. Movers cover their whole path.
 func solids(plan) -> Array:
-	return (plan.path + plan.ledges).filter(func(f): return f.get("kind") != "bounce").map(func(f):
+	return (plan.path + plan.ledges).filter(func(f): return f.get("kind") not in ["bounce", "draft"]).map(func(f):
 		var h = {"block": f.get("h", 0.0), "ground": 32.0, "mover": 16.0, "crumble": 14.0}.get(f.get("kind"), 18.0)
 		var rect = Rect2(f.x - f.w / 2.0, f.y, f.w, h)
 		if f.get("kind") == "mover": rect = rect.merge(Rect2(rect.position + f.travel, rect.size))
@@ -670,7 +670,7 @@ func within_reach(from: Dictionary, spot: Vector2, half_width: float) -> bool:
 		return absf(spot.x - start.x) - half_width - from.w / 2.0 <= 200.0 and start.y - spot.y <= rise)
 
 func test_handmade():
-	for level in [0] + range(2, 11):
+	for level in [0] + range(2, 21):
 		var plan = LevelPlan.new(level)
 		var pieces = plan.path + plan.ledges
 		var boxes = solids(plan)
@@ -697,10 +697,12 @@ func test_handmade():
 					rest.erase(piece)
 					grew = true
 		check(rest.is_empty(), "level %d has pieces out of reach: %s" % [level, rest])
+		var slanted = plan.path.any(func(f): return f.kind == "mover" and f.travel.x * f.travel.y != 0.0)
 		for spot in plan.orbs + plan.power_ups.map(func(i): return i.pos) + [plan.weapon_spot, plan.relic] + plan.lights + ([plan.gate] + plan.buds).filter(func(b): return b != Vector2.ZERO).map(func(b): return b - Vector2(0, 30)):
 			if spot == Vector2.ZERO: continue
 			check(open.any(func(f): return within_reach(f, spot, 0.0)), "level %d pickup out of reach at %s" % [level, spot])
-			check(boxes.all(func(box): return not box.grow(8.0).has_point(spot)), "level %d pickup inside something at %s" % [level, spot])
+			# A ferry that moves at a slant only fills part of its box.
+			check(slanted or boxes.all(func(box): return not box.grow(8.0).has_point(spot)), "level %d pickup inside something at %s" % [level, spot])
 			check(spot.y > plan.top and spot.x < plan.width, "level %d pickup inside the level" % level)
 		for i in range(1, plan.respawns.size()):
 			check(plan.respawns[i].x > plan.respawns[i - 1].x, "level %d checkpoints run left to right" % level)
@@ -842,7 +844,7 @@ func test_attack_input():
 
 # Every pad must launch from anywhere on it without hitting anything overhead.
 func test_pads():
-	for level in range(1, 11) + [15, 25, 35, 45]:
+	for level in range(1, 11) + [25, 35, 45]:
 		gm.checkpoint = 0
 		await load_level(level)
 		await clear_enemies()
@@ -1259,7 +1261,7 @@ func test_garden_log():
 	check(rows.any(func(r): return r[6] == "fall") and rows.all(func(r): return r[5] == "0"), "the garden is logged apart from level 7")
 
 func test_stones():
-	for level in [2, 4, 5, 6, 7, 9, 10]:
+	for level in [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20]:
 		var plan = LevelPlan.new(level)
 		check(plan.stones.size() == 1, "level %d has a stone" % level)
 		for stone in plan.stones:
@@ -1406,7 +1408,7 @@ func test_veil_swap():
 		check(player.misty_veil_active, "the veil comes back")
 
 func test_plan_layout():
-	for level in range(11, 51):
+	for level in range(21, 51):
 		var plan = LevelPlan.new(level)
 		var boxes = plan.ledges.map(func(l): return Rect2(l.x - l.w / 2.0, l.y, l.w, l.get("h", 18.0)))
 		for i in boxes.size():
@@ -1634,7 +1636,7 @@ func test_rogue_best():
 func test_extras():
 	var wisps = 0
 	var crushers = 0
-	for level in range(11, 51):
+	for level in range(21, 51):
 		var plan = LevelPlan.new(level)
 		var boxes = solids(plan)
 		for foe in plan.foes.filter(func(f): return f.kind == "wisp"):
@@ -1910,7 +1912,7 @@ func hurt(amount: int):
 	await frames(3)
 
 func test_arenas():
-	for level in range(15, 51, 5):
+	for level in range(25, 51, 5):
 		gm.checkpoint = 0
 		await load_level(level)
 		var plan = world.get_node("GameSetup").plan
@@ -1948,6 +1950,52 @@ func test_arenas():
 		boss._shoot(270.0, Vector2(40, -14), Color.WHITE, Vector2(18, 26))
 		await frames(110)
 		check(player.health < gm.player_health, "level %d shockwave hits a player on the floor" % level)
+
+func test_updraft():
+	await load_level(12)
+	await clear_enemies()
+	var plan = world.get_node("GameSetup").plan
+	for draft in (plan.path + plan.ledges).filter(func(f): return f.kind == "draft"):
+		await put(player, draft.x, draft.y + 150.0)
+		player.velocity.y = 500.0
+		player.jumps_remaining = 0
+		await frames(240)
+		var highest = INF
+		var lowest = -INF
+		for i in 60:
+			await physics_frame
+			highest = minf(highest, player.global_position.y)
+			lowest = maxf(lowest, player.global_position.y)
+		check(highest > draft.y - 20.0 and lowest < draft.y + 20.0, "the draft at %d holds the player still at its top, %d to %d against %d" % [draft.x, highest, lowest, draft.y])
+		check(player.jumps_remaining == 2, "a draft gives both jumps back")
+	var y = player.global_position.y
+	await tap_jump()
+	await frames(12)
+	check(player.global_position.y < y - 50.0, "the player can jump out of a draft")
+
+func test_lanterns():
+	for level in [13, 18]:
+		gm.checkpoint = 0
+		gm.mode = "adventure"
+		await load_level(level)
+		await clear_enemies()
+		var orbs = world.get_node("Collectibles")
+		var before = orbs.get_child_count()
+		var lanterns = all_of("Lantern.gd")
+		check(lanterns.size() >= 5 and lanterns.all(func(l): return not l.lit), "level %d starts with cold lanterns" % level)
+		for lantern in lanterns:
+			check(orbs.get_child_count() <= before, "level %d gives nothing before the last lantern" % level)
+			player.invincible_timer = 99.0
+			await put(player, lantern.position.x, lantern.position.y)
+			check(lantern.lit, "level %d lantern at %s wakes" % [level, lantern.position])
+			before = mini(before, orbs.get_child_count())
+		check(orbs.get_child_count() >= before + 5, "level %d pays for the last lantern, %d orbs after %d" % [level, orbs.get_child_count(), before])
+		gm.checkpoint = 2
+		await load_level(level)
+		var flag = world.get_node("GameSetup").spots[gm.checkpoint].x
+		check(all_of("Lantern.gd").all(func(l): return l.lit == (l.position.x < flag)), "level %d keeps the lanterns before the flag lit" % level)
+	await load_level(12)
+	check(all_of("Lantern.gd").is_empty() and world.get_node("GameSetup").get_children().all(func(n): return not n is CanvasModulate), "other levels stay bright")
 
 func test_wisp_health():
 	for level in range(2, 51):

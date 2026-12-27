@@ -292,6 +292,12 @@ func bounce(force: float):
 	Sound.play("bounce")
 	jumps_remaining = 2
 
+# Rising air: slows a fall, then carries the player up.
+func lift(speed: float, delta: float):
+	if _dashing: return
+	jumps_remaining = 2
+	if velocity.y > -speed: velocity.y = move_toward(velocity.y, -speed, 3600.0 * delta)
+
 func respawn(point: Vector2):
 	_dashing = false
 	_wall_jump_lock = 0.0

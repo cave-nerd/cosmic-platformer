@@ -1,6 +1,6 @@
 extends RefCounted
-# Lays out levels 11-50 from the level number alone, so a level is the same every time.
-# Levels 2-10 come from HandmadeLevels.
+# Lays out levels 21-50 from the level number alone, so a level is the same every time.
+# Levels 2-20 come from HandmadeLevels.
 # `path` lists the footholds from start to exit in order; y is always the surface.
 
 const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
@@ -11,8 +11,6 @@ const PAD_WIDTH = 75.0
 const ROOF_WIDTH = 160.0
 const ROOF_HEIGHT = 146.0
 const CROSSINGS = {
-	1: ["steps", "movers"],
-	2: ["movers", "steps", "crumble"],
 	3: ["bounce", "steps", "movers"],
 	4: ["crumble", "movers", "bounce"],
 	5: ["steps", "crumble", "bounce", "movers"],
@@ -47,6 +45,9 @@ var stones: Array[Vector2] = []
 var buds: Array[Vector2] = []
 var lights: Array[Vector2] = []
 var gate: Vector2
+# A dark level is lit by the player and by lanterns.
+var dark: bool = false
+var lanterns: Array[Vector2] = []
 var oru: Vector2
 var top: float = -200.0
 # How far above a flag the player can pass and still set it off.
