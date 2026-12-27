@@ -17,6 +17,7 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 - Levels 1–10 are hand-made. Level 1 lives in `World.tscn` and levels 2–10 in `HandmadeLevels.gd`
 - Levels 11–50 are laid out by `LevelPlan.gd` from the level number, so each one is different but always the same when replayed
 - Gaps are crossed by steps, moving platforms, crumbling planks or bounce pads, depending on the zone
+- Boss and mini-boss arenas after level 10 have three ledges, with the middle one higher or lower than the sides. Mini-boss arenas add two springboards
 - In levels 11–50 spikes and laser gates can turn up on any stretch of ground
 - Player gains +1 HP on level clear (up to max)
 
@@ -87,7 +88,7 @@ When the Dagger is equipped:
 - Stats scale per zone: HP 2→6, Speed 55→105
 
 ### Wisp (levels 3-10, and over some crossings from 12 on)
-- Flies. Hovers around one spot. Drifts at a player it can see, flares for 0.35s, then darts in a straight line. It stops aiming 0.14s before the dart, so a quick dodge isn't followed. None hang in the way of a bounce. Gives up when drawn too far from home
+- Flies. Hovers around one spot. Drifts at a player it can see, flares for 0.35s, then darts in a straight line. It stops aiming 0.14s before the dart, so a quick dodge isn't followed. None hang in the way of a bounce. HP: 2, then 3 from zone 2 on. Gives up when drawn too far from home
 
 ### Hopper (levels 2, 4, 6, 7, 9 and some from 11 on)
 - Crouches, then leaps at the player. Never leaps where there is no ground to land on

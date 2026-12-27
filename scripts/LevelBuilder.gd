@@ -142,6 +142,8 @@ func _add_foes():
 	for item in _plan.foes:
 		var foe = _add("Enemies", FOES[item.kind].new(), item.pos)
 		foe.health = _plan.zone + (2 if item.kind == "shielded" else 1)
+		# Slow to fight over a gap, so they never get tough.
+		if item.kind == "wisp": foe.health = mini(foe.health, 3)
 		if item.kind == "soldier":
 			foe._speed = 55.0 + (_plan.zone - 1) * 12.0
 	for name in BOSSES:

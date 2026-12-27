@@ -10,10 +10,12 @@ var _path: Array
 var _player: Node
 var _at := 0
 var _held := false
+var _exit_x := INF
 
 func play(tree: SceneTree, world: Node) -> bool:
 	_player = world.get_node("Player")
 	_path = world.get_node("GameSetup").plan.path
+	_exit_x = world.get_node("LevelExit").position.x
 	for frame in LIMIT:
 		if tree.paused:
 			_release()
@@ -60,6 +62,8 @@ func _steer():
 	var dir = 1.0
 	var edge = _top(here).x * way + here.w / 2.0
 	if _player.is_on_floor():
+		# A springboard can carry it over the portal.
+		if last and pos.x > _exit_x + 20.0: dir = -1.0
 		if not last:
 			var can_drop = top.y - pos.y > 60.0 and left - x < 70.0 and target.kind != "mover"
 			if x > edge - 14.0 and not can_drop:

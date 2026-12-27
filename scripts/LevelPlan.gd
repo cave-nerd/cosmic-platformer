@@ -250,6 +250,21 @@ func _has_room(x: float, y: float) -> bool:
 		and spikes.all(func(s): return absf(s.pos.x - x) > s.w / 2.0 + 110.0) \
 		and orbs.all(func(o): return absf(o.x - x) > reach + 20.0)
 
+# Two side ledges and a middle one, either of which can be the higher. The gaps between them stay
+# wide enough to bounce through.
+func _add_arena(left: float):
+	# The islands of zone 3 would hang in the boss's face.
+	var art = "sanctum" if zone == 5 else "crystal"
+	var low = _rng.randf_range(342.0, 358.0)
+	var high = low - _rng.randf_range(100.0, 118.0)
+	var middle_high = _rng.randf() < 0.5
+	for x in [330.0, 870.0]:
+		ledges.append({"kind": "platform", "x": left + x, "y": low if middle_high else high, "w": 150.0, "art": art})
+	ledges.append({"kind": "platform", "x": left + 600.0, "y": high if middle_high else low, "w": 170.0, "art": art})
+	if is_miniboss:
+		for x in [460.0, 740.0]:
+			ledges.append({"kind": "bounce", "x": left + x, "y": 460.0, "w": 60.0})
+
 func _add_finish():
 	var w = 1100.0 if is_boss or is_miniboss else 620.0
 	var left = _add_ground(w, GROUND_Y)
@@ -257,5 +272,6 @@ func _add_finish():
 	exit_spot = Vector2(left + w - 80.0, GROUND_Y)
 	if not is_boss:
 		_add_foe(_foe_kind(), left + 330.0, GROUND_Y)
+	if is_boss or is_miniboss: _add_arena(left)
 	for i in 3:
 		orbs.append(Vector2(left + 180.0 + 45.0 * i, GROUND_Y - 34.0))

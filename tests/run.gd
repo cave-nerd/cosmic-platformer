@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "wisp_health", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -842,7 +842,7 @@ func test_attack_input():
 
 # Every pad must launch from anywhere on it without hitting anything overhead.
 func test_pads():
-	for level in range(1, 11):
+	for level in range(1, 11) + [15, 25, 35, 45]:
 		gm.checkpoint = 0
 		await load_level(level)
 		await clear_enemies()
@@ -1807,7 +1807,12 @@ func test_log_reader():
 	out.store_string("\n".join([play_log.HEADER, row % "12.5", row % "abc", "t,v,1,Li"]))
 	out.close()
 	var output = []
-	var code = OS.execute("python3", [ProjectSettings.globalize_path("res://tools/read_logs.py"), path], output, true)
+	var code = -1
+	# Windows usually calls it python.
+	for python in ["python3", "python"]:
+		output.clear()
+		code = OS.execute(python, [ProjectSettings.globalize_path("res://tools/read_logs.py"), path], output, true)
+		if code == 0: break
 	check(code == 0 and "Skipped 2 damaged lines" in output[0] and "12" in output[0], "the log reader skips damaged lines: %s" % [output])
 	DirAccess.remove_absolute(path)
 
@@ -1903,6 +1908,55 @@ func hurt(amount: int):
 	player.invincible_timer = 0.0
 	player.take_damage(amount, "spikes")
 	await frames(3)
+
+func test_arenas():
+	for level in range(15, 51, 5):
+		gm.checkpoint = 0
+		await load_level(level)
+		var plan = world.get_node("GameSetup").plan
+		var arena = plan.path.back()
+		var tiers = plan.ledges.filter(func(l): return l.x > arena.x - arena.w / 2.0 and l.get("kind") != "bounce")
+		check(tiers.size() == 3, "level %d arena has %d ledges" % [level, tiers.size()])
+		check(tiers.all(func(l): return absf(l.x - plan.exit_spot.x) > l.w / 2.0 + 40.0), "level %d portal stands clear" % level)
+		var boss = get_nodes_in_group("bosses")[0]
+		boss.set_physics_process(false)
+		for foe in world.get_node("Enemies").get_children():
+			if foe != boss: foe.queue_free()
+		var left = arena.x - arena.w / 2.0
+		tiers.sort_custom(func(a, b): return a.x < b.x)
+		var middle_low = tiers[1].y > tiers[0].y
+		# From the floor on the outside, or from under a side ledge when the middle is the low one.
+		for side in [0, 2]:
+			var start = left + ((400.0 if side == 0 else 800.0) if middle_low else (215.0 if side == 0 else 985.0))
+			var route = [{"kind": "ground", "x": start, "y": LevelPlan.GROUND_Y, "w": 40.0}]
+			route.append_array([tiers[1], tiers[side]] if middle_low else [tiers[side], tiers[1]])
+			await put(player, start, LevelPlan.GROUND_Y)
+			check(await follow(route), "level %d ledges can be climbed from side %d" % [level, side])
+		if not plan.is_boss: continue
+		for tier in tiers:
+			await put(player, tier.x, tier.y)
+			player.invincible_timer = 0.0
+			boss.position.x = tier.x - 250.0
+			boss.direction = 1.0
+			boss._shoot(270.0, Vector2(40, -14), Color.WHITE, Vector2(18, 26))
+			await frames(110)
+			check(player.health == gm.player_health, "level %d shockwave passes under the ledge at %s" % [level, Vector2(tier.x, tier.y)])
+		await put(player, left + 200.0, LevelPlan.GROUND_Y)
+		player.invincible_timer = 0.0
+		boss.position.x = left + 450.0
+		boss.direction = -1.0
+		boss._shoot(270.0, Vector2(40, -14), Color.WHITE, Vector2(18, 26))
+		await frames(110)
+		check(player.health < gm.player_health, "level %d shockwave hits a player on the floor" % level)
+
+func test_wisp_health():
+	for level in range(2, 51):
+		var plan = LevelPlan.new(level)
+		if not plan.foes.any(func(f): return f.kind == "wisp"): continue
+		gm.checkpoint = 0
+		await load_level(level)
+		for foe in world.get_node("Enemies").get_children():
+			if foe.get_script().resource_path.ends_with("/Wisp.gd"): check(foe.health == mini(plan.zone + 1, 3), "level %d wisp has %d health" % [level, foe.health])
 
 func test_exit_death():
 	await clear_enemies()
