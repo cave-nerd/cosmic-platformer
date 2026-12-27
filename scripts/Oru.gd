@@ -11,9 +11,12 @@ const GREETING = [
 	"I am Oru, last of the Sowers. We grew the islands you climbed to get here, back when the stars were quiet.",
 	"When the Void came, we crowned our strongest gardener and gave it a door to keep. You will know it as the Guardian. It has forgotten the flowers.",
 ]
-# For a player who has found every relic.
+# For a player who has found every ember, and every seed.
 const EMBERS = [
 	"And you wear our embers, all ten. We lit one on each island, so that none of them would be alone in the dark.",
+]
+const SEEDS = [
+	"Are those seeds? We dropped ten when we fled the deep, and never dared go back for them. Keep them. They will light the way behind you, so that others can follow.",
 ]
 const REQUEST = [
 	"I can't leave these roots, and three of my lights have wandered off. One sleeps at the top of the great tree. One hides behind falling water. One is lost in the high branches past the lake.",
@@ -63,7 +66,10 @@ func _process(delta: float):
 		_talk(_greeting() + REQUEST, func(): _met = true)
 
 func _greeting() -> Array:
-	return GREETING + (EMBERS if GameManager.relics.size() >= GameManager.RELIC_LEVELS else [])
+	var pages = GREETING.duplicate()
+	if GameManager.embers() == GameManager.RELIC_SET: pages += EMBERS
+	if GameManager.seeds() == GameManager.RELIC_SET: pages += SEEDS
+	return pages
 
 func _talk(pages: Array, after: Callable):
 	_talking = true

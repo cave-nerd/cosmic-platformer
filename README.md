@@ -39,7 +39,7 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 - **Two modes.** Adventure has checkpoints. Rogue gives you one life for the whole run.
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
 - **A shop** between levels where you spend the orbs you collect.
-- **Ten hidden relics**, one in each of the first ten levels. Finding them all earns you something.
+- **Twenty hidden relics**, one in each of the first twenty levels. They come in two sets of ten, and each full set earns you something.
 - **Something older**, for anyone who stops to read the stones.
 - **Practice mode** for jumping straight to any level.
 

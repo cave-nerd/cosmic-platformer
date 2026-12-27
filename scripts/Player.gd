@@ -7,6 +7,7 @@ const Art = preload("res://scripts/Art.gd")
 const Layers = preload("res://scripts/Layers.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
 const Slash = preload("res://scripts/Slash.gd")
+const Trail = preload("res://scripts/Trail.gd")
 
 const SPEED           = 240.0
 const JUMP_VELOCITY   = -520.0
@@ -133,6 +134,7 @@ var _fall_speed: float = 0.0
 var _swing_timer: float = 0.0
 var _swing_weapon: Dictionary = {}
 var _body_sprite: Sprite2D
+var _trail: Line2D
 
 @onready var attack_area:      Area2D          = $AttackArea
 @onready var attack_collision: CollisionShape2D = $AttackArea/AttackCollision
@@ -282,8 +284,11 @@ func _unhandled_input(event):
 		if number >= 0 and number < WEAPONS.size(): _switch_weapon(WEAPONS.keys()[number])
 
 func show_suit():
-	if GameManager.relics.size() >= GameManager.RELIC_LEVELS:
+	if GameManager.embers() == GameManager.RELIC_SET:
 		_body_sprite.self_modulate = Color(1.9, 1.35, 0.45)
+	if GameManager.seeds() == GameManager.RELIC_SET and not _trail:
+		_trail = Trail.new()
+		add_child(_trail)
 
 func bounce(force: float):
 	_dashing = false

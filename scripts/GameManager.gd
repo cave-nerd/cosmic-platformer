@@ -7,8 +7,10 @@ const START_HEALTH = 3
 const START_DASHES = 2
 const MAX_HEALTH = 8
 const MAX_DASHES = 4
-# Levels 1 to 10 each hide one relic. They stay found whatever happens to a run.
-const RELIC_LEVELS = 10
+# Levels 1 to 20 each hide one relic: an ember up to 10, a seed after that.
+# They stay found whatever happens to a run.
+const RELIC_LEVELS = 20
+const RELIC_SET = 10
 # The level from which each weapon can turn up.
 const WEAPON_LEVELS = {"pulse_gun": 1, "void_blade": 1, "nebula_scatter": 11, "star_cannon": 21}
 
@@ -59,6 +61,12 @@ func _ready():
 	relics = range(1, RELIC_LEVELS + 1).filter(func(level): return level in found)
 	garden_found = file.value("relics", "garden", false)
 	best_rogue_level = maxi(clampi(file.value("relics", "best_rogue", 0), 0, LAST_LEVEL + 1), saved_level("rogue"))
+
+func embers() -> int:
+	return relics.filter(func(level): return level <= RELIC_SET).size()
+
+func seeds() -> int:
+	return relics.size() - embers()
 
 func find_relic(level: int):
 	if level in relics: return

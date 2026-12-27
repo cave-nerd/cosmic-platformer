@@ -174,11 +174,11 @@ When the Dagger is equipped:
 
 ## Relics
 
-- Levels 1–10 each hide one relic: on a side ledge, above the camera or behind a fake wall that fades when walked into
+- Levels 1–20 each hide one relic: on a side ledge, out of view, under an island or behind a fake wall that fades when walked into. Levels 1–10 hide embers, levels 11–20 seeds
 - Relics are saved apart from the runs, so they survive dying, new games and Rogue. They also count in practice
-- The title shows the total, the practice list marks levels with a star, and the shop says whether the level's relic was found
-- Finding all ten turns the suit gold
-- They are embers the Sowers lit on their islands. Oru says so to a player who has all ten
+- The title counts both sets, the practice list marks levels with a star, and the shop says whether the level's relic was found
+- All ten embers turn the suit gold. All ten seeds leave a trail of starlight behind the player (`Trail.gd`). Neither changes how the game plays
+- The Sowers lit the embers on their islands and dropped the seeds when they fled the deep. Oru speaks of each set to a player who has all of it
 
 ---
 

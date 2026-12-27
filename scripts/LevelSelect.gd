@@ -42,7 +42,7 @@ func _ready():
 		garden.add_theme_color_override("font_color", Color(0.6, 1.0, 0.65))
 		garden.pressed.connect(func(): chosen.emit(HandmadeLevels.GARDEN))
 		_page.add_child(garden)
-	_label("Red numbers are boss levels, a star means you found its relic      [Esc / B]  Back", 590, 16)
+	_label("Red numbers are boss levels, a star means its relic is found      [Esc / B]  Back", 590, 16)
 
 func _label(text: String, y: float, font_size: int) -> Label:
 	var label = Label.new()

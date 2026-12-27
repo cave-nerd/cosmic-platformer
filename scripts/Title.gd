@@ -39,7 +39,7 @@ func _ready():
 		add_child(spr)
 
 	_label("COSMIC PLATFORMER", 60, 56, Color(0.75, 0.9, 1.0))
-	var finds = "Relics %d of %d" % [GameManager.relics.size(), GameManager.RELIC_LEVELS]
+	var finds = "Embers %d of %d      Seeds %d of %d" % [GameManager.embers(), GameManager.RELIC_SET, GameManager.seeds(), GameManager.RELIC_SET]
 	if GameManager.garden_found: finds += "      Garden found"
 	_label(finds, 134, 18, Color(1.0, 0.85, 0.35))
 	_add_panel("adventure", Vector2(222, 390))

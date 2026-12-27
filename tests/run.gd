@@ -5,7 +5,7 @@ const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -733,6 +733,56 @@ func test_relics():
 	await put(player, wall.position.x, 280)
 	await frames(20)
 	check(wall.modulate.a < 0.5, "the secret wall fades around the player")
+
+# There with real jumps, and back to the main route where falling would be the only other way out.
+func test_seeds():
+	var routes = {
+		11: [[2760, 540], [2950, 540], [3135, 540]],
+		12: [[3325, 300], [3500, 560], [3310, 545]],
+		13: [[2460, 300], [2290, 490]],
+		14: [[2780, 340], [2650, 180], [2960, 58], [3140, -2], [3320, 68]],
+		15: [[700, 220], [400, 90], [240, -70]],
+		16: [[2000, 220], [1840, 370], [1990, 510]],
+		17: [[3235, 10], [3070, -120], [3220, -260]],
+		18: [[1270, -20], [1100, -150], [1260, -290]],
+		19: [[2830, -210], [2680, -300], [2540, -350], [2390, -390]],
+		20: [[1160, 150], [1140, 440]],
+	}
+	var ways_back = {
+		11: [[3135, 540], [2950, 540]],
+		12: [[3310, 545], [3500, 560], [3715, -190], [3880, 100]],
+		13: [[2290, 490], [2460, 300]],
+		16: [[1990, 510], [1840, 370], [2000, 220]],
+		20: [[1140, 440], [1300, 270]],
+	}
+	gm.relics = range(1, 11)
+	for level in routes:
+		gm.checkpoint = 0
+		await load_level(level)
+		check(player._trail == null, "level %d no starlight before the last seed" % level)
+		check(await climb_free(routes[level]), "level %d seed can be reached" % level)
+		check(level in gm.relics, "level %d climb finds the seed" % level)
+		if level in ways_back: check(await climb_free(ways_back[level]), "level %d seed can be left" % level)
+	check(gm.embers() == 10 and gm.seeds() == 10, "both sets are counted apart")
+	check(player._trail != null, "the last seed brings the starlight")
+	await put(player, 200, 460)
+	check(player._trail.get_point_count() <= 4, "a respawn cuts the trail short")
+	await load_level(1)
+	check(player._trail != null and player._body_sprite.self_modulate != Color.WHITE, "both rewards are worn on every level")
+	gm.relics = range(11, 21)
+	await load_level(1)
+	check(player._trail != null and player._body_sprite.self_modulate == Color.WHITE, "seeds alone don't turn the suit gold")
+	gm.relics = []
+
+# Like climb, but spots that match no foothold are places on the floor.
+func climb_free(spots: Array) -> bool:
+	var plan = world.get_node("GameSetup").plan
+	await clear_enemies()
+	var route = spots.map(func(spot):
+		var footholds = (plan.path + plan.ledges).filter(func(f): return f.x == spot[0] and f.y == spot[1])
+		return footholds[0] if footholds else {"kind": "ground", "x": spot[0], "y": spot[1], "w": 60.0})
+	await put(player, route[0].x, route[0].y - 10.0)
+	return await follow(route)
 
 func lone_foe(file: String, x: float) -> Node:
 	await clear_enemies()
@@ -1819,13 +1869,13 @@ func test_log_reader():
 	DirAccess.remove_absolute(path)
 
 func test_embers():
-	for found in [9, 10]:
+	for found in [9, 10, 20]:
 		gm.relics = range(1, found + 1)
 		await load_garden()
 		await put(player, all_of("Oru.gd")[0].position.x - 60.0, 468)
 		await frames(10)
 		var pages = " ".join(find_script("Dialogue.gd")._pages)
-		check(("embers" in pages) == (found == 10), "Oru speaks of the embers only to a player with all ten, %d" % found)
+		check(("embers" in pages) == (found >= 10) and ("seeds" in pages) == (found == 20), "Oru speaks of the embers and seeds only to a player with all ten, %d" % found)
 		await read_all()
 	gm.relics = []
 
