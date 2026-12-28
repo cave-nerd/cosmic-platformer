@@ -1,6 +1,8 @@
 extends CharacterBody2D
 
 signal died
+# The first jump since standing on something, even just past its edge.
+signal jumped
 
 const Burst = preload("res://scripts/Burst.gd")
 const Relics = preload("res://scripts/Relics.gd")
@@ -10,6 +12,7 @@ const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
 const Slash = preload("res://scripts/Slash.gd")
 const Trail = preload("res://scripts/Trail.gd")
+const Halo = preload("res://scripts/Halo.gd")
 
 const SPEED           = 240.0
 const JUMP_VELOCITY   = -520.0
@@ -92,6 +95,7 @@ var health: float    = 3.0
 var attack_cooldown  = 0.0
 var invincible_timer = 0.0
 var jumps_remaining  = 2
+var _stood: bool     = false
 var _facing          = 1.0
 var level_width      = 3800.0
 
@@ -142,6 +146,7 @@ var _swing_weapon: Dictionary = {}
 var _body: PlayerBody
 var _trail: Line2D
 var _footsteps: Node2D
+var _halo: Node2D
 # The colour of the sparks its weapons throw, once every keepsake is found.
 var _sparks
 var _vine: Node2D
@@ -172,6 +177,7 @@ func _physics_process(delta):
 			velocity.y += GRAVITY * delta
 		else:
 			jumps_remaining = 2
+			_stood = true
 			_flung = false
 			# A short rest first, or dashing over and over would never leave the player open.
 			if _dash_rest <= 0.0: dash_charges = max_dash_charges
@@ -200,11 +206,14 @@ func _physics_process(delta):
 			_wall_jump_lock = WALL_JUMP_LOCK
 			_flung = false
 			_wall_sliding = false
+			_stood = false
 			jumps_remaining = 1
 			Sound.play("wall_jump")
 		else:
 			Sound.play("jump" if jumps_remaining == 2 else "double_jump")
 			if jumps_remaining == 1: Burst.at(get_tree(), global_position, Color(0.5, 0.95, 1.0, 0.8), 8, 100.0)
+			if _stood: jumped.emit()
+			_stood = false
 			velocity.y      = JUMP_VELOCITY if jumps_remaining == 2 else JUMP2_VELOCITY
 			jumps_remaining -= 1
 
@@ -312,18 +321,32 @@ func show_suit():
 		_footsteps = Footsteps.new()
 		add_child(_footsteps)
 	if GameManager.has_set(3): _sparks = Relics.SETS[3].color
+	if GameManager.has_set(4) and not _halo:
+		_halo = Halo.new()
+		add_child(_halo)
 
 func bounce(force: float):
+	Sound.play("bounce")
+	_throw_up(force)
+
+func catch_star(force: float):
+	Sound.play("star")
+	# Never slower than the jump that reached it.
+	_throw_up(maxf(force, -velocity.y))
+	dash_charges = max_dash_charges
+
+func _throw_up(force: float):
 	_release_vine()
 	_dashing = false
 	_jump_buffer = 0.0
 	velocity.y = -force
-	Sound.play("bounce")
 	jumps_remaining = 2
+	_stood = false
 
 func hold_vine(vine: Node2D) -> bool:
 	if _vine or _dashing or is_on_floor() or health <= 0: return false
 	_vine = vine
+	_stood = false
 	_wall_jump_lock = 0.0
 	_jump_buffer = 0.0
 	Sound.play("vine")
@@ -357,6 +380,7 @@ func _release_vine():
 func lift(speed: float, delta: float):
 	if _dashing or _vine: return
 	if velocity.y > JUMPING_OUT: jumps_remaining = 2
+	_stood = false
 	if velocity.y > -speed: velocity.y = move_toward(velocity.y, -speed, 3600.0 * delta)
 
 func respawn(point: Vector2):

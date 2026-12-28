@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "relic_stories", "belt", "anvil", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -34,6 +34,12 @@ func load_level(level: int):
 	await frames(4)
 	world = current_scene
 	player = world.get_node("Player")
+
+# All but the boss.
+func clear_foes():
+	for e in world.get_node("Enemies").get_children():
+		if not e.is_in_group("bosses"): e.queue_free()
+	await frames(2)
 
 func clear_enemies():
 	for e in world.get_node("Enemies").get_children(): e.queue_free()
@@ -633,7 +639,7 @@ func test_sounds():
 		for call in pattern.search_all(FileAccess.get_file_as_string("res://scripts/" + file)):
 			for found in names.search_all(call.get_string(1)): used[found.get_string(1)] = true
 	used.erase("dagger")
-	for track in ["title", "zone1", "zone2", "zone3", "zone4", "zone5", "boss", "garden"]: used["music_" + track] = true
+	for track in ["title", "zone1", "zone2", "zone3", "zone4", "zone5", "boss", "garden", "home"]: used["music_" + track] = true
 	check(used.size() > 30, "found the sounds in use")
 	for id in used: check(ResourceLoader.exists("res://sounds/%s.wav" % id), "sound %s exists" % id)
 	var sound = root.get_node("Sound")
@@ -659,7 +665,7 @@ func test_plans():
 
 # Top left and size of everything solid in a plan. Movers cover their whole path.
 func solids(plan) -> Array:
-	return (plan.path + plan.ledges).filter(func(f): return f.get("kind") not in ["bounce", "draft", "vine"]).map(func(f):
+	return (plan.path + plan.ledges).filter(func(f): return f.get("kind") not in ["bounce", "draft", "vine", "star"]).map(func(f):
 		var h = {"block": f.get("h", 0.0), "ground": 32.0, "mover": 16.0, "crumble": 14.0}.get(f.get("kind"), 18.0)
 		var rect = Rect2(f.x - f.w / 2.0, f.y, f.w, h)
 		if f.get("kind") == "mover": rect = rect.merge(Rect2(rect.position + f.travel, rect.size))
@@ -674,7 +680,7 @@ func within_reach(from: Dictionary, spot: Vector2, half_width: float) -> bool:
 		return absf(spot.x - start.x) - half_width - from.w / 2.0 <= 200.0 and start.y - spot.y <= rise)
 
 func test_handmade():
-	for level in [0] + range(2, 41):
+	for level in [0] + range(2, 51):
 		var plan = LevelPlan.new(level)
 		var pieces = plan.path + plan.ledges
 		var boxes = solids(plan)
@@ -924,7 +930,7 @@ func test_relic_stories():
 	var menu = find_script("RelicMenu.gd")
 	check(menu != null, "R opens the relics")
 	var buttons = menu._page.get_children().filter(func(n): return n is Button)
-	check(buttons.size() == 40 and buttons[1].text == "Tolle's Ember" and buttons[2].text == "Level 3", "found relics are named, the others are not")
+	check(buttons.size() == 50 and buttons[1].text == "Tolle's Ember" and buttons[2].text == "Level 3", "found relics are named, the others are not")
 	check("level 1" in menu._story.text, "the first is in focus")
 	await press(KEY_DOWN)
 	check("Tolle built the bridge" in menu._story.text, "moving down tells the next story, got %s" % menu._story.text)
@@ -1192,13 +1198,15 @@ func test_pad_start():
 	await press_pad(JOY_BUTTON_START)
 	await frames(5)
 	check(not paused and gm.current_level == 2, "Start leaves the shop without pausing the next level")
-	await load_level(50)
-	get_nodes_in_group("bosses")[0].die()
+	await sit_down()
+	await frames(400)
+	await read_all()
 	await frames(3)
-	await go_to_exit()
+	check(ending_shown() != null, "the ending is shown")
 	await press_pad(JOY_BUTTON_START)
-	await frames(5)
-	check(not paused and gm.current_level == 1, "Start leaves the victory screen without pausing")
+	await press_pad(JOY_BUTTON_START)
+	await frames(6)
+	check(not paused and current_scene.name == "Title", "Start leaves the ending for the title without pausing")
 
 func test_orphans():
 	await clear_enemies()
@@ -1327,6 +1335,10 @@ func load_garden():
 
 func all_of(file: String) -> Array:
 	return world.get_node("GameSetup").get_children().filter(func(n): return n.get_script() and n.get_script().resource_path.ends_with("/" + file))
+
+# Wherever they stand in the level.
+func pieces(file: String) -> Array:
+	return world.find_children("*", "", true, false).filter(func(n): return n.get_script() and n.get_script().resource_path.ends_with("/" + file))
 
 func strike(bud: Node2D):
 	await put(player, bud.global_position.x - 34.0, bud.global_position.y - 2.0)
@@ -1624,7 +1636,7 @@ func test_garden_log():
 	check(rows.any(func(r): return r[6] == "fall") and rows.all(func(r): return r[5] == "0"), "the garden is logged apart from level 7")
 
 func test_stones():
-	for level in [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20] + range(21, 41):
+	for level in [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20] + range(21, 51):
 		var plan = LevelPlan.new(level)
 		check(plan.stones.size() == 1, "level %d has a stone" % level)
 		for stone in plan.stones:
@@ -1633,10 +1645,11 @@ func test_stones():
 
 func test_practice_victory():
 	gm.start_practice(50)
-	await load_level(50)
-	get_nodes_in_group("bosses")[0].die()
+	await sit_down()
+	await frames(400)
+	await read_all()
 	await frames(3)
-	await go_to_exit()
+	await press(KEY_ENTER)
 	await press(KEY_ENTER)
 	await frames(5)
 	check(current_scene.name == "Title" and not gm.practice and not paused, "winning in practice returns to the title")
@@ -1661,7 +1674,7 @@ func test_shop_pace():
 	check(maxed_at == 0 or maxed_at >= 6, "even a perfect player isn't maxed before level 6, was at %d" % maxed_at)
 
 func test_boss_names():
-	for item in [[5, "Nebula Sentinel"], [10, "Void Guardian"], [25, "Grown Watchman"], [30, "The First Gardener"], [35, "The First Watchman"], [40, "Keeper of the Fires"], [45, "Nebula Sentinel"]]:
+	for item in [[5, "Nebula Sentinel"], [10, "Void Guardian"], [25, "Grown Watchman"], [30, "The First Gardener"], [35, "The First Watchman"], [40, "Keeper of the Fires"], [45, "The Last Watchman"], [50, "The Void"]]:
 		await load_level(item[0])
 		check(get_nodes_in_group("bosses")[0].display_name == item[1], "level %d is guarded by %s" % item)
 
@@ -1774,25 +1787,6 @@ func test_veil_swap():
 		check(player.current_weapon == "dagger" and not player.misty_veil_active, "%s shows the player after a swap" % weapon)
 		await frames(40)
 		check(player.misty_veil_active, "the veil comes back")
-
-func test_plan_layout():
-	for level in range(41, 51):
-		var plan = LevelPlan.new(level)
-		var boxes = plan.ledges.map(func(l): return Rect2(l.x - l.w / 2.0, l.y, l.w, l.get("h", 18.0)))
-		for i in boxes.size():
-			for j in i:
-				check(not is_trap(boxes[i], boxes[j]), "level %d has a slot the player can get stuck in at %s" % [level, boxes[i]])
-				check(not boxes[i].grow(8.0).intersects(boxes[j]), "level %d ledges overlap at %s" % [level, boxes[i]])
-			for laser in plan.lasers:
-				check(not boxes[i].grow(8.0).intersects(Rect2(laser.pos.x - 4.0, laser.pos.y, 8.0, 186.0)), "level %d laser cuts a ledge at %s" % [level, laser.pos])
-		for i in plan.foes.size():
-			var foe = plan.foes[i]
-			for spike in plan.spikes:
-				check(absf(foe.pos.x - spike.pos.x) > spike.w / 2.0 + 16.0, "level %d foe stands in spikes at %s" % [level, foe.pos])
-			for j in i:
-				check(foe.pos.distance_to(plan.foes[j].pos) > 40.0, "level %d two foes at %s" % [level, foe.pos])
-			if foe.kind == "wisp": continue
-			check(plan.path.any(func(f): return absf(foe.pos.x - f.x) <= f.w / 2.0 - 10.0 and absf(f.y - 4.0 - foe.pos.y) < 1.0), "level %d foe stands on something at %s" % [level, foe.pos])
 
 func test_foes_and_spikes():
 	for level in [2, 4, 7, 23, 34, 45]:
@@ -1998,10 +1992,10 @@ func test_rogue_best():
 	check(texts.any(func(t): return "Best: level 7" in t), "the title shows it")
 	gm.mode = "rogue"
 	gm.current_level = 50
-	await load_level(50)
-	get_nodes_in_group("bosses")[0].die()
+	await sit_down()
+	await frames(400)
+	await read_all()
 	await frames(3)
-	await go_to_exit()
 	check(gm.best_rogue_level == 51, "beating rogue counts too")
 
 func test_extras():
@@ -2190,13 +2184,13 @@ func test_log_reader():
 	DirAccess.remove_absolute(path)
 
 func test_embers():
-	for found in [9, 10, 20, 30, 40]:
+	for found in [9, 10, 20, 30, 40, 50]:
 		gm.relics = range(1, found + 1)
 		await load_garden()
 		await put(player, all_of("Oru.gd")[0].position.x - 60.0, 468)
 		await frames(10)
 		var pages = " ".join(find_script("Dialogue.gd")._pages)
-		check(("embers" in pages) == (found >= 10) and ("seeds" in pages) == (found >= 20) and ("song" in pages) == (found >= 30) and ("hook" in pages) == (found == 40), "Oru speaks of each set only to a player with all of it, %d" % found)
+		check(("embers" in pages) == (found >= 10) and ("seeds" in pages) == (found >= 20) and ("song" in pages) == (found >= 30) and ("hook" in pages) == (found >= 40) and ("letters" in pages) == (found == 50), "Oru speaks of each set only to a player with all of it, %d" % found)
 		await read_all()
 	gm.relics = []
 
@@ -2334,44 +2328,30 @@ func hurt(amount: int):
 	await frames(3)
 
 func test_arenas():
-	for level in range(45, 51, 5):
+	var routes = {
+		45: [[2170, 468], [2300, 330], [2145, 215], [2300, 90]],
+		50: [[2300, 468], [2440, 345], [2260, 220], [2080, 95]],
+	}
+	for level in routes:
 		gm.checkpoint = 0
 		await load_level(level)
-		var plan = world.get_node("GameSetup").plan
-		var arena = plan.path.back()
-		var tiers = plan.ledges.filter(func(l): return l.x > arena.x - arena.w / 2.0 and l.get("kind") != "bounce")
-		check(tiers.size() == 3, "level %d arena has %d ledges" % [level, tiers.size()])
-		check(tiers.all(func(l): return absf(l.x - plan.exit_spot.x) > l.w / 2.0 + 40.0), "level %d portal stands clear" % level)
 		var boss = get_nodes_in_group("bosses")[0]
 		boss.set_physics_process(false)
-		for foe in world.get_node("Enemies").get_children():
-			if foe != boss: foe.queue_free()
-		var left = arena.x - arena.w / 2.0
-		tiers.sort_custom(func(a, b): return a.x < b.x)
-		var middle_low = tiers[1].y > tiers[0].y
-		# From the floor on the outside, or from under a side ledge when the middle is the low one.
-		for side in [0, 2]:
-			var start = left + ((400.0 if side == 0 else 800.0) if middle_low else (215.0 if side == 0 else 985.0))
-			var route = [{"kind": "ground", "x": start, "y": LevelPlan.GROUND_Y, "w": 40.0}]
-			route.append_array([tiers[1], tiers[side]] if middle_low else [tiers[side], tiers[1]])
-			await put(player, start, LevelPlan.GROUND_Y)
-			check(await follow(route), "level %d ledges can be climbed from side %d" % [level, side])
-		if not plan.is_boss: continue
-		for tier in tiers:
-			await put(player, tier.x, tier.y)
-			player.invincible_timer = 0.0
-			boss.position.x = tier.x - 250.0
-			boss.direction = 1.0
-			boss._shoot(270.0, Vector2(40, -14), Color.WHITE, Vector2(18, 26))
-			await frames(110)
-			check(player.health == gm.player_health, "level %d shockwave passes under the ledge at %s" % [level, Vector2(tier.x, tier.y)])
-		await put(player, left + 200.0, LevelPlan.GROUND_Y)
+		boss.position.x += 300.0
+		check(await climb_free(routes[level]), "level %d arena can be climbed" % level)
+	await load_level(50)
+	await clear_foes()
+	var boss = get_nodes_in_group("bosses")[0]
+	boss.set_physics_process(false)
+	for spot in [[2080, 345, true], [2440, 345, true], [2800, 345, true], [2000, 468, false]]:
+		await put(player, spot[0], spot[1])
+		player.health = gm.player_health
 		player.invincible_timer = 0.0
-		boss.position.x = left + 450.0
-		boss.direction = -1.0
+		boss.position.x = spot[0] - 250.0
+		boss.direction = 1.0
 		boss._shoot(270.0, Vector2(40, -14), Color.WHITE, Vector2(18, 26))
 		await frames(110)
-		check(player.health < gm.player_health, "level %d shockwave hits a player on the floor" % level)
+		check((player.health == gm.player_health) == spot[2], "a shockwave only hits a player on the floor, at %s" % [spot])
 
 func test_updraft():
 	await load_level(12)
@@ -2402,7 +2382,7 @@ func test_updraft():
 	check(player.global_position.y < last.y - 10.0 and player.jumps_remaining == 1, "a jump out of a draft costs a jump, %d left" % player.jumps_remaining)
 
 func test_lanterns():
-	for level in [13, 18, 28, 38]:
+	for level in [13, 18, 28, 38, 48]:
 		gm.checkpoint = 0
 		gm.mode = "adventure"
 		await load_level(level)
@@ -2640,9 +2620,11 @@ func test_levels_0(): await cross_levels(2)
 func test_levels_1(): await cross_levels(3)
 func test_levels_2(): await cross_levels(4)
 func test_levels_3(): await cross_levels(5)
+func test_levels_4(): await cross_levels(6)
+func test_levels_5(): await cross_levels(7)
 
 func cross_levels(first: int):
-	for level in range(first, 51, 4):
+	for level in range(first, 51, 6):
 		gm.checkpoint = 0
 		await load_level(level)
 		check(world.get_node("Enemies").get_child_count() > 0, "level %d has enemies" % level)
@@ -2654,13 +2636,167 @@ func cross_levels(first: int):
 		check(gm.checkpoint == world.get_node("GameSetup").spots.size() - 1, "level %d passes every checkpoint" % level)
 		print("level %d: %s in %ds, %d falls, %dpx" % [level, "ok" if done else "STUCK", (Engine.get_physics_frames() - start) / 60, bot.falls, player.level_width])
 
-func test_victory():
+# Beats the last boss and stands beside what is left of it.
+func sit_down() -> Node:
 	gm.checkpoint = 0
 	await load_level(50)
+	await clear_foes()
+	await put(player, 2500, 468)
 	get_nodes_in_group("bosses")[0].die()
 	await frames(3)
-	await go_to_exit()
-	check(paused and gm.current_level == 50, "victory screen after level 50")
+	var the_void = pieces("TheVoid.gd")[0]
+	await put(player, the_void.position.x - 60.0, 468)
+	return the_void
+
+func ending_shown() -> Node:
+	return find_script("Ending.gd")
+
+func test_victory():
+	gm.endings = []
+	gm.current_level = 50
+	gm.save_run()
+	await sit_down()
+	check(world.get_node_or_null("LevelExit") == null, "the last level has no portal")
+	await frames(400)
+	check(paused and find_script("Dialogue.gd") != null, "staying makes it speak")
+	await read_all()
+	await frames(3)
+	check(paused and ending_shown() != null, "the game ends with a picture")
+	await press(KEY_ENTER)
+	check(ending_shown() != null, "the first press only hurries the words")
 	await press(KEY_ENTER)
 	await frames(5)
-	check(gm.current_level == 1 and not paused, "play again starts over")
+	check(current_scene.name == "Title" and not paused, "then it goes back to the title")
+	check(gm.endings == ["listener"], "the ending is remembered, got %s" % [gm.endings])
+	check(gm.saved_level("adventure") == 50, "an adventure can go back and end another way")
+	gm.endings = []
+	gm._ready()
+	check(gm.endings == ["listener"], "endings are saved")
+	gm.endings = []
+	gm._save_finds()
+	gm.reset()
+
+func test_endings():
+	for item in [["listener", 29, true], ["song", 30, false], ["home", 30, true]]:
+		gm.relics = range(21, 21 + 10) if item[1] == 30 else range(21, 30)
+		gm.heartseed = item[2]
+		var the_void = await sit_down()
+		check(the_void.ending_of_staying() == item[0], "chimes and seed lead to %s" % item[0])
+		await frames(400)
+		await read_all()
+		await frames(3)
+		check(item[0] in gm.endings, "staying ends in %s, got %s" % [item[0], gm.endings])
+		check(root.get_node("Sound").track == ("garden" if item[0] == "listener" else "home"), "%s has its music" % item[0])
+		paused = false
+	gm.relics = []
+	gm.heartseed = false
+	gm.mode = "rogue"
+	gm.current_level = 50
+	gm.save_run()
+	await sit_down()
+	await frames(400)
+	await read_all()
+	await frames(3)
+	check(gm.saved_level("rogue") == 0, "a rogue run is over once it has ended")
+	paused = false
+	gm.mode = "adventure"
+	gm.endings = []
+	gm._save_finds()
+
+func test_the_void():
+	gm.endings = []
+	gm.checkpoint = 0
+	await load_level(50)
+	await clear_foes()
+	Input.action_press("attack")
+	get_nodes_in_group("bosses")[0].die()
+	await frames(3)
+	var the_void = pieces("TheVoid.gd")[0]
+	await put(player, the_void.position.x - 45.0, 468)
+	player._facing = 1.0
+	await frames(240)
+	check(the_void._strikes == 0 and ending_shown() == null, "a button still held from the fight decides nothing")
+	Input.action_release("attack")
+	await frames(200)
+	check(the_void._stayed > 0.5 and not the_void._done, "putting the weapon away starts the wait")
+	for i in 3:
+		player._facing = 1.0
+		await press(KEY_Z)
+		await frames(20)
+		check(the_void._strikes == i + 1, "strike %d counts once, got %d" % [i + 1, the_void._strikes])
+		if i < 2: check(the_void._stayed == 0.0 and ending_shown() == null, "a strike ends the wait, not the game")
+		await frames(40)
+	check(ending_shown() != null and gm.endings == ["dark"], "the third strike ends it, got %s" % [gm.endings])
+	paused = false
+	the_void = await sit_down()
+	await put(player, the_void.position.x - 400.0, 468)
+	await frames(400)
+	check(the_void._stayed == 0.0, "nothing happens from afar")
+	gm.endings = []
+	gm._save_finds()
+
+func test_star():
+	await load_level(41)
+	await clear_enemies()
+	var star = pieces("SkyStar.gd")[0]
+	player.dash_charges = 0
+	player.jumps_remaining = 0
+	player.global_position = star.global_position + Vector2(0, -40)
+	player.velocity = Vector2(0, 100)
+	await frames(12)
+	check(player.velocity.y < 0.0 and player.jumps_remaining == 2 and player.dash_charges == player.max_dash_charges, "a star throws the player up and gives everything back")
+	check(star.rest > 0.0, "then it rests")
+	await frames(110)
+	check(star.rest <= 0.0, "and wakes again")
+
+func test_turning_sky():
+	await load_level(42)
+	await clear_enemies()
+	var plates = pieces("SkyPlate.gd")
+	var day = plates.filter(func(p): return p.is_solid())
+	check(day.size() > 2 and day.size() < plates.size() and day.all(func(p): return p._is_day), "a level starts by day")
+	await put(player, 300, 460)
+	await frames(20)
+	await tap_jump()
+	await frames(4)
+	check(plates.all(func(p): return p.is_solid() == not p._is_day), "a jump brings the night")
+	await tap_jump()
+	await frames(4)
+	check(plates.all(func(p): return p.is_solid() == not p._is_day), "a second jump in the air does not")
+	await frames(120)
+	player.bounce(600.0)
+	await frames(100)
+	check(plates.all(func(p): return p.is_solid() == not p._is_day), "nor does being thrown")
+	player.global_position = Vector2(300, 300)
+	player.velocity = Vector2.ZERO
+	await frames(60)
+	player.global_position = Vector2(868, 440)
+	await frames(1)
+	check(not player.is_on_floor(), "just past the edge")
+	await tap_jump()
+	await frames(4)
+	check(plates.all(func(p): return p.is_solid() == p._is_day), "a jump just past the edge still turns the sky")
+	for level in range(41, 51):
+		var plan = LevelPlan.new(level)
+		for i in range(1, plan.path.size()):
+			var pair = [plan.path[i - 1], plan.path[i]]
+			if pair.all(func(f): return f.kind == "turn"): check(pair[0].day != pair[1].day, "level %d neighbours trade places at %s" % [level, pair[1].x])
+
+func test_letters():
+	gm.relics = range(1, 41)
+	await collect({
+		41: [[2520, 130], [2670, 30], [2810, -60], [2950, -140]],
+		42: [[2980, 0], [3130, -100], [3270, -190], [3410, -260]],
+		43: [[2760, -470], [2910, -570], [3050, -660], [3190, -740]],
+		44: [[2710, -130], [2860, -230], [3000, -320], [3140, -400]],
+		45: [[1270, 260], [1420, 340], [1270, 415], [1120, 495]],
+		46: [[3290, 160], [3440, 60], [3580, -30], [3720, -110]],
+		47: [[2700, -110], [2850, -210], [2990, -300], [3130, -380]],
+		48: [[2900, -10], [3050, -110], [3190, -200], [3330, -270]],
+		49: [[2700, -20], [2850, -120], [2990, -210], [3130, -290]],
+		50: [[990, 220], [1140, 120], [1280, 30], [1420, -50]],
+	}, {45: [[1120, 495], [1270, 415], [1420, 340]]}, "_halo")
+	check(gm.has_set(4) and player._halo != null, "the last letter brings the stars")
+	check(gm.relics.size() == gm.RELIC_LEVELS, "that makes fifty")
+	gm.relics = []
+

@@ -15,6 +15,9 @@ const SETS = [
 	{"one": "Keepsake", "many": "Keepsakes", "color": Color(1.0, 0.58, 0.3),
 		"about": "Left on hooks by the forge door.",
 		"reward": "Your weapons throw sparks"},
+	{"one": "Letter", "many": "Letters", "color": Color(0.8, 0.84, 1.0),
+		"about": "Written before they lay down.",
+		"reward": "Stars circle your head"},
 ]
 const STORIES = [
 	["Ana's Ember", "Ana lit the first one, so that whoever came next would know somebody had."],
@@ -57,6 +60,16 @@ const STORIES = [
 	["Pell's Compass", "It points up. By then, so did everybody."],
 	["Sanna's Plumb Line", "Sanna let it down to see how deep the dark was. It came back with a flower tied to it."],
 	["The Gardener's Gloves", "Far too big for anyone here. Nobody would say whose they were, or move them."],
+	["Ana's Letter", "To whoever comes next: I have lit something for you. It is the one on the left."],
+	["Tolle's Letter", "I have taken the stair up. I am sorry about the stair."],
+	["Wren's Letter", "Counted us one last time. Nine, with the chair we keep for Oru."],
+	["Dov's Letter", "The song wants one more voice than we have. I have left the gap in."],
+	["Ister's Letter", "Dear watchman: sit, if you like. You were always allowed."],
+	["Kesh's Letter", "From up here you can see the garden. It is very small, and still green."],
+	["The Unsent Letter", "Oru, we waited as long as we knew how. Look up, some evening."],
+	["Pell's Letter", "I let go of the last island today, and for once it stayed."],
+	["Sanna's Letter", "I asked the dark how deep it was. It said nobody had ever asked."],
+	["The Other Letter", "It is not in any of their hands. It says: please come and sing again."],
 ]
 
 static func set_of(level: int) -> int:

@@ -43,6 +43,14 @@ func setup(level: int, theme: Dictionary, start_y: float):
 		_add_row(0.34, _foundry(110.0, 260.0, 0.20))
 		_drift_past(Color(1.0, 0.6, 0.2, 0.6), 40, Vector2(3, -14))
 		return
+	if GameManager.get_zone() == 5:
+		# Spires that stand on nothing but cloud.
+		_add_row(0.02, _stars())
+		_add_row(0.20, _ruins(150.0, 360.0, 0.10))
+		_add_row(0.30, _hills(560.0, 26.0, _shade(0.17)))
+		_add_row(0.44, _hills(610.0, 34.0, _shade(0.24)))
+		_drift_past(Color(0.9, 0.92, 1.0, 0.5), 36, Vector2(-3, 2))
+		return
 	_add_row(0.22, _ruins(150.0, 330.0, 0.13))
 	_add_row(0.40, _ruins(70.0, 210.0, 0.21))
 

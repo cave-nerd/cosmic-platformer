@@ -3,7 +3,6 @@ extends Area2D
 const Art = preload("res://scripts/Art.gd")
 const Layers = preload("res://scripts/Layers.gd")
 const OrbShop = preload("res://scripts/OrbShop.gd")
-const VictoryScreen = preload("res://scripts/VictoryScreen.gd")
 
 var _t: float = 0.0
 var _portal: Sprite2D
@@ -50,18 +49,14 @@ func _finish_level(player):
 	# Nothing may kill the player in the same moment.
 	player.invincible_timer = maxf(player.invincible_timer, 1.0)
 	PlayLog.add("clear", player.position.x, "health %s orbs %d" % [player.health, GameManager.orb_count])
-	Sound.play("victory" if GameManager.current_level >= GameManager.LAST_LEVEL else "level_clear")
+	Sound.play("level_clear")
 	GameManager.player_health = player.health
 	GameManager.owned_weapons = player.owned_weapons.duplicate()
 	GameManager.next_speed_mult = 1.0
 	GameManager.next_damage_mult = 1
-	if GameManager.current_level >= GameManager.LAST_LEVEL:
-		GameManager.note_rogue_level(GameManager.LAST_LEVEL + 1)
-		get_tree().current_scene.add_child(VictoryScreen.new())
-	else:
-		var shop = OrbShop.new()
-		get_tree().current_scene.add_child(shop)
-		shop.shop_closed.connect(_advance)
+	var shop = OrbShop.new()
+	get_tree().current_scene.add_child(shop)
+	shop.shop_closed.connect(_advance)
 
 func _advance():
 	GameManager.advance_level()

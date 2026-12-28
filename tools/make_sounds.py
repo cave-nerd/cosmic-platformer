@@ -114,6 +114,7 @@ def effects(r):
         "rustle": lambda: mix(*[(i * 0.06, noise(0.09, 0.4, (0.5, 0.15), rng=r)) for i in range(3)]),
         "anvil": lambda: mix(tone([1180], 0.7, "bell", 0.35), tone([1873], 0.5, "bell", 0.22), tone([2790], 0.3, "bell", 0.14), noise(0.05, 0.6, (0.8, 0.3), rng=r)),
         "cool": lambda: noise(0.45, 0.5, (0.7, 0.12), 1.6, r),
+        "star": lambda: notes([1319, 1976, 2637], 0.045, 0.45, "bell", 0.26),
         "lantern": lambda: notes([523, 784, 1175], 0.08, 0.5, "bell", 0.28),
         "deflect": lambda: notes([1400, 2100], 0.04, 0.2, "bell", 0.35),
         "hit": lambda: mix(noise(0.08, 0.7, (0.6, 0.2), rng=r), tone([240, 130], 0.09, "square", 0.3)),
@@ -225,7 +226,8 @@ GARDEN_TUNE = [
 ]
 
 
-def garden_music():
+# Sung, it is the same tune with two voices humming along: the song as it was meant to be.
+def garden_music(sung=False):
     beat = 60 / 58
     size = int(len(GARDEN_TUNE) * 4 * beat * RATE)
     buf = [0.0] * size
@@ -253,13 +255,19 @@ def garden_music():
             add(start + i * beat / 2 + rng.uniform(0, 0.025), string(chord[k]), 0.24 if i else 0.32)
         for when, semitone in tune:
             add(start + when * beat + rng.uniform(0, 0.02), string(semitone), 0.36)
+            if sung:
+                scale = [k + 12 * o for o in range(4) for k in (0, 2, 4, 7, 9)]
+                below = scale[scale.index(semitone) - 2]
+                for voice, octave, loud in ((semitone, -12, 0.17), (below, -12, 0.11)):
+                    hum = 261.63 * 2 ** ((voice + octave) / 12)
+                    add(start + when * beat, tone([hum * 0.985, hum, hum, hum], 2.3 * beat, "soft", loud, attack=0.22, power=1.0))
     echo = int(0.31 * RATE)
     return [v + 0.25 * buf[i - echo] + 0.16 * buf[i - int(2.3 * echo)] + 0.1 * buf[i - int(3.7 * echo)] for i, v in enumerate(buf)]
 
 
 def write(name):
     if name.startswith("music_"):
-        samples, loudest = garden_music() if name == "music_garden" else music(name), 0.7
+        samples, loudest = garden_music(name == "music_home") if name in ("music_garden", "music_home") else music(name), 0.7
     else:
         samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6}.get(name, 0.8)
     peak = max(map(abs, samples))
@@ -276,4 +284,4 @@ def write(name):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     with Pool(6) as pool:
-        pool.map(write, ["music_garden", *TRACKS, *effects(random)], chunksize=1)
+        pool.map(write, ["music_garden", "music_home", *TRACKS, *effects(random)], chunksize=1)

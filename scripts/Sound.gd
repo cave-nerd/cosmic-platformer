@@ -54,6 +54,12 @@ func music(id: String):
 	_fade = create_tween()
 	_fade.tween_property(_music, "volume_linear", 1.0, 0.8)
 
+func hush():
+	track = ""
+	if _fade: _fade.kill()
+	_fade = create_tween()
+	_fade.tween_property(_music, "volume_linear", 0.0, 1.5)
+
 func _exit_tree():
 	for player in _voices + [_music]:
 		player.stop()

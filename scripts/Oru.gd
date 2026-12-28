@@ -19,6 +19,8 @@ const RELICS = [
 		"The dark used to come and sit at the edge of the garden while we sang. We were afraid, and we shut the gate. I have had nine hundred winters to wonder if it only wanted to hear the rest."],
 	["Those hung by the forge door. So they got that far, and they went on without singing. It must have been very loud, and very quiet.",
 		"And one hook left empty, you say? Polished? Then they went up, all of them, still hoping I would follow."],
+	["Their letters? Read me Wren's again. Nine, with the chair they keep for me.",
+		"So that is who has been shining in through the leaves. I have said goodnight to them every evening, and never once by name."],
 ]
 const REQUEST = [
 	"I can't leave these roots, and three of my lights have wandered off. One sleeps at the top of the great tree. One hides behind falling water. One is lost in the high branches past the lake.",

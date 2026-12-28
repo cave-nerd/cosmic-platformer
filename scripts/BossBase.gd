@@ -64,6 +64,8 @@ func _take_own_name() -> void:
 		30: ["The First Gardener", "THE GARDENER SLEEPS AMONG ITS FLOWERS"],
 		35: ["The First Watchman", "THE FIRST WATCHMAN SITS DOWN AT LAST"],
 		40: ["Keeper of the Fires", "THE FIRES BURN ON WITHOUT IT"],
+		45: ["The Last Watchman", "THE LAST WATCHMAN TAKES THE EVENING OFF"],
+		50: ["The Void", "IT SITS DOWN"],
 	}.get(GameManager.current_level)
 	if not own: return
 	display_name = own[0]

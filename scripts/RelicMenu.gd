@@ -6,7 +6,7 @@ const Relics = preload("res://scripts/Relics.gd")
 signal closed
 
 # Of each column.
-const WIDTH = 262
+const WIDTH = 210
 
 # Arrow keys only move between buttons that share a parent.
 var _page := Control.new()
@@ -23,12 +23,12 @@ func _ready():
 	_label("RELICS OF THE SOWERS", Vector2(0, 22), 1152, 32, Color(0.75, 0.9, 1.0))
 	for number in Relics.SETS.size():
 		var kind = Relics.SETS[number]
-		var x = 34 + number * (WIDTH + 12)
+		var x = 31 + number * (WIDTH + 10)
 		var found = GameManager.found_in(number)
 		var done = found == Relics.SET
-		_label("%s  %d of %d" % [kind.many.to_upper(), found, Relics.SET], Vector2(x, 76), WIDTH, 18, kind.color)
-		_label(kind.reward if done else kind.about, Vector2(x, 104), WIDTH, 12, kind.color if done else Color(0.7, 0.75, 0.9))
-		for level in Relics.levels(number): _add_row(level, Vector2(x, 132 + ((level - 1) % Relics.SET) * 38), kind.color)
+		_label("%s  %d of %d" % [kind.many.to_upper(), found, Relics.SET], Vector2(x, 70), WIDTH, 17, kind.color)
+		_label(kind.reward if done else kind.about, Vector2(x, 96), WIDTH, 12, kind.color if done else Color(0.7, 0.75, 0.9)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		for level in Relics.levels(number): _add_row(level, Vector2(x, 138 + ((level - 1) % Relics.SET) * 37), kind.color)
 	_title = _label("", Vector2(0, 524), 1152, 20, Color.WHITE)
 	_story = _label("", Vector2(0, 554), 1152, 18, Color(0.93, 0.95, 1.0))
 	_label("Arrows or mouse to read      [Esc / B]  Back", Vector2(0, 606), 1152, 16, Color(0.65, 0.75, 0.95))

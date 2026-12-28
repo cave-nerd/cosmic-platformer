@@ -6,6 +6,7 @@ const LevelSelect = preload("res://scripts/LevelSelect.gd")
 const RelicMenu = preload("res://scripts/RelicMenu.gd")
 const Relics = preload("res://scripts/Relics.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
+const VoidFigure = preload("res://scripts/VoidFigure.gd")
 const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
 
 const MODES = {
@@ -30,6 +31,7 @@ func _ready():
 	back.size = Vector2(1152, 648)
 	back.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(back)
+	if GameManager.relics.size() == GameManager.RELIC_LEVELS: _add_morning()
 	for i in 140:
 		var star = ColorRect.new()
 		star.color = Color(0.8, 0.85, 1.0, randf_range(0.2, 0.9))
@@ -45,10 +47,16 @@ func _ready():
 	_hero.hold("pulse_gun")
 	if GameManager.has_set(0): _hero.turn_gold()
 	add_child(_hero)
+	if "home" in GameManager.endings:
+		var guest = VoidFigure.new()
+		guest.position = Vector2(560, 370)
+		guest.scale = Vector2.ONE * 1.3
+		add_child(guest)
 
 	_label("COSMIC PLATFORMER", 60, 56, Color(0.75, 0.9, 1.0))
-	var finds = "      ".join(range(Relics.SETS.size()).map(func(i): return "%s %d of %d" % [Relics.SETS[i].many, GameManager.found_in(i), Relics.SET]))
-	if GameManager.garden_found: finds += "      Garden found"
+	var finds = "     ".join(range(Relics.SETS.size()).map(func(i): return "%s %d of %d" % [Relics.SETS[i].many, GameManager.found_in(i), Relics.SET]))
+	if GameManager.garden_found: finds += "     Garden found"
+	if GameManager.endings: finds += "     Endings %d of %d" % [GameManager.endings.size(), GameManager.ENDINGS.size()]
 	_label(finds, 134, 18, Color(1.0, 0.85, 0.35))
 	_add_panel("adventure", Vector2(222, 390))
 	_add_panel("rogue", Vector2(590, 390))
@@ -64,6 +72,24 @@ func _ready():
 	version.size.x = 1140
 	_label("Move: arrows or A D    Jump: Space    Attack: Z or click    Dash: Shift    Weapon: E or 1-5    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
 	_choose(GameManager.mode)
+
+func _add_morning():
+	var gradient = Gradient.new()
+	gradient.colors = PackedColorArray([Color(0.08, 0.10, 0.32), Color(0.55, 0.32, 0.50), Color(0.88, 0.55, 0.40)])
+	gradient.offsets = PackedFloat32Array([0.0, 0.7, 1.0])
+	var sky = TextureRect.new()
+	sky.texture = GradientTexture2D.new()
+	sky.texture.gradient = gradient
+	sky.texture.fill_to = Vector2(0, 1)
+	sky.size = Vector2(1152, 372)
+	sky.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(sky)
+	var ground = ColorRect.new()
+	ground.color = Color(0.09, 0.07, 0.17)
+	ground.position.y = 368
+	ground.size = Vector2(1152, 280)
+	ground.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(ground)
 
 func _process(delta: float):
 	_hero.animate(delta, Vector2.ZERO, true, false, false)

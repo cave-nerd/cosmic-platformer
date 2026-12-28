@@ -25,7 +25,7 @@ func _process(delta):
 func _draw():
 	var bob = Vector2(0, sin(_t * 2.0) * 5.0)
 	for i in 3: draw_circle(bob, 18.0 + i * 7.0 + sin(_t * 3.0) * 2.0, Color(_color, 0.09))
-	[_draw_ember, _draw_seed, _draw_chime, _draw_keepsake][_set].call(bob)
+	[_draw_ember, _draw_seed, _draw_chime, _draw_keepsake, _draw_letter][_set].call(bob)
 
 func _draw_ember(bob: Vector2):
 	var star = PackedVector2Array()
@@ -66,6 +66,15 @@ func _draw_keepsake(bob: Vector2):
 	for y in [17.0, 22.0, 27.0]:
 		draw_line(hook + Vector2(-6, y).rotated(tilt), hook + Vector2(6.0 if y < 25.0 else 1.0, y).rotated(tilt), Color(0.45, 0.2, 0.1), 2.0)
 
+func _draw_letter(bob: Vector2):
+	var tilt = sin(_t * 1.6) * 0.16
+	var corner = func(x: float, y: float): return bob + Vector2(x, y).rotated(tilt)
+	var ink = Color(0.35, 0.36, 0.6)
+	draw_colored_polygon(PackedVector2Array([corner.call(-17, -11), corner.call(17, -11), corner.call(17, 12), corner.call(-17, 12)]), _color)
+	draw_polyline(PackedVector2Array([corner.call(-17, -11), corner.call(0, 3), corner.call(17, -11)]), ink, 2.0)
+	for side in [-1.0, 1.0]: draw_line(corner.call(side * 17, 12), corner.call(side * 5, 0), Color(ink, 0.5), 1.5)
+	draw_circle(corner.call(0, 3), 4.5, Color(1.0, 0.8, 0.4))
+
 func _on_body_entered(_body):
 	GameManager.find_relic(GameManager.current_level)
 	Sound.play("relic")
@@ -75,6 +84,7 @@ func _on_body_entered(_body):
 	var story = Relics.STORIES[GameManager.current_level - 1]
 	var count = "%s %d of %d" % [kind.one, GameManager.found_in(_set), Relics.SET]
 	if GameManager.has_set(_set): count = "EVERY %s FOUND\n%s" % [kind.one.to_upper(), kind.reward]
+	if GameManager.relics.size() == GameManager.RELIC_LEVELS: count += "\nThat is all fifty. It is morning on the title screen"
 	get_node("/root/World/HUD").show_message("%s\n%s\n%s" % [story[0].to_upper(), story[1], count], _color, 4.0)
 	get_node("/root/World/Player").show_suit()
 	queue_free()

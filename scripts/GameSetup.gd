@@ -18,6 +18,8 @@ const LevelPlan = preload("res://scripts/LevelPlan.gd")
 const Orb = preload("res://scripts/Orb.gd")
 const PauseMenu = preload("res://scripts/PauseMenu.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
+const Ending = preload("res://scripts/Ending.gd")
+const TheVoid = preload("res://scripts/TheVoid.gd")
 
 var plan: LevelPlan
 # For waking every lantern in a dark level.
@@ -61,6 +63,10 @@ func _ready():
 		spots = plan.respawns
 		LevelBuilder.new().build(root, plan, theme, "" if _in_garden else _next_weapon(level))
 		root.get_node("LevelExit").position = plan.exit_spot
+	# The last level has no way on but the one the player chooses.
+	if level == GameManager.LAST_LEVEL:
+		root.get_node("LevelExit").queue_free()
+		root.get_node("Enemies/Boss").sat_down.connect(_on_void_sat_down)
 	# A run saved before a level was redesigned can point past its last flag.
 	GameManager.checkpoint = mini(GameManager.checkpoint, spots.size() - 1)
 	_setup_bounds(root, theme, width)
@@ -119,7 +125,7 @@ func _setup_dark(root, backdrop):
 		lanterns.append(lantern)
 	for node in get_children() + root.get_node("Hazards").get_children().filter(func(n): return not n is StaticBody2D): _keep_bright(node)
 	for piece in plan.path + plan.ledges:
-		if piece.get("kind") in ["blossom", "vine", "forged"]: _keep_bright(piece.node)
+		if piece.get("kind") in ["blossom", "vine", "forged", "star", "turn"]: _keep_bright(piece.node)
 	for item in plan.anvils: _keep_bright(item.node)
 	# The portal builds itself after this.
 	_keep_bright.call_deferred(root.get_node("LevelExit"))
@@ -299,7 +305,27 @@ func _set_health(amount: float):
 	_player.health = snappedf(minf(amount, GameManager.player_max_health), 0.01)
 	_hud.update_health(_player.health)
 
+func _on_void_sat_down(spot: Vector2):
+	Sound.hush()
+	var the_void = TheVoid.new()
+	the_void.position = spot
+	the_void.setup(_player)
+	the_void.ended.connect(_end_game)
+	get_parent().add_child.call_deferred(the_void)
+
+func _end_game(ending: String):
+	PlayLog.add("ending", _player.position.x, ending)
+	GameManager.finish_run(ending)
+	var last_picture = Ending.new()
+	last_picture.setup(ending)
+	# Only an adventure can come back to its last flag.
+	if GameManager.practice or GameManager.mode == "rogue": GameManager.reset()
+	if ending == "dark": Sound.play("fall")
+	else: Sound.music("garden" if ending == "listener" else "home")
+	get_tree().current_scene.add_child.call_deferred(last_picture)
+
 func _on_player_died():
+	GameManager.note_death()
 	PlayLog.add("death", _player.position.x, _player.last_hit)
 	if GameManager.mode == "adventure":
 		_return_to_checkpoint.call_deferred()

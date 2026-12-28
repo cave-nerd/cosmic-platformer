@@ -9,8 +9,9 @@ const START_DASHES = 2
 const MAX_HEALTH = 8
 const MAX_DASHES = 4
 const MAX_PLATES = 3
-# Levels 1 to 40 each hide one relic. They stay found whatever happens to a run.
-const RELIC_LEVELS = 40
+# Every level hides one relic. They stay found whatever happens to a run.
+const RELIC_LEVELS = 50
+const ENDINGS = ["dark", "listener", "song", "home"]
 # The level from which each weapon can turn up.
 const WEAPON_LEVELS = {"pulse_gun": 1, "void_blade": 1, "nebula_scatter": 11, "star_cannon": 21}
 
@@ -29,6 +30,7 @@ var practice: bool = false
 var relic_file: String = "user://relics.cfg"
 var relics: Array = []
 var garden_found: bool = false
+var endings: Array = []
 # The furthest level any rogue run got to, one past the last once the game is beaten.
 var best_rogue_level: int = 0
 
@@ -49,6 +51,7 @@ var max_dash_charges: int = START_DASHES
 var plates: int = 0
 var owned_weapons: Array = ["dagger"]
 var orb_count: int = 0
+var deaths: int = 0
 # What was picked up or beaten on this level, by where it stood, and the lanterns woken.
 # The level is rebuilt when a run is continued, and none of it may pay out twice.
 var taken: Array = []
@@ -58,7 +61,7 @@ var lit_lanterns: Array = []
 var next_speed_mult: float = 1.0
 var next_damage_mult: int = 1
 
-const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "plates", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult", "taken", "lit_lanterns"]
+const SAVED = ["current_level", "checkpoint", "orb_count", "deaths", "player_health", "player_max_health", "max_dash_charges", "plates", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult", "taken", "lit_lanterns"]
 
 func _ready():
 	var file = SafeConfig.new()
@@ -66,6 +69,8 @@ func _ready():
 	var found = file.value("relics", "levels", [])
 	relics = range(1, RELIC_LEVELS + 1).filter(func(level): return level in found)
 	garden_found = file.value("relics", "garden", false)
+	var seen = file.value("relics", "endings", [])
+	endings = ENDINGS.filter(func(ending): return ending in seen)
 	best_rogue_level = maxi(clampi(file.value("relics", "best_rogue", 0), 0, LAST_LEVEL + 1), saved_level("rogue"))
 
 func found_in(set_number: int) -> int:
@@ -83,6 +88,16 @@ func find_garden():
 	garden_found = true
 	_save_finds()
 
+# An adventure stays at its last flag, so the game can be ended another way.
+func finish_run(ending: String):
+	if ending not in endings: endings.append(ending)
+	note_rogue_level(LAST_LEVEL + 1)
+	_save_finds()
+
+func note_death():
+	deaths += 1
+	_update_save({"deaths": deaths})
+
 func note_rogue_level(level: int):
 	if mode != "rogue" or level <= best_rogue_level: return
 	best_rogue_level = level
@@ -92,6 +107,7 @@ func _save_finds():
 	var file = ConfigFile.new()
 	file.set_value("relics", "levels", relics)
 	file.set_value("relics", "garden", garden_found)
+	file.set_value("relics", "endings", endings)
 	file.set_value("relics", "best_rogue", best_rogue_level)
 	file.save(relic_file)
 
@@ -122,6 +138,7 @@ func load_run() -> bool:
 	current_level = clampi(current_level, 1, LAST_LEVEL)
 	checkpoint = maxi(checkpoint, 0)
 	orb_count = maxi(orb_count, 0)
+	deaths = maxi(deaths, 0)
 	player_max_health = clampi(player_max_health, 1, MAX_HEALTH)
 	player_health = clampf(player_health, 0.1, player_max_health)
 	max_dash_charges = clampi(max_dash_charges, 1, MAX_DASHES)
@@ -196,6 +213,7 @@ func _clear():
 	flag_before_garden = 0
 	visit = ""
 	orb_count = 0
+	deaths = 0
 	taken = []
 	lit_lanterns = []
 	next_speed_mult = 1.0

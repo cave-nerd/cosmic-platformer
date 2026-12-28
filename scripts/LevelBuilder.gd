@@ -9,6 +9,9 @@ const Belt = preload("res://scripts/Belt.gd")
 const Anvil = preload("res://scripts/Anvil.gd")
 const ForgedPlate = preload("res://scripts/ForgedPlate.gd")
 const ForgeArt = preload("res://scripts/ForgeArt.gd")
+const SkyArt = preload("res://scripts/SkyArt.gd")
+const SkyPlate = preload("res://scripts/SkyPlate.gd")
+const SkyStar = preload("res://scripts/SkyStar.gd")
 const Orb = preload("res://scripts/Orb.gd")
 const MovingPlatform = preload("res://scripts/MovingPlatform.gd")
 const CrumblingPlatform = preload("res://scripts/CrumblingPlatform.gd")
@@ -52,7 +55,7 @@ func build(root: Node, plan: LevelPlan, theme: Dictionary, weapon: String):
 		art.z_index = BEHIND
 		root.get_node("Platforms").add_child(art)
 	for thing in plan.scenery:
-		var art = (ForgeArt if plan.zone == 4 else GardenArt).new().setup(thing.kind, thing.size)
+		var art = _art_for(thing.kind).new().setup(thing.kind, thing.size)
 		art.position = thing.pos
 		# So the fires don't outshine what matters.
 		if plan.zone == 4 and thing.kind != "melt": art.modulate = Color(0.6, 0.56, 0.6)
@@ -89,12 +92,13 @@ func _add_foothold(f: Dictionary) -> Node2D:
 		"mover":
 			var mover = MovingPlatform.new()
 			if _plan.zone == 3: mover.skin = GardenArt.new().setup("leaf", Vector2(f.w, 18.0))
+			if _plan.zone == 5: mover.skin = SkyArt.new().setup("marble", Vector2(f.w, 14.0))
 			if _plan.zone == 4: mover.skin = ForgeArt.new().setup("hoist", Vector2(f.w, 16.0))
 			mover.configure(f.travel, f.speed, f.phase)
 			return _add("Platforms", mover, Vector2(f.x, f.y + 16.0))
 		"crumble":
 			var plank = CrumblingPlatform.new()
-			plank.configure(f.w, 14.0, Color(0.5, 0.3, 0.2) if _plan.zone == 4 else Color(0.45, 0.35, 0.55))
+			plank.configure(f.w, 14.0, {4: Color(0.5, 0.3, 0.2), 5: Color(0.6, 0.55, 0.45)}.get(_plan.zone, Color(0.45, 0.35, 0.55)))
 			return _add("Hazards", plank, Vector2(f.x, f.y + 7.0))
 		"bounce":
 			var pad = BouncePad.new()
@@ -121,7 +125,19 @@ func _add_foothold(f: Dictionary) -> Node2D:
 			var plate = ForgedPlate.new()
 			plate.setup(f.w)
 			return _add("Platforms", plate, Vector2(f.x, f.y))
+		"star":
+			return _add("Platforms", SkyStar.new(), Vector2(f.x, f.y))
+		"turn":
+			var slab = SkyPlate.new()
+			slab.setup(f.w, f.day, _root.get_node("Player"))
+			return _add("Platforms", slab, Vector2(f.x, f.y))
 	return _add_platform(f)
+
+# The sanctum remembers the zones below, so it can borrow their scenery.
+func _art_for(kind: String) -> Script:
+	for script in [{4: ForgeArt, 5: SkyArt}.get(_plan.zone, GardenArt), GardenArt]:
+		if script.get_script_method_list().any(func(m): return m.name == "_draw_" + kind): return script
+	return ForgeArt
 
 func _add_anvil(item: Dictionary):
 	var anvil = Anvil.new()
@@ -132,10 +148,11 @@ func _add_anvil(item: Dictionary):
 		foothold.node.anvil = anvil
 	item["node"] = _add("Platforms", anvil, item.pos)
 
-# The gardens of zone 3 have grown over everything, and the forge has iron edges.
+# The gardens of zone 3 have grown over everything, the forge has iron edges and the sanctum marble ones.
 func _grow(body: Node2D, w: float) -> Node2D:
 	if _plan.zone == 3: body.add_child(GardenArt.new().setup("grass", Vector2(w, 20.0)))
 	if _plan.zone == 4: body.add_child(ForgeArt.new().setup("plating", Vector2(w, 14.0)))
+	if _plan.zone == 5: body.add_child(SkyArt.new().setup("marble", Vector2(w, 14.0)))
 	return body
 
 func _add_garden_piece(f: Dictionary) -> Node2D:
@@ -155,7 +172,7 @@ func _add_garden_piece(f: Dictionary) -> Node2D:
 	return _add_solid(f, 18.0, GardenArt.new().setup(f.art, Vector2(f.w, 18.0)), Color.WHITE)
 
 func _add_platform(f: Dictionary) -> Node2D:
-	match f.get("art", {3: "isle", 5: "sanctum"}.get(_plan.zone, "crystal")):
+	match f.get("art", "crystal"):
 		"moss", "leaf": return _add_solid(f, 18.0, GardenArt.new().setup(f.art, Vector2(f.w, 18.0)), Color.WHITE)
 		"girder": return _add_solid(f, 18.0, ForgeArt.new().setup("girder", Vector2(f.w, 18.0)), Color.WHITE)
 		"isle": return _add_solid(f, 18.0, Art.isle(f.w), _tint)

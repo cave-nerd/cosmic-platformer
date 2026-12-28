@@ -1,5 +1,8 @@
 extends "res://scripts/BossBase.gd"
 
+# Only the last one does this instead of falling.
+signal sat_down(spot: Vector2)
+
 const ThroneFlower = preload("res://scripts/ThroneFlower.gd")
 const SLAM_EVERY: float = 4.5
 const CROUCH: float = 0.55
@@ -8,6 +11,7 @@ var _shoot_timer: float = 2.0
 var _slam_timer: float = SLAM_EVERY
 var _slamming: bool = false
 var _remembers: bool = false
+var _is_void: bool = GameManager.current_level == GameManager.LAST_LEVEL
 var _t: float = 0.0
 
 func _ready() -> void:
@@ -19,7 +23,7 @@ func _ready() -> void:
 		defeat_message = "THE GUARDIAN REMEMBERS THE GARDEN"
 		death_color = Color(0.5, 1.0, 0.55)
 	_take_own_name()
-	orb_drops = 5
+	orb_drops = 0 if _is_void else 5
 	hit_color = Color(1.6, 0.4, 0.4)
 	_build_body(Art.BOSS, Vector2(56, 88))
 	_build_effects("Boss", Art.BOSS, Vector2(56, 88), [
@@ -85,6 +89,7 @@ func _process(delta: float) -> void:
 
 func _tint() -> Color:
 	if _is_charging(): return Color(1.7, 1.3, 0.5)
+	if _is_void and _flash_timer <= 0.0: return Color(0.42, 0.38, 0.8)
 	return super()
 
 func die() -> void:
@@ -98,10 +103,11 @@ func die() -> void:
 		flower.position = Vector2(global_position.x, _home.y + 4.0)
 		get_tree().current_scene.add_child.call_deferred(flower)
 	super()
+	if _is_void: sat_down.emit(Vector2(global_position.x, _home.y + 4.0))
 
 # A Guardian that remembers goes in petals instead.
 func _fall_apart() -> void:
-	if not _remembers: super()
+	if not _remembers and not _is_void: super()
 
 func restart() -> void:
 	super()
