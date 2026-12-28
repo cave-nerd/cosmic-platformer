@@ -476,6 +476,9 @@ func _on_attack_area_hit(area):
 
 func take_damage(amount: int, source: String = ""):
 	if invincible_timer > 0.0 or health <= 0: return
+	if GameManager.plates > 0:
+		_break_plate()
+		return
 	health = snappedf(health - amount, 0.01)
 	last_hit = source
 	if health <= 0 and seed_ready:
@@ -490,6 +493,14 @@ func take_damage(amount: int, source: String = ""):
 	if hud: hud.update_health(health)
 	if health <= 0:
 		died.emit()
+
+func _break_plate():
+	GameManager.break_plate()
+	invincible_timer = 1.2
+	Sound.play("blocked")
+	Burst.at(get_tree(), global_position + Vector2(0, -32), Color(0.8, 0.7, 1.0), 24, 220.0)
+	var cam = get_node_or_null("/root/World/Camera2D")
+	if cam: cam.shake(4.0)
 
 func _use_seed():
 	seed_ready = false

@@ -12,6 +12,8 @@ const ITEMS = [
 	["4 / Down", "Double damage, next level", Color(1.0, 0.65, 0.2)],
 ]
 
+# With all the health there is, the first slot sells shield plates instead.
+var _sells_plates: bool = has_all_health()
 var _orb_label: Label
 var _info_label: Label
 var _item_labels: Array = []
@@ -62,7 +64,9 @@ func _refresh():
 	for i in ITEMS.size():
 		var option = i + 1
 		var state = "most you can carry" if is_maxed(option) else "sold" if option in _sold else "%d orbs" % price(option)
-		_item_labels[i].text = "[%s]  %s  —  %s" % [ITEMS[i][0], ITEMS[i][1], state]
+		var item = ITEMS[i][1]
+		if i == 0 and _sells_plates: item = "+1 Shield plate" if is_maxed(1) else "+1 Shield plate, blocks one hit"
+		_item_labels[i].text = "[%s]  %s  —  %s" % [ITEMS[i][0], item, state]
 		_item_labels[i].modulate.a = 0.45 if is_maxed(option) or option in _sold or GameManager.orb_count < price(option) else 1.0
 
 func _process(delta):
@@ -90,20 +94,27 @@ func _input(event):
 		_: return
 	get_viewport().set_input_as_handled()
 
-# What the two lasting upgrades cost goes up with every one bought.
+static func has_all_health() -> bool:
+	return GameManager.player_max_health >= GameManager.MAX_HEALTH
+
+# What the lasting upgrades cost goes up with every one bought.
 static func price(option: int) -> int:
 	match option:
+		1 when has_all_health(): return 12 + 6 * GameManager.plates
 		1: return 8 + 3 * (GameManager.player_max_health - GameManager.START_HEALTH)
 		2: return SPEED_COST
 		3: return 12 + 6 * (GameManager.max_dash_charges - GameManager.START_DASHES)
 	return DAMAGE_COST
 
 static func is_maxed(option: int) -> bool:
-	return option == 1 and GameManager.player_max_health >= GameManager.MAX_HEALTH or option == 3 and GameManager.max_dash_charges >= GameManager.MAX_DASHES
+	return option == 1 and has_all_health() and GameManager.plates >= GameManager.MAX_PLATES or option == 3 and GameManager.max_dash_charges >= GameManager.MAX_DASHES
 
 func _buy(option: int):
 	if not _pay(option): return
 	match option:
+		1 when _sells_plates:
+			GameManager.plates += 1
+			_info_label.text = "A shield plate! It lasts until something hits you."
 		1:
 			GameManager.player_max_health += 1
 			GameManager.player_health += 1

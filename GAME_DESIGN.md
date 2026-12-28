@@ -224,6 +224,7 @@ When the Dagger is equipped:
 - **Orbs** — scattered through levels and dropped by enemies/bosses
 - Shown in HUD as running count
 - Spent in the shop between levels, one of each item per visit: max HP (8 orbs, then 3 more each time, up to 8 HP) and dash charges (12, then 18, up to 4) last for the run; speed (6) and double damage (10) last for the next level
+- With all 8 HP, the first slot sells shield plates instead (12 orbs, 6 more for each one held, up to 3). A plate blocks one whole hit and then breaks. Plates are kept between levels, and nothing heals them
 
 ---
 
@@ -232,6 +233,7 @@ When the Dagger is equipped:
 | Element       | Position       | Description                          |
 |---------------|----------------|--------------------------------------|
 | HP            | Top-left       | "HP: * * *" style display            |
+| Shield plates | After HP       | One violet pip per plate             |
 | Dashes        | Below HP       | One small pip per dash, dim when spent |
 | Orbs          | Below HP       | "Orbs: N"                            |
 | Weapon        | Below Orbs     | "[Current Weapon Name]"              |

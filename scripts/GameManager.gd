@@ -8,6 +8,7 @@ const START_HEALTH = 3
 const START_DASHES = 2
 const MAX_HEALTH = 8
 const MAX_DASHES = 4
+const MAX_PLATES = 3
 # Levels 1 to 30 each hide one relic. They stay found whatever happens to a run.
 const RELIC_LEVELS = 30
 # The level from which each weapon can turn up.
@@ -44,6 +45,8 @@ var checkpoint: int = 0
 var player_health: float = START_HEALTH
 var player_max_health: int = START_HEALTH
 var max_dash_charges: int = START_DASHES
+# Each blocks one hit and is gone. Nothing but the shop gives them back.
+var plates: int = 0
 var owned_weapons: Array = ["dagger"]
 var orb_count: int = 0
 # What was picked up or beaten on this level, by where it stood, and the lanterns woken.
@@ -55,7 +58,7 @@ var lit_lanterns: Array = []
 var next_speed_mult: float = 1.0
 var next_damage_mult: int = 1
 
-const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult", "taken", "lit_lanterns"]
+const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "plates", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult", "taken", "lit_lanterns"]
 
 func _ready():
 	var file = SafeConfig.new()
@@ -122,6 +125,7 @@ func load_run() -> bool:
 	player_max_health = clampi(player_max_health, 1, MAX_HEALTH)
 	player_health = clampf(player_health, 0.1, player_max_health)
 	max_dash_charges = clampi(max_dash_charges, 1, MAX_DASHES)
+	plates = clampi(plates, 0, MAX_PLATES)
 	next_speed_mult = clampf(next_speed_mult, 1.0, 2.0)
 	next_damage_mult = clampi(next_damage_mult, 1, 2)
 	var weapons = owned_weapons
@@ -131,11 +135,15 @@ func load_run() -> bool:
 	if "dagger" not in owned_weapons: owned_weapons.push_front("dagger")
 	return true
 
-# These two are written to the save at once, so quitting and continuing can't undo them.
+# These are written to the save at once, so quitting and continuing can't undo them.
 # A rogue level starts over when continued, but what was lost on it stays lost.
 func spend_seed(health_left: float):
 	seed_spent = true
 	_update_save({"seed_spent": true, "player_health": health_left} if mode == "rogue" else {"seed_spent": true})
+
+func break_plate():
+	plates -= 1
+	_update_save({"plates": plates})
 
 func note_damage(health_left: float):
 	if mode != "rogue": return
@@ -181,6 +189,7 @@ func _clear():
 	player_health = START_HEALTH
 	player_max_health = START_HEALTH
 	max_dash_charges = START_DASHES
+	plates = 0
 	owned_weapons = ["dagger"]
 	heartseed = false
 	seed_spent = false

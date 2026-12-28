@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "relic_stories", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "relic_stories", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -1550,11 +1550,11 @@ func test_shop_pace():
 		for foe in world.get_node("Enemies").get_children(): orbs += foe.orb_drops
 		var start = orbs
 		for option in ([1, 3] if shop.price(1) <= shop.price(3) else [3, 1]):
-			if shop.is_maxed(option) or orbs < shop.price(option): continue
+			if shop.is_maxed(option) or option == 1 and shop.has_all_health() or orbs < shop.price(option): continue
 			orbs -= shop.price(option)
 			if option == 1: gm.player_max_health += 1
 			else: gm.max_dash_charges += 1
-		if not maxed_at and shop.is_maxed(1) and shop.is_maxed(3): maxed_at = level
+		if not maxed_at and shop.has_all_health() and shop.is_maxed(3): maxed_at = level
 		print("level %d: %d orbs, %d left, %d HP, %d dashes" % [level, start, orbs, gm.player_max_health, gm.max_dash_charges])
 		check(start >= shop.SPEED_COST + 5, "level %d has enough orbs to buy something" % level)
 	check(maxed_at == 0 or maxed_at >= 6, "even a perfect player isn't maxed before level 6, was at %d" % maxed_at)
@@ -2042,9 +2042,9 @@ func write_save(text: String):
 	out.close()
 
 func test_safe_saves():
-	write_save("current_level=900\ncheckpoint=-4\norb_count=-9\nplayer_health=99.0\nplayer_max_health=5000\nmax_dash_charges=100000\nowned_weapons=[]\nnext_speed_mult=50.0\nnext_damage_mult=99\n")
+	write_save("current_level=900\ncheckpoint=-4\norb_count=-9\nplayer_health=99.0\nplayer_max_health=5000\nmax_dash_charges=100000\nplates=70\nowned_weapons=[]\nnext_speed_mult=50.0\nnext_damage_mult=99\n")
 	check(gm.load_run(), "an odd save still loads")
-	check([gm.current_level, gm.checkpoint, gm.orb_count, gm.player_max_health, gm.player_health, gm.max_dash_charges, gm.next_damage_mult] == [50, 0, 0, 8, 8.0, 4, 2], "saved numbers are held to what the game allows")
+	check([gm.current_level, gm.checkpoint, gm.orb_count, gm.player_max_health, gm.player_health, gm.max_dash_charges, gm.plates, gm.next_damage_mult] == [50, 0, 0, 8, 8.0, 4, 3, 2], "saved numbers are held to what the game allows")
 	check(gm.owned_weapons == ["dagger"], "there is always a dagger")
 	write_save("current_level=\"three\"\nplayer_max_health=[1]\nowned_weapons=[7, \"bomb\", \"pulse_gun\", \"pulse_gun\"]\nheartseed=5\n")
 	check(gm.load_run() and gm.current_level == 1 and gm.player_max_health == 3 and not gm.heartseed, "values of the wrong kind are ignored")
@@ -2146,6 +2146,57 @@ func test_shop_keys():
 			await press(keys[i])
 			check(shop._sold.size() == i + 1 and shop._sold.back() == i + 1, "%s buys item %d" % [OS.get_keycode_string(keys[i]), i + 1])
 		gm.reset()
+
+func test_plates():
+	for mode in ["adventure", "rogue"]:
+		gm.mode = mode
+		gm.reset()
+		gm.current_level = 1
+		gm.player_max_health = 7
+		gm.player_health = 7.0
+		await load_level(1)
+		gm.orb_count = 99
+		await put(player, 3720, 470)
+		await frames(35)
+		for i in 2: await press(KEY_1)
+		check(gm.player_max_health == 8 and gm.plates == 0 and gm.orb_count == 79, "the last health is sold before any plate, %d orbs" % gm.orb_count)
+		gm.orb_count = 0
+		await press(KEY_ENTER)
+		await frames(5)
+		for price in [12, 18, 24]:
+			world = current_scene
+			player = world.get_node("Player")
+			await clear_enemies()
+			gm.orb_count = 99
+			for foe in get_nodes_in_group("bosses"): foe.queue_free()
+			await go_to_exit()
+			await press(KEY_1)
+			check(find_script("OrbShop.gd").get_children().all(func(n): return not n is Label or n.position.x + n.get_minimum_size().x < 336 + 470), "the shop's text fits its box")
+			check(gm.orb_count == 99 - price, "a plate costs %d, %d orbs left" % [price, gm.orb_count])
+			if price == 24:
+				await press(KEY_1)
+				check(find_script("OrbShop.gd").is_maxed(1) and gm.plates == 3, "three plates are the most")
+			await press(KEY_ENTER)
+			await frames(5)
+		world = current_scene
+		player = world.get_node("Player")
+		await clear_enemies()
+		check(gm.plates == 3 and shown_plates() == 3, "%s: plates last between levels" % mode)
+		var health = player.health
+		await hurt(2)
+		check(player.health == health and gm.plates == 2 and shown_plates() == 2 and player.invincible_timer > 0.5, "%s: a plate blocks a whole hit" % mode)
+		await quit_and_continue()
+		check(gm.plates == 2 and player.health == health, "%s: quitting doesn't mend a plate" % mode)
+		await clear_enemies()
+		for i in 2: await hurt(1)
+		await hurt(1)
+		check(gm.plates == 0 and player.health == health - 1.0, "%s: without plates a hit hurts again" % mode)
+		gm.plates = 2
+		gm.reset()
+		check(gm.plates == 0, "a new run starts without plates")
+
+func shown_plates() -> int:
+	return current_scene.get_node("HUD")._plate_pips.filter(func(pip): return pip.visible).size()
 
 func test_rogue_quit():
 	gm.mode = "rogue"

@@ -6,6 +6,7 @@ const DASH_PIP = Vector2(22, 5)
 var _flash_tween: Tween
 var _pips: Array[ColorRect] = []
 var _dash_pips: Array[ColorRect] = []
+var _plate_pips: Array[ColorRect] = []
 var _mend_label: Label
 var _seed_label: Label
 
@@ -36,6 +37,10 @@ func _process(_delta):
 		_dash_pips.append(_pip(Vector2(52 + _dash_pips.size() * (DASH_PIP.x + 4), 43), Color.WHITE, DASH_PIP))
 	for i in _dash_pips.size():
 		_dash_pips[i].color = Color(0.45, 1.0, 0.85) if i < player.dash_charges else Color(0.2, 0.22, 0.34)
+	# Right after the health bar, as if it were longer.
+	while _plate_pips.size() < GameManager.plates:
+		_plate_pips.append(_pip(Vector2(56 + (GameManager.player_max_health + _plate_pips.size()) * (PIP.x + 4), 25), Color(0.8, 0.7, 1.0)))
+	for i in _plate_pips.size(): _plate_pips[i].visible = i < GameManager.plates
 	_seed_label.visible = GameManager.heartseed
 	_seed_label.text = "Heartseed ready" if player.seed_ready else "Heartseed resting"
 	_seed_label.modulate = Color(0.6, 1.0, 0.65) if player.seed_ready else Color(0.7, 0.7, 0.7)
