@@ -23,6 +23,8 @@ const FOES = {
 	"hopper": preload("res://scripts/Hopper.gd"),
 }
 const BOSSES = ["Boss", "MiniBoss"]
+# Behind the player and the starlight, whatever order the scene draws in.
+const BEHIND = -2
 
 var _root: Node
 var _plan: LevelPlan
@@ -41,12 +43,12 @@ func build(root: Node, plan: LevelPlan, theme: Dictionary, weapon: String):
 		var art = Art.tiles(Art.GROUND, column.size.x, 40.0, ceili(column.size.y / 40.0))
 		art.position += Vector2(column.get_center().x, column.position.y)
 		art.modulate = Color(_tint * 0.42, 1.0)
+		art.z_index = BEHIND
 		root.get_node("Platforms").add_child(art)
 	for thing in plan.scenery:
 		var art = GardenArt.new().setup(thing.kind, thing.size)
 		art.position = thing.pos
-		# Behind the player, whatever order the scene draws in.
-		art.z_index = -1
+		art.z_index = BEHIND
 		root.get_node("Platforms").add_child(art)
 	for foothold in plan.path + plan.ledges:
 		foothold["node"] = _add_foothold(foothold)

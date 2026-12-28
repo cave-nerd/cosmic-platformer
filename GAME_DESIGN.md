@@ -46,8 +46,8 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 | 20 | The Hollow Guardian | A wide boss arena in tiers, with updrafts at both ends |
 
 ### Updrafts and Darkness
-- **Updraft** (`Updraft.gd`): rising air that carries the player to its top, holds them there and gives both jumps back. Enemies and shots ignore it
-- **Dark levels** (13 and 18): only the player, the enemies' eyes, pickups, beams and lanterns give light. A lantern (`Lantern.gd`) wakes when touched; waking all of them drops 7 orbs at the last one
+- **Updraft** (`Updraft.gd`): rising air that carries the player to its top, holds them there and gives both jumps back, though not in the middle of a jump out of it. Enemies and shots ignore it
+- **Dark levels** (13 and 18): only the player, the enemies' eyes, pickups, beams and lanterns give light. A lantern (`Lantern.gd`) wakes when touched; waking all of them drops 7 orbs at the last one. A flag saves which ones are lit
 
 ### Zone Themes
 | Zone | Levels | Name             | Color Palette         |

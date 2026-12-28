@@ -9,6 +9,7 @@ var reach: float = 900.0
 var _t: float = 0.0
 
 func _ready():
+	z_index = -1
 	collision_layer = 0
 	collision_mask = Layers.PLAYER
 	# Tall enough that jumping over the flag still counts.

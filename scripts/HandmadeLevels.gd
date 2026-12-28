@@ -645,7 +645,7 @@ func _level_12():
 	_plan.top = -460.0
 	ground(0, 420)
 	stone(200, GROUND_Y, "The Void is not empty\nListen. It breathes")
-	hint("Step into the rising air\nJump from the top of it", 400, 270)
+	hint("Step into the rising air\nJump from the top of it", 400, 325)
 	draft(525, 220, 110)
 	step(700, 240, 130)
 	step(865, 190, 120)
@@ -814,7 +814,8 @@ func _level_14():
 	ledge(3625, 380, 70)
 	block(3670, 4320, 290)
 	block(3730, 4320, 110)
-	columns([3690, 4000, 4180], 142)
+	columns([3690], 322)
+	columns([3750, 4000, 4180], 142)
 	crusher(3800, 322)
 	crusher(3930, 322)
 	crusher(4120, 322)
@@ -1000,7 +1001,7 @@ func _level_18():
 	_plan.top = -460.0
 	scenery("water", 690, 530, 540, 170)
 	scenery("tree", 1180, -140, 120, 608)
-	scenery("water", 3480, 530, 680, 170)
+	scenery("water", 3495, 530, 710, 170)
 	scenery("tree", 4260, 10, 100, 458)
 	ground(0, 440)
 	lantern(200, GROUND_Y)

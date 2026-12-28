@@ -3,6 +3,7 @@ extends Control
 const Art = preload("res://scripts/Art.gd")
 const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
 const LevelSelect = preload("res://scripts/LevelSelect.gd")
+const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
 
 const MODES = {
@@ -11,6 +12,7 @@ const MODES = {
 }
 const PANEL_SIZE = Vector2(340, 120)
 
+var _hero := PlayerBody.new()
 var _panels: Dictionary = {}
 var _prompt: Button
 var _erase_prompt: Button
@@ -33,10 +35,14 @@ func _ready():
 		star.position = Vector2(randf() * 1152.0, randf() * 648.0)
 		add_child(star)
 
-	for item in [[Art.PORTAL, 210.0, Vector2(760, 370)], [Art.PLAYER, 120.0, Vector2(400, 370)]]:
-		var spr = Art.standing(item[0], item[1])
-		spr.position += item[2]
-		add_child(spr)
+	var portal = Art.standing(Art.PORTAL, 210.0)
+	portal.position += Vector2(760, 370)
+	add_child(portal)
+	_hero.position = Vector2(400, 370)
+	_hero.scale = Vector2.ONE * 1.9
+	_hero.hold("pulse_gun")
+	if GameManager.embers() == GameManager.RELIC_SET: _hero.turn_gold()
+	add_child(_hero)
 
 	_label("COSMIC PLATFORMER", 60, 56, Color(0.75, 0.9, 1.0))
 	var finds = "Embers %d of %d      Seeds %d of %d" % [GameManager.embers(), GameManager.RELIC_SET, GameManager.seeds(), GameManager.RELIC_SET]
@@ -55,6 +61,9 @@ func _ready():
 	version.size.x = 1140
 	_label("Move: arrows or A D    Jump: Space    Attack: Z or click    Dash: Shift    Weapon: E or 1-5    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
 	_choose(GameManager.mode)
+
+func _process(delta: float):
+	_hero.animate(delta, Vector2.ZERO, true, false, false)
 
 func _add_panel(mode: String, pos: Vector2):
 	var panel = Panel.new()

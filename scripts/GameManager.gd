@@ -47,12 +47,16 @@ var player_max_health: int = START_HEALTH
 var max_dash_charges: int = START_DASHES
 var owned_weapons: Array = ["dagger"]
 var orb_count: int = 0
+# What was picked up or beaten on this level, by where it stood, and the lanterns woken.
+# The level is rebuilt when a run is continued, and none of it may pay out twice.
+var taken: Array = []
+var lit_lanterns: Array = []
 
 # Shop boosts, set for one level at a time
 var next_speed_mult: float = 1.0
 var next_damage_mult: int = 1
 
-const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult"]
+const SAVED = ["current_level", "checkpoint", "orb_count", "player_health", "player_max_health", "max_dash_charges", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult", "taken", "lit_lanterns"]
 
 func _ready():
 	var file = SafeConfig.new()
@@ -153,6 +157,8 @@ func advance_level():
 	note_rogue_level(current_level)
 	checkpoint = 0
 	orb_count = 0
+	taken = []
+	lit_lanterns = []
 	seed_spent = false
 	save_run()
 
@@ -182,6 +188,8 @@ func _clear():
 	flag_before_garden = 0
 	visit = ""
 	orb_count = 0
+	taken = []
+	lit_lanterns = []
 	next_speed_mult = 1.0
 	next_damage_mult = 1
 

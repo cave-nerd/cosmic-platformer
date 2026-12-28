@@ -184,7 +184,7 @@ func _pose_arms(sway: float):
 		var done = 1.0 - _swing / _swing_time
 		upper = lerpf(2.7, 0.5, done)
 		fore = upper + 0.15
-	_hand.visible = _swing <= 0.0
+	_hand.visible = _swing <= 0.0 or not holds_blade()
 	_turn(_arm, upper, fore, -0.3, PI / 2.0, lean)
 	_turn(_far_arm, far_upper, far_fore, -0.3, PI / 2.0, lean)
 

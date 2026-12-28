@@ -4,8 +4,9 @@ extends SceneTree
 const Bot = preload("res://tests/bot.gd")
 const Checkpoint = preload("res://scripts/Checkpoint.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
+const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -764,7 +765,7 @@ func test_seeds():
 		check(level in gm.relics, "level %d climb finds the seed" % level)
 		if level in ways_back: check(await climb_free(ways_back[level]), "level %d seed can be left" % level)
 	check(gm.embers() == 10 and gm.seeds() == 10, "both sets are counted apart")
-	check(player._trail != null, "the last seed brings the starlight")
+	check(player._trail != null and player._trail.z_index < player.z_index, "the last seed brings the starlight, behind the player")
 	await put(player, 200, 460)
 	check(player._trail.get_point_count() <= 4, "a respawn cuts the trail short")
 	await load_level(1)
@@ -986,6 +987,57 @@ func test_backtrack():
 	await put(player, 600.0, 635)
 	await frames(8)
 	check(player.global_position.distance_to(spots[2]) < 30.0, "falling on the way back for the relic returns to the summit")
+
+func test_no_repeats():
+	for level in range(1, 51):
+		gm._clear()
+		await load_level(level)
+		var places = {}
+		var things = world.get_node("GameSetup")._things
+		for thing in things: places[thing[1]] = true
+		check(places.size() == things.size(), "level %d has no two things in one place" % level)
+	gm._clear()
+	await load_level(16)
+	await clear_enemies()
+	player.invincible_timer = 99.0
+	var spots = world.get_node("GameSetup").spots
+	var ahead = [Vector2(3755, 430), Vector2(3845, 430)]
+	for spot in ahead: await put(player, spot.x, spot.y + 30.0)
+	var paid = gm.orb_count
+	check(paid >= 2, "the orbs past the flag are picked up, %d" % paid)
+	await put(player, spots[-1].x, spots[-1].y)
+	await quit_and_continue()
+	check(gm.checkpoint == spots.size() - 1 and gm.orb_count == paid, "the flag saves them")
+	var left = world.get_node("Collectibles").get_children().map(func(n): return n.position)
+	check(ahead.all(func(spot): return spot not in left) and Vector2(3935, 430) in left, "orbs taken before the flag stay taken, the rest stay")
+	check(world.get_node("Enemies").get_child_count() == 0, "so do beaten enemies")
+	gm.advance_level()
+	check(gm.taken.is_empty() and gm.lit_lanterns.is_empty(), "the next level starts fresh")
+
+func test_garden_repeats():
+	gm.checkpoint = 2
+	await load_level(7)
+	await clear_enemies()
+	player.invincible_timer = 99.0
+	await put(player, 3060, 330)
+	check(gm.orb_count > 0, "an orb past the flag is picked up")
+	world.get_node("GameSetup")._enter_garden()
+	await frames(6)
+	var setup = await finish_garden()
+	setup._leave_garden()
+	await frames(6)
+	world = current_scene
+	check(world.get_node("Collectibles").get_children().all(func(n): return n.position != Vector2(3060, 300)), "the garden does not bring it back")
+
+func test_draw_order():
+	for level in [1, 7, 14, 18]:
+		await load_level(level)
+		var plan = world.get_node("GameSetup").plan
+		var stones = world.get_node("Platforms").get_children().filter(func(n): return n is LoreStone)
+		var behind = stones + all_of("Checkpoint.gd") + all_of("Lantern.gd")
+		check(not stones.is_empty() and behind.all(func(n): return n.z_index < player.z_index), "level %d stones, flags and lanterns stand behind the player" % level)
+		var decor = world.get_node("Platforms").get_children().filter(func(n): return n.z_index == -2)
+		check(plan == null or decor.size() == plan.columns.size() + plan.scenery.size(), "level %d columns and scenery stand behind the starlight" % level)
 
 func test_backstab():
 	var guard = await lone_foe("ShieldedEnemy.gd", 1300)
@@ -2022,6 +2074,12 @@ func test_updraft():
 	await tap_jump()
 	await frames(12)
 	check(player.global_position.y < y - 50.0, "the player can jump out of a draft")
+	var last = plan.path.filter(func(f): return f.kind == "draft")[0]
+	await put(player, last.x, last.y + 30.0)
+	player.jumps_remaining = 2
+	await tap_jump()
+	await frames(8)
+	check(player.global_position.y < last.y - 10.0 and player.jumps_remaining == 1, "a jump out of a draft costs a jump, %d left" % player.jumps_remaining)
 
 func test_lanterns():
 	for level in [13, 18]:
@@ -2040,10 +2098,24 @@ func test_lanterns():
 			check(lantern.lit, "level %d lantern at %s wakes" % [level, lantern.position])
 			before = mini(before, orbs.get_child_count())
 		check(orbs.get_child_count() >= before + 5, "level %d pays for the last lantern, %d orbs after %d" % [level, orbs.get_child_count(), before])
-		gm.checkpoint = 2
+		gm._clear()
 		await load_level(level)
-		var flag = world.get_node("GameSetup").spots[gm.checkpoint].x
-		check(all_of("Lantern.gd").all(func(l): return l.lit == (l.position.x < flag)), "level %d keeps the lanterns before the flag lit" % level)
+		await clear_enemies()
+		lanterns = all_of("Lantern.gd")
+		await put(player, lanterns[1].position.x, lanterns[1].position.y)
+		var spots = world.get_node("GameSetup").spots
+		player.invincible_timer = 99.0
+		await put(player, spots[-1].x, spots[-1].y)
+		gm.current_level = level
+		await quit_and_continue()
+		lanterns = all_of("Lantern.gd")
+		check(gm.checkpoint == spots.size() - 1 and lanterns[1].lit and not lanterns[0].lit, "level %d remembers which lanterns were woken" % level)
+		before = world.get_node("Collectibles").get_child_count()
+		await clear_enemies()
+		player.invincible_timer = 99.0
+		await put(player, lanterns[-1].position.x, lanterns[-1].position.y)
+		check(lanterns[-1].lit and world.get_node("Collectibles").get_child_count() <= before, "level %d does not pay for lanterns that were skipped" % level)
+		gm._clear()
 	await load_level(12)
 	check(all_of("Lantern.gd").is_empty() and world.get_node("GameSetup").get_children().all(func(n): return not n is CanvasModulate), "other levels stay bright")
 
@@ -2107,6 +2179,12 @@ func test_in_hand():
 	check(not body._hand.visible, "the hand is empty while the swing shows the blade")
 	await frames(30)
 	check(body._hand.visible, "the blade is back after the swing")
+	player.current_weapon = "void_blade"
+	player._attack()
+	await frames(3)
+	player.current_weapon = "nebula_scatter"
+	await frames(2)
+	check(body._hand.visible, "a gun shows at once when swapped to in the middle of a swing")
 
 func test_boss_elements():
 	var looks = {}

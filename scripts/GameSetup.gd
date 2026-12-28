@@ -32,6 +32,8 @@ var _gate: Node2D
 var _buds: Array = []
 var _in_garden: bool = false
 var _hud: Node
+# Everything that can be taken or beaten, as [node, place].
+var _things: Array = []
 
 func _ready():
 	var root = get_parent()
@@ -75,6 +77,7 @@ func _ready():
 	for spot in (plan.stones if plan else [LEVEL_1_STONE]):
 		var stone = LoreStone.new()
 		stone.position = spot
+		stone.z_index = -1
 		root.get_node("Platforms").add_child(stone)
 	if plan: _setup_sowers(root)
 	if GameManager.heartseed: _add_seed()
@@ -105,11 +108,13 @@ func _setup_dark(root, backdrop):
 		eyes.position.y = -22.0
 		foe.add_child(eyes)
 	var lanterns = []
-	for spot in plan.lanterns:
+	for i in plan.lanterns.size():
 		var lantern = Lantern.new()
-		lantern.position = spot
+		lantern.position = plan.lanterns[i]
+		lantern.z_index = -1
 		add_child(lantern)
-		lantern.setup(_player, GameManager.checkpoint > 0 and spot.x < spots[GameManager.checkpoint].x)
+		lantern.setup(_player, i in GameManager.lit_lanterns)
+		lantern.woken.connect(func(): GameManager.lit_lanterns.append(i))
 		lantern.woken.connect(_on_lantern.bind(lantern, lanterns))
 		lanterns.append(lantern)
 	for node in get_children() + root.get_node("Hazards").get_children().filter(func(n): return not n is StaticBody2D): _keep_bright(node)
@@ -186,6 +191,7 @@ func _on_bud_struck(bud):
 		_hud.show_message("SOMETHING BLOOMS HIGH ABOVE", Color(0.6, 1.0, 0.7))
 
 func _enter_garden():
+	_note_taken()
 	_carry_player_over()
 	GameManager.flag_before_garden = GameManager.checkpoint
 	GameManager.checkpoint = 0
@@ -263,15 +269,20 @@ func _setup_checkpoints():
 
 func _clear_passed(root):
 	var reached = GameManager.checkpoint
-	if reached == 0: return
-	# The level is rebuilt when a run is continued, so what was passed must not pay out twice.
 	for group in ["Enemies", "Collectibles", "PowerUps", "WeaponPickups"]:
 		for item in root.get_node(group).get_children():
-			if item.position.x < spots[reached].x: item.queue_free()
+			if item.is_queued_for_deletion(): continue
+			var place = Vector2i(item.position)
+			_things.append([item, place])
+			if place in GameManager.taken or reached > 0 and item.position.x < spots[reached].x: item.queue_free()
+
+func _note_taken():
+	GameManager.taken = _things.filter(func(thing): return not is_instance_valid(thing[0]) or thing[0].is_queued_for_deletion()).map(func(thing): return thing[1])
 
 func _on_checkpoint(index: int):
 	if index <= GameManager.checkpoint: return
 	GameManager.checkpoint = index
+	_note_taken()
 	var share = _player.flag_heal()
 	_set_health(_player.health + share * GameManager.player_max_health)
 	GameManager.player_health = _player.health

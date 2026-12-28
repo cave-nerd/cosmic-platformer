@@ -6,7 +6,8 @@ const JUMP_CUT = 90.0
 
 func _ready():
 	top_level = true
-	show_behind_parent = true
+	# A top level node has no parent to be drawn behind.
+	z_index = -1
 	width = 22.0
 	joint_mode = Line2D.LINE_JOINT_ROUND
 	begin_cap_mode = Line2D.LINE_CAP_ROUND

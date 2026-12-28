@@ -21,6 +21,8 @@ const WALL_JUMP_VX    = 280.0
 const WALL_JUMP_VY    = -490.0
 const WALL_JUMP_LOCK  = 0.18
 const JUMP_BUFFER     = 0.10
+# Rising faster than any updraft carries: the player is jumping.
+const JUMPING_OUT     = -310.0
 
 var WEAPONS: Dictionary = {}
 
@@ -302,7 +304,7 @@ func bounce(force: float):
 # Rising air: slows a fall, then carries the player up.
 func lift(speed: float, delta: float):
 	if _dashing: return
-	jumps_remaining = 2
+	if velocity.y > JUMPING_OUT: jumps_remaining = 2
 	if velocity.y > -speed: velocity.y = move_toward(velocity.y, -speed, 3600.0 * delta)
 
 func respawn(point: Vector2):
