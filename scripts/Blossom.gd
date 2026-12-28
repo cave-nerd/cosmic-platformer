@@ -11,6 +11,7 @@ const PETALS = [Color(1.0, 0.45, 0.75), Color(0.85, 0.5, 1.0), Color(1.0, 0.65, 
 var _width: float = 120.0
 var _t: float = 0.0
 var _spread: float = 0.0
+var _was_still: bool = false
 var _color: Color
 var _collision: CollisionShape2D
 
@@ -37,8 +38,12 @@ func _physics_process(delta: float) -> void:
 	if _collision.disabled == is_open(): _collision.disabled = not is_open()
 
 func _process(delta: float) -> void:
-	_spread = move_toward(_spread, 1.0 if is_open() else 0.0, delta * 7.0)
-	queue_redraw()
+	var goal = 1.0 if is_open() else 0.0
+	# Only drawn again while it moves or gives warning.
+	var still = _spread == goal and is_open() == is_open(WARNING)
+	_spread = move_toward(_spread, goal, delta * 7.0)
+	if not still or not _was_still: queue_redraw()
+	_was_still = still
 
 func _draw() -> void:
 	var leaf = Color(0.25, 0.6, 0.4)

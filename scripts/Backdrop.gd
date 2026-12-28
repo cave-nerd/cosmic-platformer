@@ -1,15 +1,18 @@
 extends CanvasLayer
 # Stars, a planet and two rows of distant ruins that drift slower than the level.
 
+const Sketch = preload("res://scripts/Sketch.gd")
 const TILE = 1600.0
 
 class Row extends Node2D:
 	var paint: Callable
 	var drift: float
 	func _draw():
+		var sketch = Sketch.new()
+		paint.call(sketch)
 		for i in 2:
 			draw_set_transform(Vector2(i * TILE, 0))
-			paint.call(self)
+			sketch.put_on(self)
 
 var _rows: Array[Row] = []
 var _rng := RandomNumberGenerator.new()

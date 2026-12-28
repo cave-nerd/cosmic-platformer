@@ -2,6 +2,8 @@ extends Node2D
 # A vine that swings by itself. A player in the air who touches its end holds on until they jump or dash.
 # The node sits where it hangs from.
 
+const Sketch = preload("res://scripts/Sketch.gd")
+
 const REACH = 0.75
 const PERIOD = 2.6
 # From the end of the vine down to the player's feet.
@@ -56,9 +58,12 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	# As one sketch, since it is drawn again every frame.
+	var sketch = Sketch.new()
 	for i in 9:
 		var spot = Vector2((i - 4) * 13.0, absf(i - 4) * 2.0 - 6.0)
-		draw_circle(spot, 17.0 - absf(i - 4) * 2.0, LEAF.darkened(0.5 - 0.05 * (i % 3)))
+		sketch.draw_circle(spot, 17.0 - absf(i - 4) * 2.0, LEAF.darkened(0.5 - 0.05 * (i % 3)))
+	sketch.put_on(self)
 	var line = PackedVector2Array()
 	for i in 13:
 		var share = i / 12.0
