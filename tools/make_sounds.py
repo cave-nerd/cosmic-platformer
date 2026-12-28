@@ -110,6 +110,7 @@ def effects(r):
         "enemy_shot": lambda: tone([520, 210], 0.17, "saw", 0.28),
         "wisp": lambda: mix(tone([520, 1180], 0.34, "soft", 0.45, attack=0.12, power=1.0), tone([780, 1770], 0.34, "sine", 0.2, attack=0.15, power=1.0)),
         "updraft": lambda: noise(0.5, 0.55, (0.04, 0.22), 1.1, r),
+        "vine": lambda: mix(noise(0.2, 0.5, (0.5, 0.1), rng=r), pluck(196, 0.45, 0.5)),
         "lantern": lambda: notes([523, 784, 1175], 0.08, 0.5, "bell", 0.28),
         "deflect": lambda: notes([1400, 2100], 0.04, 0.2, "bell", 0.35),
         "hit": lambda: mix(noise(0.08, 0.7, (0.6, 0.2), rng=r), tone([240, 130], 0.09, "square", 0.3)),

@@ -27,6 +27,13 @@ func setup(level: int, theme: Dictionary, start_y: float):
 	add_child(sky)
 	_add_row(0.04, _stars())
 	_add_row(0.10, _planet())
+	if GameManager.get_zone() == 3:
+		# Gardens nobody has weeded, with petals on the wind.
+		_add_row(0.18, _hills(440.0, 60.0, _shade(0.10)))
+		_add_row(0.28, _forest(500.0, _shade(0.17)))
+		_add_row(0.42, _forest(590.0, theme["bg"].lerp(Color(theme["accent"], 1.0), 0.2)))
+		_drift_past(Color(1.0, 0.6, 0.85, 0.5), 34)
+		return
 	_add_row(0.22, _ruins(150.0, 330.0, 0.13))
 	_add_row(0.40, _ruins(70.0, 210.0, 0.21))
 
@@ -48,8 +55,14 @@ func setup_garden(start_y: float):
 	_add_row(0.10, _hills(430.0, 60.0, Color(0.46, 0.68, 0.70)))
 	_add_row(0.20, _hills(500.0, 42.0, Color(0.33, 0.60, 0.50)))
 	_add_row(0.36, _forest(560.0, Color(0.22, 0.48, 0.36)))
+	_drift_past(Color(1.0, 1.0, 0.8, 0.65), 45)
+
+func _shade(strength: float) -> Color:
+	return _theme["bg"].lerp(Color(_theme["peak"], 1.0), strength)
+
+func _drift_past(color: Color, amount: int):
 	var pollen = CPUParticles2D.new()
-	pollen.amount = 45
+	pollen.amount = amount
 	pollen.lifetime = 9.0
 	pollen.preprocess = 9.0
 	pollen.position = Vector2(576, 324)
@@ -61,7 +74,7 @@ func setup_garden(start_y: float):
 	pollen.spread = 180.0
 	pollen.scale_amount_min = 1.5
 	pollen.scale_amount_max = 3.5
-	pollen.color = Color(1.0, 1.0, 0.8, 0.65)
+	pollen.color = color
 	add_child(pollen)
 
 func _sun_and_clouds() -> Callable:
@@ -131,8 +144,8 @@ func _planet() -> Callable:
 			row.draw_line(spot + Vector2(-radius * 1.7, radius * 0.4), spot + Vector2(radius * 1.7, -radius * 0.4), Color(_theme["accent"], 0.35), 5.0)
 
 func _ruins(low: float, high: float, strength: float) -> Callable:
-	var color = _theme["bg"].lerp(Color(_theme["peak"], 1.0), strength)
-	var gap_color = _theme["bg"].lerp(Color(_theme["peak"], 1.0), strength * 0.45)
+	var color = _shade(strength)
+	var gap_color = _shade(strength * 0.45)
 	var shapes = []
 	var x = 0.0
 	while x < TILE - 170.0:

@@ -11,6 +11,7 @@ var _player: Node
 var _at := 0
 var _held := false
 var _exit_x := INF
+var _last := Vector2.INF
 
 func play(tree: SceneTree, world: Node) -> bool:
 	_player = world.get_node("Player")
@@ -31,11 +32,26 @@ func _release():
 	for action in ["move_left", "move_right", "jump"]: Input.action_release(action)
 
 func _top(f: Dictionary) -> Vector2:
+	if f.kind == "vine": return f.node.feet()
 	return Vector2(f.x, f.y) if f.kind != "mover" else f.node.global_position - Vector2(0, 16)
 
 func _locate(pos: Vector2):
+	# A respawn can start with a jump, before it ever lands.
+	if _last != Vector2.INF and pos.distance_to(_last) > 200.0:
+		for i in _path.size():
+			if _path[i].kind == "ground" and absf(pos.x - _path[i].x) < _path[i].w / 2.0 and i < _at:
+				falls += 1
+				_at = i
+				break
+	_last = pos
 	for i in _path.size():
 		var top = _top(_path[i])
+		if _path[i].kind == "vine":
+			if _player._vine == _path[i].node:
+				if i < _at: falls += 1
+				_at = i
+				return
+			continue
 		if _path[i].kind == "draft":
 			if absf(pos.x - top.x) < _path[i].w / 2.0 and pos.y > top.y - 50.0 and pos.y < _path[i].bottom and not _player.is_on_floor():
 				if i < _at: falls += 1
@@ -65,7 +81,7 @@ func _steer():
 	var left = top.x * way - target.w / 2.0
 	var right = top.x * way + target.w / 2.0
 
-	if _ride(pos, here, target, way): return
+	if _ride(pos, here, target, way) or _swing(pos, here, target, way): return
 	var dir = 1.0
 	var edge = _top(here).x * way + here.w / 2.0
 	if _player.is_on_floor():
@@ -87,8 +103,10 @@ func _steer():
 		var time_left = sqrt(maxf(top.y - pos.y, 0.0) * 2.0 / 980.0)
 		var too_far = left - x > 240.0 * time_left
 		var over_pad = target.kind == "bounce" and x > left and x < right
-		var over_void = x > edge + 10.0 or here.kind in ["bounce", "draft"] or (here.kind == "mover" and x > left - 60.0)
-		if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and over_void and not over_pad and (too_low or too_far):
+		# About to land on an open blossom, where every second counts.
+		var landing = target.kind == "blossom" and target.node.is_open() and x > left and x < right and pos.y < top.y + 9.0
+		var over_void = x > edge + 10.0 or here.kind in ["bounce", "draft", "vine"] or (here.kind == "mover" and x > left - 60.0)
+		if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and over_void and not over_pad and not landing and (too_low or too_far):
 			_jump()
 	_axis(dir * way)
 
@@ -106,6 +124,31 @@ func _ride(pos: Vector2, here: Dictionary, target: Dictionary, way: float) -> bo
 	if _player.is_on_floor() and gap > 0.0 and pos.x * way > edge - 14.0: _jump()
 	return true
 
+# Off a vine at the far end of its swing, or through the air to the next one.
+func _swing(pos: Vector2, here: Dictionary, target: Dictionary, way: float) -> bool:
+	if _player._vine:
+		_axis(way)
+		if _player._vine != here.node: return true
+		var out = (here.node.feet().x - here.x) * way
+		if out > here.length * 0.4 and here.node.speed().x * way > 0.0 or out > here.length * 0.62: _jump()
+		return true
+	if target.kind != "vine": return false
+	var away = target.node.feet() - pos
+	var edge = _top(here).x * way + here.w / 2.0
+	if here.kind != "vine" and not _player.is_on_floor() and pos.x * way < edge - 14.0:
+		_axis(way)
+		return true
+	if _player.is_on_floor():
+		var soon = (target.node.feet(0.4).x - pos.x) * way
+		if pos.x * way <= edge - 14.0: _axis(way)
+		else:
+			_axis(0.0)
+			if soon > 0.0 and soon < 125.0: _jump()
+		return true
+	_axis(signf(away.x) if absf(away.x) > 8.0 else 0.0)
+	if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and pos.y > target.y: _jump()
+	return true
+
 # A press only counts if the button was up on the frame before.
 func _jump():
 	if not _held: Input.action_press("jump")
@@ -114,6 +157,7 @@ func _is_good_moment(target: Dictionary, gap: float, drop: float, way: float) ->
 	if target.kind == "mover" and target.travel.x * way > 0.0:
 		var heading_away = cos(target.node._t * PI) > 0.0
 		if heading_away and gap > 100.0: return false
+	if target.kind == "blossom" and not (target.node.is_open(0.75) and target.node.is_open(1.2)): return false
 	return gap < 260.0 and drop > -200.0
 
 func _axis(dir: float):

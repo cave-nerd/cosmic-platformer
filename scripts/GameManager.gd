@@ -1,5 +1,6 @@
 extends Node
 
+const Relics = preload("res://scripts/Relics.gd")
 const SafeConfig = preload("res://scripts/SafeConfig.gd")
 
 const LAST_LEVEL = 50
@@ -7,10 +8,8 @@ const START_HEALTH = 3
 const START_DASHES = 2
 const MAX_HEALTH = 8
 const MAX_DASHES = 4
-# Levels 1 to 20 each hide one relic: an ember up to 10, a seed after that.
-# They stay found whatever happens to a run.
-const RELIC_LEVELS = 20
-const RELIC_SET = 10
+# Levels 1 to 30 each hide one relic. They stay found whatever happens to a run.
+const RELIC_LEVELS = 30
 # The level from which each weapon can turn up.
 const WEAPON_LEVELS = {"pulse_gun": 1, "void_blade": 1, "nebula_scatter": 11, "star_cannon": 21}
 
@@ -66,11 +65,11 @@ func _ready():
 	garden_found = file.value("relics", "garden", false)
 	best_rogue_level = maxi(clampi(file.value("relics", "best_rogue", 0), 0, LAST_LEVEL + 1), saved_level("rogue"))
 
-func embers() -> int:
-	return relics.filter(func(level): return level <= RELIC_SET).size()
+func found_in(set_number: int) -> int:
+	return relics.filter(func(level): return Relics.set_of(level) == set_number).size()
 
-func seeds() -> int:
-	return relics.size() - embers()
+func has_set(set_number: int) -> bool:
+	return found_in(set_number) == Relics.SET
 
 func find_relic(level: int):
 	if level in relics: return

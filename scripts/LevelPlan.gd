@@ -1,6 +1,6 @@
 extends RefCounted
-# Lays out levels 21-50 from the level number alone, so a level is the same every time.
-# Levels 2-20 come from HandmadeLevels.
+# Lays out levels 31-50 from the level number alone, so a level is the same every time.
+# Levels 2-30 come from HandmadeLevels.
 # `path` lists the footholds from start to exit in order; y is always the surface.
 
 const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
@@ -11,7 +11,6 @@ const PAD_WIDTH = 75.0
 const ROOF_WIDTH = 160.0
 const ROOF_HEIGHT = 146.0
 const CROSSINGS = {
-	3: ["bounce", "steps", "movers"],
 	4: ["crumble", "movers", "bounce"],
 	5: ["steps", "crumble", "bounce", "movers"],
 }

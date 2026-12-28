@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal died
 
 const Burst = preload("res://scripts/Burst.gd")
+const Footsteps = preload("res://scripts/Footsteps.gd")
 const Layers = preload("res://scripts/Layers.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
@@ -137,6 +138,8 @@ var _swing_timer: float = 0.0
 var _swing_weapon: Dictionary = {}
 var _body: PlayerBody
 var _trail: Line2D
+var _footsteps: Node2D
+var _vine: Node2D
 
 @onready var attack_area:      Area2D          = $AttackArea
 @onready var attack_collision: CollisionShape2D = $AttackArea/AttackCollision
@@ -159,7 +162,7 @@ func _ready():
 
 func _physics_process(delta):
 	# --- Gravity ---
-	if not _dashing:
+	if not _dashing and not _vine:
 		if not is_on_floor():
 			velocity.y += GRAVITY * delta
 		else:
@@ -169,7 +172,7 @@ func _physics_process(delta):
 			_wall_sliding   = false
 
 	# --- Wall slide ---
-	if is_on_wall() and not is_on_floor() and velocity.y > 0 and not _dashing:
+	if is_on_wall() and not is_on_floor() and velocity.y > 0 and not _dashing and not _vine:
 		velocity.y    = min(velocity.y, WALL_SLIDE_MAX)
 		_wall_sliding = true
 	elif is_on_floor() or not is_on_wall():
@@ -177,7 +180,10 @@ func _physics_process(delta):
 
 	# --- Jump ---
 	_jump_buffer = JUMP_BUFFER if Input.is_action_just_pressed("jump") else maxf(_jump_buffer - delta, 0.0)
-	if _jump_buffer > 0.0 and (_wall_sliding or jumps_remaining > 0):
+	if _jump_buffer > 0.0 and _vine:
+		_jump_buffer = 0.0
+		_leap_off()
+	elif _jump_buffer > 0.0 and (_wall_sliding or jumps_remaining > 0):
 		_jump_buffer = 0.0
 		# A jump cuts a dash short; otherwise the dash would swallow it.
 		_dashing = false
@@ -215,6 +221,8 @@ func _physics_process(delta):
 			velocity.x = dir * spd
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, spd)
+
+	if _vine: _hang(delta)
 
 	# --- Attack cooldown tick ---
 	if attack_cooldown > 0.0:
@@ -270,7 +278,7 @@ func _physics_process(delta):
 	global_position.x = clampf(global_position.x, 14.0, level_width - 14.0)
 	_body.scale.x = _facing
 	_body.hold(current_weapon)
-	_body.animate(delta, velocity, is_on_floor(), _wall_sliding, _dashing)
+	_body.animate(delta, velocity, is_on_floor(), _wall_sliding, _dashing, _vine != null)
 
 func _unhandled_input(event):
 	if event.is_action_pressed("dash"):
@@ -288,26 +296,59 @@ func _unhandled_input(event):
 		if number >= 0 and number < WEAPONS.size(): _switch_weapon(WEAPONS.keys()[number])
 
 func show_suit():
-	if GameManager.embers() == GameManager.RELIC_SET:
-		_body.turn_gold()
-	if GameManager.seeds() == GameManager.RELIC_SET and not _trail:
+	if GameManager.has_set(0): _body.turn_gold()
+	if GameManager.has_set(1) and not _trail:
 		_trail = Trail.new()
 		add_child(_trail)
+	if GameManager.has_set(2) and not _footsteps:
+		_footsteps = Footsteps.new()
+		add_child(_footsteps)
 
 func bounce(force: float):
+	_release_vine()
 	_dashing = false
 	_jump_buffer = 0.0
 	velocity.y = -force
 	Sound.play("bounce")
 	jumps_remaining = 2
 
+func hold_vine(vine: Node2D) -> bool:
+	if _vine or _dashing or is_on_floor() or health <= 0: return false
+	_vine = vine
+	_wall_jump_lock = 0.0
+	Sound.play("vine")
+	return true
+
+func _hang(delta: float):
+	var away = _vine.feet() - global_position
+	# Something is in the way of the swing. Further than any catch can be.
+	if away.length() > 125.0:
+		_release_vine()
+		return
+	velocity = (away / delta).limit_length(700.0)
+
+func _leap_off():
+	var push = _vine.speed()
+	_release_vine()
+	velocity = Vector2(push.x, JUMP_VELOCITY + minf(push.y, 0.0) * 0.5)
+	# The swing carries the player, unless they steer the other way.
+	if Input.get_axis("move_left", "move_right") * push.x > 0.0 and absf(push.x) > SPEED: _wall_jump_lock = 0.25
+	Sound.play("jump")
+
+func _release_vine():
+	if not _vine: return
+	_vine.let_go()
+	_vine = null
+	jumps_remaining = 1
+
 # Rising air: slows a fall, then carries the player up.
 func lift(speed: float, delta: float):
-	if _dashing: return
+	if _dashing or _vine: return
 	if velocity.y > JUMPING_OUT: jumps_remaining = 2
 	if velocity.y > -speed: velocity.y = move_toward(velocity.y, -speed, 3600.0 * delta)
 
 func respawn(point: Vector2):
+	_release_vine()
 	_dashing = false
 	_wall_jump_lock = 0.0
 	_jump_buffer = 0.0
@@ -335,6 +376,7 @@ func _damage_mult() -> int:
 	return max(_power_damage_mult, level_damage_mult)
 
 func _start_dash():
+	_release_vine()
 	if _wall_sliding:
 		_facing = signf(get_wall_normal().x)
 		_wall_sliding = false

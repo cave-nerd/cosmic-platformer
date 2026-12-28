@@ -87,14 +87,14 @@ func hide_boss_bar():
 	boss_bar_fg.visible = false
 	boss_name_lbl.visible = false
 
-func show_message(msg: String, color: Color = Color.WHITE):
+func show_message(msg: String, color: Color = Color.WHITE, seconds: float = 1.2):
 	pickup_label.add_theme_color_override("font_color", color)
-	_flash_pickup(msg)
+	_flash_pickup(msg, seconds)
 
-func _flash_pickup(msg: String):
+func _flash_pickup(msg: String, seconds: float = 1.2):
 	pickup_label.text = msg
 	pickup_label.modulate.a = 1.0
 	if _flash_tween: _flash_tween.kill()
 	_flash_tween = create_tween()
-	_flash_tween.tween_interval(1.2)
+	_flash_tween.tween_interval(seconds)
 	_flash_tween.tween_property(pickup_label, "modulate:a", 0.0, 1.3)

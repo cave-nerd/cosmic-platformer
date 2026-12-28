@@ -3,6 +3,8 @@ extends RefCounted
 
 const Art = preload("res://scripts/Art.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
+const Blossom = preload("res://scripts/Blossom.gd")
+const Vine = preload("res://scripts/Vine.gd")
 const Orb = preload("res://scripts/Orb.gd")
 const MovingPlatform = preload("res://scripts/MovingPlatform.gd")
 const CrumblingPlatform = preload("res://scripts/CrumblingPlatform.gd")
@@ -74,11 +76,12 @@ func _add_foothold(f: Dictionary) -> Node2D:
 	if _plan.is_garden: return _add_garden_piece(f)
 	match f.get("kind"):
 		"block":
-			return _add_solid(f, f.h, Art.tiles(Art.GROUND, f.w, 32.0, roundi(f.h / 32.0)), _tint)
+			return _grow(_add_solid(f, f.h, Art.tiles(Art.GROUND, f.w, 32.0, roundi(f.h / 32.0)), _tint), f.w)
 		"ground":
-			return _add_solid(f, 32.0, Art.tiles(Art.GROUND, f.w, 64.0, roundi(f.get("depth", 256.0) / 64.0)), _tint)
+			return _grow(_add_solid(f, 32.0, Art.tiles(Art.GROUND, f.w, 64.0, roundi(f.get("depth", 256.0) / 64.0)), _tint), f.w)
 		"mover":
 			var mover = MovingPlatform.new()
+			if _plan.zone == 3: mover.skin = GardenArt.new().setup("leaf", Vector2(f.w, 18.0))
 			mover.configure(f.travel, f.speed, f.phase)
 			return _add("Platforms", mover, Vector2(f.x, f.y + 16.0))
 		"crumble":
@@ -88,12 +91,26 @@ func _add_foothold(f: Dictionary) -> Node2D:
 		"bounce":
 			var pad = BouncePad.new()
 			pad.configure(f.w, 880.0 + (_plan.zone - 1) * 20.0)
+			if _plan.zone == 3: pad.skin = GardenArt.new().setup("mushroom", Vector2(f.w, 24.0))
 			return _add("Hazards", pad, Vector2(f.x, f.y + 7.0))
 		"draft":
 			var draft = Updraft.new()
 			draft.setup(Vector2(f.w, f.bottom - f.y))
 			return _add("Hazards", draft, Vector2(f.x, f.y))
+		"blossom":
+			var blossom = Blossom.new()
+			blossom.setup(f.w, f.delay)
+			return _add("Platforms", blossom, Vector2(f.x, f.y))
+		"vine":
+			var vine = Vine.new()
+			vine.setup(f.length, f.phase)
+			return _add("Platforms", vine, Vector2(f.x, f.anchor))
 	return _add_platform(f)
+
+# The gardens of zone 3 have grown over everything.
+func _grow(body: Node2D, w: float) -> Node2D:
+	if _plan.zone == 3: body.add_child(GardenArt.new().setup("grass", Vector2(w, 20.0)))
+	return body
 
 func _add_garden_piece(f: Dictionary) -> Node2D:
 	match f.kind:

@@ -11,12 +11,12 @@ const GREETING = [
 	"I am Oru, last of the Sowers. We grew the islands you climbed to get here, back when the stars were quiet.",
 	"When the Void came, we crowned our strongest gardener and gave it a door to keep. You will know it as the Guardian. It has forgotten the flowers.",
 ]
-# For a player who has found every ember, and every seed.
-const EMBERS = [
-	"And you wear our embers, all ten. We lit one on each island, so that none of them would be alone in the dark.",
-]
-const SEEDS = [
-	"Are those seeds? We dropped ten when we fled the deep, and never dared go back for them. Keep them. They will light the way behind you, so that others can follow.",
+# For a player who has found a whole set of relics, in the order of the sets.
+const RELICS = [
+	["And you wear our embers, all ten. We lit one on each island, so that none of them would be alone in the dark. The one without a name was mine."],
+	["Are those seeds? We dropped ten when we fled the deep, and never dared go back for them. Keep them. They will light the way behind you, so that others can follow."],
+	["You are humming. That is our song, every line of the chimes. I had forgotten how it ended.",
+		"The dark used to come and sit at the edge of the garden while we sang. We were afraid, and we shut the gate. I have had nine hundred winters to wonder if it only wanted to hear the rest."],
 ]
 const REQUEST = [
 	"I can't leave these roots, and three of my lights have wandered off. One sleeps at the top of the great tree. One hides behind falling water. One is lost in the high branches past the lake.",
@@ -67,8 +67,8 @@ func _process(delta: float):
 
 func _greeting() -> Array:
 	var pages = GREETING.duplicate()
-	if GameManager.embers() == GameManager.RELIC_SET: pages += EMBERS
-	if GameManager.seeds() == GameManager.RELIC_SET: pages += SEEDS
+	for i in RELICS.size():
+		if GameManager.has_set(i): pages += RELICS[i]
 	return pages
 
 func _talk(pages: Array, after: Callable):

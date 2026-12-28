@@ -1,7 +1,9 @@
 extends RefCounted
-# Levels 2-20, each built around one idea. They fill in a LevelPlan by hand.
-# ground, step, mover, plank, pad and draft are the main route, listed from start to exit.
+# Levels 2-30, each built around one idea. They fill in a LevelPlan by hand.
+# ground, step, mover, plank, pad, draft, blossom and vine are the main route, listed from start to exit.
 # Everything else is optional: side platforms, roofs, scenery, enemies and rewards.
+
+const Vine = preload("res://scripts/Vine.gd")
 
 const GROUND_Y = 468.0
 # Not a level number: the garden is entered from level 7.
@@ -28,12 +30,25 @@ const NAMES = {
 	18: "The Drowned Garden",
 	19: "The Falling Road",
 	20: "The Hollow Guardian",
+	21: "Behind the Door",
+	22: "Opening Hours",
+	23: "The Long Vines",
+	24: "The Great Tree",
+	25: "The Grown Watchman",
+	26: "The Listening Shore",
+	27: "The Slammed Gate",
+	28: "The Night Garden",
+	29: "What It Planted",
+	30: "The First Gardener",
 }
 
 var _plan
+# What platforms look like unless a level says otherwise.
+var _art: String = "crystal"
 
 func lay_out(plan):
 	_plan = plan
+	if plan.zone == 3: _art = "moss"
 	call("_level_%d" % plan.level)
 
 # --- Main route ---
@@ -43,7 +58,7 @@ func ground(left: float, right: float, y: float = GROUND_Y, depth: float = 256.0
 	_plan.respawns.append(Vector2(left + 60.0, y - 10.0))
 	_plan.width = right
 
-func step(x: float, y: float, w: float, art: String = "crystal"):
+func step(x: float, y: float, w: float, art: String = _art):
 	_plan.path.append({"kind": "platform", "x": x, "y": y, "w": w, "art": art})
 
 func mover(x: float, y: float, travel: Vector2, speed: float, phase: float = 0.0):
@@ -59,13 +74,21 @@ func pad(x: float, y: float = 460.0):
 func draft(x: float, y: float, w: float = 110.0, bottom: float = 650.0):
 	_plan.path.append({"kind": "draft", "x": x, "y": y, "w": w, "bottom": bottom})
 
+# A flower that opens `delay` quarters into every cycle.
+func blossom(x: float, y: float, w: float, delay: float):
+	_plan.path.append({"kind": "blossom", "x": x, "y": y, "w": w, "delay": delay})
+
+# A vine hanging from x, anchor. y is where the feet of a player holding on are at the lowest point.
+func vine(x: float, anchor: float, phase: float = 0.0, length: float = 210.0):
+	_plan.path.append({"kind": "vine", "x": x, "y": anchor + length + Vine.GRIP, "w": 40.0, "anchor": anchor, "length": length, "phase": phase})
+
 # Turns the piece just added into an optional one.
 func aside():
 	_plan.ledges.append(_plan.path.pop_back())
 
 # --- Optional pieces ---
 
-func ledge(x: float, y: float, w: float, art: String = "crystal"):
+func ledge(x: float, y: float, w: float, art: String = _art):
 	step(x, y, w, art)
 	aside()
 
@@ -1173,6 +1196,629 @@ func _level_20():
 	orbs([[1680, 250], [2680, 250], [2020, 172], [2340, 172], [2150, 42], [2180, 42], [2210, 42]])
 	_plan.boss_spot = Vector2(2350, GROUND_Y - 4.0)
 	exit(2840)
+
+# The gardens behind the Guardian's door, and the first blossoms.
+func _level_21():
+	_plan.top = -420.0
+	scenery("tree", 640, 40, 110, 610)
+	scenery("tree", 3420, 60, 100, 380)
+	ground(0, 460)
+	columns([110, 400], 120)
+	block(80, 430, 88)
+	stone(340, GROUND_Y, "These are the gardens behind the door\nNobody has weeded them since")
+	ledge(210, 340, 120)
+	weapon(210, 340)
+	step(575, 400, 110)
+	step(715, 320, 120)
+	# Back over the gate.
+	ledge(560, 220, 100)
+	relic(255, 88)
+	orbs([[575, 360], [715, 280], [560, 180]])
+
+	ground(830, 1400, 420)
+	hint("Flowers open and close\nStand on them while they last", 1000, 170)
+	blossom(1000, 310, 120, 0)
+	aside()
+	ledge(1150, 210, 120)
+	foe("hopper", 1180, 420)
+	foe("soldier", 1310, 420)
+	orbs([[1000, 270], [1130, 172], [1170, 172]])
+	blossom(1505, 370, 130, 0)
+	blossom(1655, 320, 130, 1)
+	orbs([[1505, 330], [1655, 280]])
+
+	ground(1780, 2380, 400)
+	pad(1900, 392)
+	aside()
+	ledge(2030, 110, 130)
+	ledge(2190, 10, 120)
+	item("speed_boost", 2030, 110)
+	foe("ranged", 2190, 10)
+	foe("shielded", 2230, 400)
+	spikes(2080, 400, 60)
+	orbs([[1900, 240], [1900, 140], [2190, -30], [2080, 310]])
+
+	# Three in a row, one after another.
+	blossom(2490, 350, 120, 0)
+	blossom(2630, 290, 120, 1)
+	blossom(2770, 230, 120, 2)
+	foe("wisp", 2640, 60)
+	step(2910, 200, 130)
+	foe("ranged", 2915, 200)
+	plank(3050, 300)
+	orbs([[2490, 310], [2630, 250], [2770, 190], [3050, 260]])
+
+	ground(3170, 3800, 440)
+	ledge(3330, 320, 120)
+	ledge(3480, 210, 130)
+	ledge(3630, 310, 120)
+	ledge(3340, 90, 110)
+	item("mending_core", 3340, 90)
+	foe("hopper", 3380, 440)
+	foe("soldier", 3560, 440)
+	foe("ranged", 3480, 210)
+	orbs([[3300, 282], [3360, 282], [3440, 172], [3520, 172], [3600, 272], [3660, 272]])
+	blossom(3905, 400, 120, 0)
+	blossom(4045, 350, 120, 2)
+	orbs([[3905, 360], [4045, 310]])
+
+	ground(4160, 4800)
+	ledge(4400, 340, 140)
+	foe("hopper", 4420)
+	foe("shielded", 4560)
+	orbs([[4365, 302], [4435, 302], [4300, 430], [4340, 430], [4500, 430], [4540, 430], [4620, 430]])
+	exit(4720)
+
+# Blossoms nearly all the way: a wave to follow, a climb where they trade places, and a long way down.
+func _level_22():
+	_plan.top = -500.0
+	scenery("tree", 1610, -20, 100, 440)
+	scenery("tree", 5060, 60, 110, 408)
+	ground(0, 400)
+	hint("They open one after another\nGo when they go", 330, 300)
+	blossom(510, 400, 120, 0)
+	blossom(645, 350, 120, 1)
+	blossom(780, 300, 120, 2)
+	blossom(915, 350, 120, 3)
+	blossom(1050, 300, 120, 0)
+	step(1190, 270, 120)
+	foe("ranged", 1195, 270)
+	orbs([[510, 360], [645, 310], [780, 260], [915, 310], [1050, 260]])
+
+	ground(1310, 1900, 420)
+	ledge(1600, 300, 130)
+	weapon(1600, 300)
+	spikes(1470, 420, 60)
+	stone(1840, 420, "The flowers keep opening\nThey were taught to expect us")
+	foe("shielded", 1640, 420)
+	foe("hopper", 1750, 420)
+	orbs([[1470, 330], [1555, 262], [1645, 262]])
+
+	blossom(2010, 330, 120, 0)
+	blossom(2150, 240, 120, 2)
+	blossom(2010, 140, 120, 0)
+	blossom(2150, 40, 120, 2)
+	orbs([[2010, 290], [2150, 200], [2010, 100], [2150, 0]])
+	ground(2270, 2820, -40, 64)
+	ledge(2560, -170, 130)
+	item("mending_core", 2560, -170)
+	ledge(2400, -280, 110)
+	blossom(2235, -330, 110, 0)
+	aside()
+	blossom(2080, -370, 110, 1)
+	aside()
+	ledge(1920, -390, 110)
+	relic(1920, -390)
+	foe("hopper", 2520, -40)
+	foe("ranged", 2700, -40)
+	orbs([[2385, -320], [2420, -320], [2235, -370], [2080, -410]])
+
+	blossom(2925, 60, 120, 0)
+	blossom(3065, 160, 120, 1)
+	blossom(3205, 260, 120, 2)
+	blossom(3345, 350, 120, 3)
+	laser(3135, 10, 300, 90, 0.5)
+	foe("wisp", 3240, 20)
+	orbs([[2925, 20], [3065, 120], [3205, 220], [3345, 310]])
+
+	ground(3460, 3990, 420)
+	ledge(3630, 300, 120)
+	ledge(3790, 190, 120)
+	item("shield", 3790, 190)
+	foe("shielded", 3730, 420)
+	foe("soldier", 3850, 420)
+	orbs([[3610, 262], [3650, 262]])
+	blossom(4095, 380, 110, 0)
+	blossom(4230, 330, 110, 1)
+	blossom(4365, 280, 110, 2)
+	blossom(4500, 330, 110, 3)
+	blossom(4635, 380, 110, 0)
+	foe("wisp", 4365, 80)
+	orbs([[4095, 340], [4230, 290], [4365, 240], [4500, 290], [4635, 340]])
+
+	ground(4745, 5380)
+	ledge(5075, 340, 130)
+	foe("hopper", 5000)
+	foe("soldier", 5140)
+	orbs([[5045, 302], [5105, 302], [4920, 430], [4960, 430], [5180, 430], [5220, 430]])
+	exit(5300)
+
+# The first vines, along a river.
+func _level_23():
+	_plan.top = -420.0
+	scenery("water", 1100, 530, 1390, 170)
+	scenery("water", 2875, 530, 1120, 170)
+	scenery("tree", 2050, 60, 110, 340)
+	scenery("waterfall", 3700, -60, 110, 490)
+	scenery("water", 4585, 530, 1220, 170)
+	ground(0, 420)
+	hint("Jump and catch the vine\nPress {jump} again to let go", 300, 300)
+	vine(645, 150)
+	step(900, 380, 140)
+	orbs([[645, 370], [900, 340]])
+	vine(1195, 60)
+	vine(1595, 60, 0.4)
+	orbs([[1195, 280], [1395, 190], [1595, 280]])
+
+	ground(1780, 2320, 400)
+	stone(2240, 400, "Follow the petals\nThey remember the way to the water")
+	ledge(2050, 280, 130)
+	weapon(2050, 280)
+	foe("hopper", 2060, 400)
+	foe("shielded", 2180, 400)
+	orbs([[2005, 242], [2095, 242], [2100, 362], [2140, 362]])
+	# Up over the first vine, which leads the other way.
+	ledge(2200, 170, 100)
+	ledge(2330, 60, 100)
+	ledge(2465, -50, 110)
+	relic(2465, -50)
+
+	vine(2545, 80)
+	vine(2945, 40, 0.4)
+	step(3190, 250, 130)
+	foe("ranged", 3200, 250)
+	plank(3330, 340)
+	orbs([[2545, 300], [2745, 180], [2945, 260], [2200, 130], [2330, 20], [3190, 210], [3330, 300]])
+
+	ground(3430, 3980, 430)
+	ledge(3620, 310, 130)
+	ledge(3790, 200, 120)
+	item("mending_core", 3790, 200)
+	spikes(3830, 430, 60)
+	foe("ranged", 3620, 310)
+	foe("soldier", 3680, 430)
+	orbs([[3590, 272], [3650, 272], [3830, 340]])
+
+	vine(4205, 110)
+	vine(4605, 110, 0.4)
+	vine(5005, 110, 0.8)
+	foe("wisp", 4605, -110)
+	orbs([[4205, 330], [4405, 240], [4605, 330], [4805, 240], [5005, 330]])
+
+	ground(5190, 5860)
+	ledge(5420, 340, 130)
+	ledge(5580, 230, 120)
+	foe("ranged", 5580, 230)
+	foe("hopper", 5490)
+	foe("soldier", 5640)
+	orbs([[5390, 302], [5450, 302], [5330, 430], [5370, 430], [5550, 192], [5610, 192]])
+	exit(5780)
+
+# Up one enormous tree and down the other side.
+func _level_24():
+	_plan.top = -1160.0
+	_plan.flag_reach = 250.0
+	scenery("tree", 900, -700, 320, 1170)
+	ground(0, 420)
+	stone(300, GROUND_Y, "The vines do not hold us\nThey were asked to carry")
+	ground(520, 1280)
+	foe("soldier", 1000)
+	foe("hopper", 1130)
+	step(690, 350, 120)
+	step(840, 240, 120)
+	blossom(985, 150, 120, 0)
+	blossom(1125, 50, 120, 1)
+	step(985, -50, 120)
+	ledge(1170, -140, 110)
+	item("mending_core", 1170, -140)
+	foe("wisp", 1250, -30)
+	orbs([[690, 310], [840, 200], [985, 110], [1125, 10], [985, -90], [1210, 430], [1240, 430]])
+
+	vine(700, -370, 0.5)
+	step(445, -160, 140)
+	foe("ranged", 430, -160)
+	step(285, -270, 120)
+	plank(440, -370)
+	step(590, -480, 130)
+	blossom(740, -580, 120, 0)
+	blossom(880, -670, 120, 1)
+	orbs([[700, -150], [285, -310], [440, -410], [590, -520], [740, -620], [880, -710]])
+
+	ground(1000, 1590, -740, 64)
+	ledge(1300, -870, 130)
+	weapon(1300, -870)
+	ledge(1450, -970, 110)
+	foe("shielded", 1310, -740)
+	foe("hopper", 1450, -740)
+	orbs([[1430, -1010], [1470, -1010], [1240, -908], [1360, -908]])
+
+	plank(1700, -640)
+	plank(1830, -530)
+	blossom(1700, -410, 120, 0)
+	blossom(1835, -300, 120, 1)
+	step(1980, -190, 130)
+	foe("ranged", 1985, -190)
+	vine(2270, -510)
+	step(2525, -150, 140)
+	foe("soldier", 2525, -150)
+	orbs([[1700, -680], [1830, -570], [1700, -450], [1835, -340], [2270, -290]])
+	step(2670, -40, 120)
+	plank(2540, 80)
+	step(2680, 200, 120)
+	# Under the branches, away from the way down.
+	ledge(2390, 180, 100)
+	ledge(2250, 290, 110)
+	relic(2250, 290)
+	orbs([[2670, -80], [2540, 40], [2680, 160], [2390, 140]])
+
+	ground(2800, 3480, 400)
+	ledge(3050, 280, 130)
+	ledge(3210, 170, 120)
+	item("damage_boost", 3210, 170)
+	foe("hopper", 3080, 400)
+	foe("shielded", 3250, 400)
+	orbs([[3020, 242], [3080, 242]])
+	blossom(3590, 360, 120, 0)
+	blossom(3730, 310, 120, 1)
+	orbs([[3590, 320], [3730, 270]])
+	ground(3850, 4470)
+	foe("soldier", 4100)
+	foe("hopper", 4250)
+	orbs([[4130, 430], [4170, 430]])
+	exit(4390)
+
+# The third Sentinel, in an arena of mushrooms and blossoms.
+func _level_25():
+	_plan.top = -340.0
+	ground(0, 420)
+	ledge(230, 340, 120)
+	weapon(230, 340)
+	stone(350, GROUND_Y, "This watchman was not built\nSomebody grew it")
+	blossom(530, 390, 120, 0)
+	blossom(670, 320, 120, 1)
+	step(815, 260, 130)
+	foe("ranged", 820, 260)
+	vine(1105, -60)
+	step(1360, 230, 140)
+	foe("soldier", 1360, 230)
+	plank(1505, 330)
+	# Below the last step before the arena.
+	ledge(1370, 430, 100)
+	ledge(1230, 500, 110)
+	relic(1230, 500)
+	orbs([[530, 350], [670, 280], [1105, 160], [1505, 290], [1370, 390]])
+
+	scenery("tree", 1760, 40, 100, 428)
+	scenery("tree", 2880, 40, 100, 428)
+	ground(1620, 3020)
+	pad(1830)
+	aside()
+	pad(2810)
+	aside()
+	ledge(2000, 340, 150)
+	ledge(2320, 330, 170)
+	ledge(2640, 340, 150)
+	blossom(2160, 210, 130, 0)
+	aside()
+	blossom(2480, 210, 130, 2)
+	aside()
+	ledge(2320, 80, 130)
+	item("shield", 2320, 80)
+	orbs([[1830, 240], [2810, 240], [2000, 302], [2640, 302], [2160, 170], [2480, 170]])
+	_plan.boss_spot = Vector2(2500, GROUND_Y - 4.0)
+	exit(2940)
+
+# A quiet shore. Leaves for boats, and for a while nobody about.
+func _level_26():
+	_plan.top = -380.0
+	scenery("water", 1120, 530, 1330, 170)
+	scenery("tree", 2050, 40, 120, 360)
+	scenery("water", 3100, 530, 1530, 170)
+	scenery("tree", 4300, 70, 110, 360)
+	scenery("water", 4725, 530, 720, 170)
+	ground(0, 480)
+	stone(300, GROUND_Y, "It came in the ninth winter, quietly\nand sat down at the edge to listen")
+	step(595, 460, 110, "leaf")
+	step(735, 440, 110, "leaf")
+	mover(890, 430, Vector2(260, 0), 0.35)
+	step(1375, 410, 120, "leaf")
+	blossom(1510, 350, 120, 0)
+	blossom(1650, 300, 120, 1)
+	ledge(1375, 220, 110)
+	orbs([[595, 420], [735, 400], [890, 380], [1020, 380], [1150, 380], [1375, 370], [1510, 310], [1650, 260], [1355, 180], [1395, 180]])
+
+	ground(1770, 2360, 400)
+	ledge(2200, 280, 130)
+	weapon(2200, 280)
+	ledge(2050, 170, 120)
+	item("mending_core", 2050, 170)
+	foe("wisp", 2110, 40)
+	foe("hopper", 2240, 400)
+	orbs([[2155, 242], [2245, 242]])
+
+	mover(2480, 400, Vector2(0, -200), 0.35)
+	step(2640, 180, 120)
+	vine(2925, -140)
+	vine(3325, -140, 0.4)
+	step(3580, 200, 140)
+	foe("ranged", 3585, 200)
+	step(3730, 310, 110, "leaf")
+	# Leaves close to the water, back the way you came.
+	ledge(3600, 400, 100, "leaf")
+	ledge(3465, 480, 110, "leaf")
+	relic(3465, 480)
+	orbs([[2480, 160], [2640, 140], [2925, 80], [3125, -10], [3325, 80], [3730, 270], [3600, 360]])
+
+	ground(3850, 4380, 430)
+	ledge(4080, 310, 130)
+	ledge(4240, 200, 120)
+	item("speed_boost", 4240, 200)
+	foe("soldier", 4080, 430)
+	foe("shielded", 4230, 430)
+	orbs([[4050, 272], [4110, 272]])
+	mover(4490, 430, Vector2(420, 0), 0.3)
+	blossom(4620, 290, 120, 0)
+	aside()
+	blossom(4760, 220, 120, 1)
+	aside()
+	blossom(4900, 290, 120, 2)
+	aside()
+	foe("wisp", 4700, 20)
+	orbs([[4620, 250], [4760, 180], [4900, 250], [4700, 380]])
+
+	ground(5080, 5740)
+	ledge(5330, 340, 140)
+	foe("ranged", 5330, 340)
+	foe("hopper", 5360)
+	foe("soldier", 5500)
+	orbs([[5295, 302], [5365, 302], [5230, 430], [5270, 430], [5560, 430]])
+	exit(5660)
+
+# The gate the Sowers shut on whatever was listening.
+func _level_27():
+	_plan.top = -340.0
+	ground(0, 420)
+	stone(300, GROUND_Y, "We took it for the end of all things\nand slammed the gate on it")
+	step(540, 390, 110)
+
+	ground(650, 1640)
+	ledge(790, 370, 80)
+	block(860, 1500, 254, 64)
+	columns([880, 1100, 1290, 1480], 318)
+	crusher(990, 318)
+	crusher(1195, 318)
+	crusher(1390, 318)
+	foe("shielded", 1090)
+	foe("soldier", 1300)
+	foe("ranged", 1180, 254)
+	ledge(1350, 135, 120)
+	weapon(1350, 135)
+	laser(1560, 278, 186, 90, 0.0)
+	orbs([[540, 350], [790, 330], [940, 216], [1000, 216], [1090, 430], [1290, 430], [1470, 430]])
+
+	blossom(1750, 400, 120, 0)
+	blossom(1890, 340, 120, 1)
+	step(2035, 290, 130)
+	block(1975, 2095, 58)
+	crusher(2035, 90, 290)
+	step(2200, 240, 130)
+	block(2140, 2260, 8)
+	crusher(2200, 40, 240)
+	orbs([[1750, 360], [1890, 300], [2118, 190], [2200, 200]])
+
+	# The gate itself. Over it, and look behind you.
+	ground(2330, 2720, 400)
+	pad(2610, 392)
+	aside()
+	ledge(2480, 290, 90)
+	block(2720, 2760, 110, 546)
+	block(2760, 2860, 110, 190)
+	_plan.path.append(_plan.ledges.pop_back())
+	secret(2760, 2860, 300, 400)
+	relic(2800, 400)
+	foe("hopper", 2500, 400)
+	orbs([[2610, 240], [2610, 140], [2760, 72], [2820, 72]])
+
+	ground(2760, 3580, 400)
+	# The flag stands clear of the hollow.
+	_plan.respawns[-1].x = 2925.0
+	ledge(2985, 290, 80)
+	block(3060, 3430, 186, 64)
+	columns([3080, 3410], 250, 400)
+	crusher(3160, 250, 400)
+	crusher(3330, 250, 400)
+	spikes(3245, 400, 60)
+	foe("shielded", 3130, 400)
+	foe("ranged", 3250, 186)
+	item("mending_core", 3380, 186)
+	foe("soldier", 3490, 400)
+	orbs([[3110, 148], [3170, 148], [3245, 310], [2985, 250], [3500, 362]])
+
+	vine(3805, 80)
+	laser(4005, -40, 230, 90, 0.5)
+	vine(4205, 80, 0.4)
+	orbs([[3805, 300], [4205, 300]])
+	ground(4390, 5030)
+	ledge(4620, 340, 130)
+	foe("ranged", 4620, 340)
+	foe("hopper", 4680)
+	foe("shielded", 4810)
+	orbs([[4590, 302], [4650, 302], [4540, 430], [4720, 430], [4760, 430], [4860, 430]])
+	exit(4950)
+
+# The gardens at night. The flowers are the only things awake.
+func _level_28():
+	_plan.dark = true
+	_plan.top = -460.0
+	scenery("tree", 1560, -10, 120, 430)
+	scenery("tree", 4060, 40, 120, 428)
+	ground(0, 440)
+	lantern(200, GROUND_Y)
+	stone(350, GROUND_Y, "It learned our song through the wall\nIt has some of the words wrong")
+	blossom(550, 400, 120, 0)
+	blossom(690, 340, 120, 1)
+	blossom(830, 280, 120, 2)
+	step(975, 240, 130)
+	lantern(975, 240)
+	plank(1120, 330)
+	orbs([[550, 360], [690, 300], [830, 240], [1120, 290]])
+
+	ground(1240, 1900, 420)
+	ledge(1480, 300, 130)
+	weapon(1480, 300)
+	ledge(1650, 190, 130)
+	lantern(1650, 190)
+	foe("soldier", 1500, 420)
+	foe("hopper", 1680, 420)
+	orbs([[1435, 262], [1525, 262], [1620, 382], [1740, 382]])
+
+	vine(2125, 100)
+	vine(2525, 100, 0.4)
+	step(2780, 330, 140)
+	lantern(2780, 330)
+	blossom(2930, 250, 120, 0)
+	blossom(3070, 160, 120, 1)
+	step(3215, 80, 130)
+	lantern(3190, 80)
+	foe("ranged", 3240, 80)
+	ledge(3065, -30, 110)
+	ledge(2915, -130, 110)
+	ledge(2765, -210, 110)
+	relic(2765, -210)
+	orbs([[2125, 320], [2325, 230], [2525, 320], [2930, 210], [3070, 120], [3065, -70], [2915, -170]])
+	blossom(3360, 170, 120, 0)
+	blossom(3500, 260, 120, 1)
+	plank(3640, 350)
+	foe("wisp", 3560, 20)
+	orbs([[3360, 130], [3500, 220], [3640, 310]])
+
+	ground(3760, 4460)
+	lantern(3920, GROUND_Y)
+	ledge(4130, 340, 130)
+	item("mending_core", 4130, 340)
+	foe("shielded", 4080)
+	foe("hopper", 4200)
+	lantern(4280, GROUND_Y)
+	orbs([[4000, 430], [4040, 430], [4160, 430], [4200, 430]])
+	exit(4380)
+
+# Something has been planting up here, and it liked everything it was shown.
+func _level_29():
+	_plan.top = -540.0
+	_plan.flag_reach = 300.0
+	ground(0, 400)
+	pad(505)
+	step(650, 170, 140)
+	foe("soldier", 655, 170)
+	blossom(795, 100, 120, 0)
+	blossom(935, 30, 120, 1)
+	step(1080, -20, 130)
+	foe("ranged", 1085, -20)
+	vine(1370, -340)
+	step(1625, -60, 140)
+	foe("ranged", 1630, -60)
+	draft(1765, -170, 110, 400)
+	step(1910, -160, 140)
+	foe("shielded", 1915, -160)
+	plank(2050, -60)
+	plank(2180, 50)
+	blossom(2310, 160, 120, 0)
+	orbs([[505, 300], [505, 160], [650, 130], [795, 60], [935, -10], [1370, -120], [1765, 100], [1765, -60], [2050, -100], [2180, 10], [2310, 120]])
+
+	ground(2430, 3010, 270, 64)
+	ledge(2650, 150, 130)
+	weapon(2650, 150)
+	stone(2930, 270, "Then it began to plant")
+	foe("hopper", 2690, 270)
+	foe("soldier", 2820, 270)
+	orbs([[2605, 112], [2695, 112]])
+
+	vine(3235, -50)
+	vine(3635, -50, 0.4)
+	blossom(3890, 220, 120, 0)
+	blossom(4030, 150, 120, 1)
+	blossom(4170, 80, 120, 2)
+	draft(4305, -50, 110, 400)
+	step(4450, -40, 130)
+	foe("ranged", 4455, -40)
+	ledge(4180, -140, 110)
+	ledge(4030, -240, 110)
+	ledge(3870, -320, 110)
+	relic(3870, -320)
+	foe("wisp", 3435, -190)
+	orbs([[3235, 170], [3435, 80], [3635, 170], [3890, 180], [4030, 110], [4170, 40], [4305, 100], [4180, -180], [4030, -280]])
+	plank(4590, 50)
+	plank(4720, 150)
+	laser(4655, -60, 330, 90, 0.0)
+	blossom(4855, 240, 120, 0)
+	blossom(4995, 330, 120, 1)
+	orbs([[4590, 10], [4720, 110], [4855, 200], [4995, 290]])
+
+	ground(5110, 5780)
+	pad(5300)
+	aside()
+	ledge(5430, 170, 130)
+	item("mending_core", 5430, 170)
+	foe("hopper", 5440)
+	foe("shielded", 5570)
+	orbs([[5300, 300], [5300, 200], [5480, 430], [5520, 430], [5620, 430], [5390, 132], [5470, 132]])
+	exit(5700)
+
+# Its first gardener.
+func _level_30():
+	_plan.top = -400.0
+	ground(0, 440)
+	ledge(210, 340, 120)
+	weapon(210, 340)
+	stone(360, GROUND_Y, "Its first gardener waits ahead\nBe kind about the flowers")
+	blossom(555, 390, 120, 0)
+	blossom(695, 310, 120, 1)
+	step(840, 240, 140)
+	foe("shielded", 845, 240)
+	vine(1135, -80)
+	step(1390, 220, 140)
+	foe("ranged", 1395, 220)
+	plank(1535, 330)
+	ledge(700, 120, 110)
+	ledge(555, 20, 110)
+	ledge(400, -70, 110)
+	relic(400, -70)
+	orbs([[555, 350], [695, 270], [1135, 140], [1535, 290], [700, 80], [555, -20]])
+
+	scenery("tree", 1800, 20, 120, 448)
+	scenery("tree", 2980, 20, 120, 448)
+	ground(1650, 3130)
+	pad(1870)
+	aside()
+	pad(2910)
+	aside()
+	ledge(2060, 340, 150)
+	ledge(2390, 340, 170)
+	ledge(2720, 340, 150)
+	blossom(2225, 215, 130, 0)
+	aside()
+	blossom(2555, 215, 130, 2)
+	aside()
+	ledge(2070, 90, 130)
+	ledge(2710, 90, 130)
+	# Hangs over the middle of the arena.
+	vine(2390, -160)
+	aside()
+	item("shield", 2070, 90)
+	item("speed_boost", 2710, 90)
+	orbs([[1870, 250], [2910, 250], [2225, 175], [2555, 175], [2360, 302], [2390, 60], [2420, 302]])
+	_plan.boss_spot = Vector2(2560, GROUND_Y - 4.0)
+	exit(3040)
 
 # A planet's surface in daylight. Nothing here wants to hurt anyone.
 func _level_0():

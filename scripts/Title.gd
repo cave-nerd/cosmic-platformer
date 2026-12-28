@@ -3,6 +3,8 @@ extends Control
 const Art = preload("res://scripts/Art.gd")
 const HandmadeLevels = preload("res://scripts/HandmadeLevels.gd")
 const LevelSelect = preload("res://scripts/LevelSelect.gd")
+const RelicMenu = preload("res://scripts/RelicMenu.gd")
+const Relics = preload("res://scripts/Relics.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
 
@@ -41,11 +43,11 @@ func _ready():
 	_hero.position = Vector2(400, 370)
 	_hero.scale = Vector2.ONE * 1.9
 	_hero.hold("pulse_gun")
-	if GameManager.embers() == GameManager.RELIC_SET: _hero.turn_gold()
+	if GameManager.has_set(0): _hero.turn_gold()
 	add_child(_hero)
 
 	_label("COSMIC PLATFORMER", 60, 56, Color(0.75, 0.9, 1.0))
-	var finds = "Embers %d of %d      Seeds %d of %d" % [GameManager.embers(), GameManager.RELIC_SET, GameManager.seeds(), GameManager.RELIC_SET]
+	var finds = "      ".join(range(Relics.SETS.size()).map(func(i): return "%s %d of %d" % [Relics.SETS[i].many, GameManager.found_in(i), Relics.SET]))
 	if GameManager.garden_found: finds += "      Garden found"
 	_label(finds, 134, 18, Color(1.0, 0.85, 0.35))
 	_add_panel("adventure", Vector2(222, 390))
@@ -53,9 +55,10 @@ func _ready():
 	_prompt = _button("", Vector2(326, 516), 500, 22, Color(1.0, 0.9, 0.5), _continue)
 	_erase_prompt = _button("", Vector2(326, 550), 500, 16, Color(0.7, 0.7, 0.95), _new_game)
 	var grey = Color(0.65, 0.75, 0.95)
-	_button("[P / RB]  Practice a level", Vector2(206, 580), 260, 16, grey, _open.bind(LevelSelect))
-	_button("[O / LB]  Options", Vector2(476, 580), 200, 16, grey, _open.bind(OptionsMenu))
-	_button("[Q / Back]  Quit", Vector2(686, 580), 260, 16, grey, _quit)
+	_button("[P / RB]  Practice a level", Vector2(126, 580), 240, 16, grey, _open.bind(LevelSelect))
+	_button("[R / X button]  Relics", Vector2(376, 580), 200, 16, grey, _open.bind(RelicMenu))
+	_button("[O / LB]  Options", Vector2(586, 580), 200, 16, grey, _open.bind(OptionsMenu))
+	_button("[Q / Back]  Quit", Vector2(796, 580), 200, 16, grey, _quit)
 	var version = _label("v" + PlayLog.version, 8, 14, Color(0.5, 0.55, 0.75))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	version.size.x = 1140
@@ -143,6 +146,8 @@ func _input(event):
 		_new_game()
 	elif event.is_action_pressed("options"):
 		_open(OptionsMenu)
+	elif event.is_action_pressed("relics"):
+		_open(RelicMenu)
 	elif event.is_action_pressed("level_select"):
 		_open(LevelSelect)
 	elif event.is_action_pressed("quit_to_title"):

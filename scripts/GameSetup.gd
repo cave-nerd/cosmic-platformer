@@ -118,6 +118,8 @@ func _setup_dark(root, backdrop):
 		lantern.woken.connect(_on_lantern.bind(lantern, lanterns))
 		lanterns.append(lantern)
 	for node in get_children() + root.get_node("Hazards").get_children().filter(func(n): return not n is StaticBody2D): _keep_bright(node)
+	for piece in plan.path + plan.ledges:
+		if piece.get("kind") in ["blossom", "vine"]: _keep_bright(piece.node)
 	# The portal builds itself after this.
 	_keep_bright.call_deferred(root.get_node("LevelExit"))
 	for group in ["Collectibles", "PowerUps", "WeaponPickups"]:

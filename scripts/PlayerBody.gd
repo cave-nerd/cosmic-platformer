@@ -41,6 +41,7 @@ var _t: float = 0.0
 var _kick: float = 0.0
 var _swing: float = 0.0
 var _swing_time: float = 0.0
+var _hanging: bool = false
 var _suit: Array = []
 
 var _root := Node2D.new()
@@ -125,13 +126,15 @@ func kick():
 func stop_swing():
 	_swing = 0.0
 
-func animate(delta: float, speed: Vector2, on_floor: bool, sliding: bool, dashing: bool):
+func animate(delta: float, speed: Vector2, on_floor: bool, sliding: bool, dashing: bool, hanging: bool = false):
+	_hanging = hanging
 	_t += delta
 	_kick = move_toward(_kick, 0.0, delta * 7.0)
 	_swing = maxf(_swing - delta, 0.0)
 	var goal = STAND
 	var hurry = POSE_SPEED
 	if dashing: goal = DASH
+	elif hanging: goal = FALL
 	elif sliding: goal = SLIDE
 	elif not on_floor: goal = RISE if speed.y < 0.0 else FALL
 	elif absf(speed.x) > 20.0:
@@ -184,6 +187,9 @@ func _pose_arms(sway: float):
 		var done = 1.0 - _swing / _swing_time
 		upper = lerpf(2.7, 0.5, done)
 		fore = upper + 0.15
+	if _hanging:
+		far_upper = 2.85
+		far_fore = 3.05
 	_hand.visible = _swing <= 0.0 or not holds_blade()
 	_turn(_arm, upper, fore, -0.3, PI / 2.0, lean)
 	_turn(_far_arm, far_upper, far_fore, -0.3, PI / 2.0, lean)

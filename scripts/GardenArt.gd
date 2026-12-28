@@ -1,5 +1,5 @@
 extends Node2D
-# Drawn scenery for the hidden garden. The origin is the top centre of the thing drawn.
+# Drawn scenery for the gardens. The origin is the top centre of the thing drawn.
 
 const LEAF = Color(0.30, 0.66, 0.30)
 const MOSS = Color(0.42, 0.74, 0.32)
@@ -31,6 +31,10 @@ func _draw_ground():
 	for i in int(size.x * size.y / 5000.0):
 		var spot = Vector2(_rng.randf_range(-half + 12.0, half - 12.0), _rng.randf_range(34.0, size.y - 8.0))
 		draw_circle(spot, _rng.randf_range(3.0, 8.0), SOIL.lightened(_rng.randf_range(0.05, 0.16)))
+	_draw_grass()
+
+func _draw_grass():
+	var half = size.x / 2.0
 	draw_rect(Rect2(-half, 0, size.x, 14), MOSS.darkened(0.15))
 	draw_rect(Rect2(-half, 0, size.x, 6), MOSS)
 	var x = -half
@@ -92,7 +96,7 @@ func _draw_tree():
 		var height = i / 59.0
 		var spread = half * lerpf(3.4, 1.3, height)
 		var spot = Vector2(_rng.randf_range(-spread, spread), lerpf(30.0, -170.0, height) + _rng.randf_range(-20.0, 20.0))
-		draw_circle(spot, _rng.randf_range(40.0, 66.0), Color(0.16, 0.40, 0.28).lightened(height * 0.16 + _rng.randf_range(0.0, 0.03)))
+		draw_circle(spot, _rng.randf_range(40.0, 66.0) * maxf(half / 80.0, 1.0), Color(0.16, 0.40, 0.28).lightened(height * 0.16 + _rng.randf_range(0.0, 0.03)))
 
 func _draw_waterfall():
 	var half = size.x / 2.0
