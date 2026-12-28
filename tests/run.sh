@@ -6,8 +6,10 @@ godot=${GODOT:-godot}
 [ -d .godot/imported ] || "$godot" --headless --path . --import > /dev/null 2>&1
 others=$(sed -n 's/^const TESTS = \[\(.*\)\]$/\1/p' tests/run.gd | tr -d '",' | tr ' ' '\n' | grep -v '^levels_')
 parts=("levels_0" "levels_1" "levels_2" "levels_3"
-	"$(sed -n 'p;n' <<< "$others" | tr '\n' ' ')"
-	"$(sed -n 'n;p' <<< "$others" | tr '\n' ' ')")
+	"$(sed -n '1~4p' <<< "$others" | tr '\n' ' ')"
+	"$(sed -n '2~4p' <<< "$others" | tr '\n' ' ')"
+	"$(sed -n '3~4p' <<< "$others" | tr '\n' ' ')"
+	"$(sed -n '4~4p' <<< "$others" | tr '\n' ' ')")
 pids=()
 for part in "${parts[@]}"; do
 	# shellcheck disable=SC2086

@@ -105,6 +105,8 @@ var _dash_rest: float  = 0.0
 # Wall jump
 var _wall_sliding: bool  = false
 var _wall_jump_lock: float = 0.0
+# Thrown by a vine: the swing carries the player until they steer, land or do something else.
+var _flung: bool = false
 
 # A jump pressed just too early waits this long for the floor or a wall.
 var _jump_buffer: float = 0.0
@@ -167,6 +169,7 @@ func _physics_process(delta):
 			velocity.y += GRAVITY * delta
 		else:
 			jumps_remaining = 2
+			_flung = false
 			# A short rest first, or dashing over and over would never leave the player open.
 			if _dash_rest <= 0.0: dash_charges = max_dash_charges
 			_wall_sliding   = false
@@ -192,6 +195,7 @@ func _physics_process(delta):
 			_facing       = sign(get_wall_normal().x)
 			velocity.x    = _facing * WALL_JUMP_VX
 			_wall_jump_lock = WALL_JUMP_LOCK
+			_flung = false
 			_wall_sliding = false
 			jumps_remaining = 1
 			Sound.play("wall_jump")
@@ -219,7 +223,8 @@ func _physics_process(delta):
 		if dir != 0.0:
 			_facing    = sign(dir)
 			velocity.x = dir * spd
-		else:
+			_flung = false
+		elif not _flung:
 			velocity.x = move_toward(velocity.x, 0.0, spd)
 
 	if _vine: _hang(delta)
@@ -316,6 +321,7 @@ func hold_vine(vine: Node2D) -> bool:
 	if _vine or _dashing or is_on_floor() or health <= 0: return false
 	_vine = vine
 	_wall_jump_lock = 0.0
+	_jump_buffer = 0.0
 	Sound.play("vine")
 	return true
 
@@ -331,11 +337,13 @@ func _leap_off():
 	var push = _vine.speed()
 	_release_vine()
 	velocity = Vector2(push.x, JUMP_VELOCITY + minf(push.y, 0.0) * 0.5)
-	# The swing carries the player, unless they steer the other way.
+	_flung = true
+	# Steering along with a fast swing must not slow it down at once.
 	if Input.get_axis("move_left", "move_right") * push.x > 0.0 and absf(push.x) > SPEED: _wall_jump_lock = 0.25
 	Sound.play("jump")
 
 func _release_vine():
+	_flung = false
 	if not _vine: return
 	_vine.let_go()
 	_vine = null

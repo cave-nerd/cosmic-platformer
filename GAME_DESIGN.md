@@ -56,8 +56,8 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 | 30 | The First Gardener | Boss arena with blossoms and a vine over the middle |
 
 ### Blossoms and Vines
-- **Blossom** (`Blossom.gd`): a flower that is open for 3.4s and closed for 1.6s. Only the open one holds the player. It shivers before closing and swells before opening. Neighbours open a quarter of the cycle apart, so a row can be ridden like a wave
-- **Vine** (`Vine.gd`): swings by itself. A player in the air who touches its end holds on; a jump lets go with the speed of the swing and leaves one more jump, a dash just lets go
+- **Blossom** (`Blossom.gd`): a flower that is open for 3.4s and closed for 1.6s. Only the open one holds the player. It shivers and curls up before closing, with a rustle for whoever stands on it, and swells before opening. Neighbours open a quarter of the cycle apart, so a row can be ridden like a wave
+- **Vine** (`Vine.gd`): swings by itself. A player in the air who touches its end holds on; a jump lets go with the speed of the swing, which carries the player until they steer or land, and leaves one more jump, a dash just lets go
 
 ### Updrafts and Darkness
 - **Updraft** (`Updraft.gd`): rising air that carries the player to its top, holds them there and gives both jumps back, though not in the middle of a jump out of it. Enemies and shots ignore it
@@ -126,14 +126,14 @@ When the Dagger is equipped:
 - The slam kills any enemy below, shielded or not, so guards can be lured under it. Only the player sets it off, by stepping under its edge, so a guard close behind is caught
 
 ### Mini-Boss (levels 5, 15, 25, 35, 45)
-- **Nebula Sentinel** — HP: 15–23 (scales with zone)
+- **Nebula Sentinel** — HP: 15–23 (scales with zone). In level 25 it is the Grown Watchman
 - Phase 1: Patrol + dash attack
 - Phase 2 (<40% HP): Faster dashes, brief shield (invincible) on each dash
 - Opens phase 2 with a shielded dash
 - Drops 3 orbs on death
 
 ### Boss (levels 10, 20, 30, 40, 50)
-- **Void Guardian** — HP: 30–50 (scales with zone)
+- **Void Guardian** — HP: 30–50 (scales with zone). In level 30 it is the First Gardener
 - Phase 1: Patrol + fires 1 projectile burst
 - Phase 2 (<60% HP): Chases player, fires 2-shot burst
 - Phase 3 (<30% HP): Fast chase, 3-shot spread burst

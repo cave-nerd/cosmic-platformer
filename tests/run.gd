@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "relic_stories", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "relic_stories", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -842,6 +842,9 @@ func test_blossom():
 	await put(player, flower.x, flower.y - 5.0)
 	await frames(20)
 	check(player.is_on_floor(), "an open blossom holds the player")
+	while not node.is_closing(): await physics_frame
+	await frames(2)
+	check(node._carries_player() and node._was_closing, "it warns whoever stands on it")
 	while node.is_open(): await physics_frame
 	await frames(12)
 	check(not player.is_on_floor() and player.global_position.y > flower.y + 10.0, "a closed one drops them")
@@ -874,6 +877,34 @@ func test_vine():
 	check(player._vine == null and player.velocity.x > 250.0 and player.velocity.y < -350.0, "a jump lets go with the speed of the swing, %s" % player.velocity)
 	check(player.jumps_remaining == 1, "one jump is left after letting go")
 	Input.action_release("move_right")
+	await frames(40)
+	await put(player, vine.feet().x, vine.feet().y)
+	await frames(6)
+	while vine.speed().x < 300.0: await physics_frame
+	var from = player.global_position.x
+	await tap_jump()
+	await frames(30)
+	check(player.velocity.x > 240.0 and player.global_position.x - from > 120.0, "the swing carries a player who isn't steering, %s" % player.velocity)
+	Input.action_press("move_left")
+	await frames(2)
+	check(player.velocity.x < 0.0, "steering back stops the throw")
+	Input.action_release("move_left")
+	await frames(2)
+	check(player.velocity.x == 0.0, "and it doesn't come back")
+	await put(player, vine.feet().x, vine.feet().y)
+	await frames(6)
+	while vine.speed().x < 300.0: await physics_frame
+	await tap_jump()
+	await put(player, 200, 460)
+	await frames(20)
+	check(player.is_on_floor() and absf(player.velocity.x) < 1.0, "a landing ends the throw, %s" % player.velocity)
+	player.global_position = vine.feet() + Vector2(0, -150)
+	player.jumps_remaining = 0
+	await tap_jump()
+	await put(player, vine.feet().x, vine.feet().y)
+	await frames(10)
+	check(player._vine == vine, "a jump pressed just before the catch doesn't let go again")
+	player._release_vine()
 	await frames(40)
 	await put(player, vine.feet().x, vine.feet().y)
 	await frames(6)
@@ -1528,6 +1559,11 @@ func test_shop_pace():
 		check(start >= shop.SPEED_COST + 5, "level %d has enough orbs to buy something" % level)
 	check(maxed_at == 0 or maxed_at >= 6, "even a perfect player isn't maxed before level 6, was at %d" % maxed_at)
 
+func test_boss_names():
+	for item in [[5, "Nebula Sentinel"], [10, "Void Guardian"], [25, "Grown Watchman"], [30, "The First Gardener"], [35, "Nebula Sentinel"]]:
+		await load_level(item[0])
+		check(get_nodes_in_group("bosses")[0].display_name == item[1], "level %d is guarded by %s" % item)
+
 func test_boss_phases():
 	await load_level(5)
 	var boss = get_nodes_in_group("bosses")[0]
@@ -2079,7 +2115,7 @@ func test_throne_flower():
 func test_pad_menus():
 	change_scene_to_file("res://scenes/Title.tscn")
 	await frames(4)
-	for item in [[JOY_BUTTON_RIGHT_SHOULDER, "LevelSelect.gd"], [JOY_BUTTON_LEFT_SHOULDER, "OptionsMenu.gd"]]:
+	for item in [[JOY_BUTTON_RIGHT_SHOULDER, "LevelSelect.gd"], [JOY_BUTTON_LEFT_SHOULDER, "OptionsMenu.gd"], [JOY_BUTTON_X, "RelicMenu.gd"]]:
 		await press_pad(item[0])
 		check(find_script(item[1]) != null, "the gamepad opens %s" % item[1])
 		await press_pad(JOY_BUTTON_B)

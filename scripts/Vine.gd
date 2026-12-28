@@ -15,12 +15,16 @@ var _length: float
 var _t: float = 0.0
 var _rest: float = 0.0
 var _player: Node2D
+var _leaves := Sketch.new()
 
 # `phase` counts in whole swings.
 func setup(length: float, phase: float):
 	_length = length
 	_t = phase * PERIOD
 	z_index = -1
+	for i in 9:
+		var spot = Vector2((i - 4) * 13.0, absf(i - 4) * 2.0 - 6.0)
+		_leaves.draw_circle(spot, 17.0 - absf(i - 4) * 2.0, LEAF.darkened(0.5 - 0.05 * (i % 3)))
 
 static func swing(length: float) -> float:
 	return sin(REACH) * length
@@ -58,12 +62,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	# As one sketch, since it is drawn again every frame.
-	var sketch = Sketch.new()
-	for i in 9:
-		var spot = Vector2((i - 4) * 13.0, absf(i - 4) * 2.0 - 6.0)
-		sketch.draw_circle(spot, 17.0 - absf(i - 4) * 2.0, LEAF.darkened(0.5 - 0.05 * (i % 3)))
-	sketch.put_on(self)
+	_leaves.put_on(self)
 	var line = PackedVector2Array()
 	for i in 13:
 		var share = i / 12.0

@@ -11,6 +11,9 @@ func _ready() -> void:
 	super()
 	display_name = "Nebula Sentinel"
 	defeat_message = "SENTINEL DEFEATED!"
+	if GameManager.current_level == 25:
+		display_name = "Grown Watchman"
+		defeat_message = "THE WATCHMAN RESTS"
 	orb_drops = 3
 	hit_color = Color(1.5, 0.5, 1.5)
 	_build_body(Art.MINIBOSS, Vector2(40, 60))

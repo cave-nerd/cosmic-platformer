@@ -18,6 +18,9 @@ func _ready() -> void:
 	if _remembers:
 		defeat_message = "THE GUARDIAN REMEMBERS THE GARDEN"
 		death_color = Color(0.5, 1.0, 0.55)
+	if GameManager.current_level == 30:
+		display_name = "The First Gardener"
+		defeat_message = "THE GARDENER SLEEPS AMONG ITS FLOWERS"
 	orb_drops = 5
 	hit_color = Color(1.6, 0.4, 0.4)
 	_build_body(Art.BOSS, Vector2(56, 88))
