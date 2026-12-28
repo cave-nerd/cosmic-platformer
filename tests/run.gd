@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -2616,6 +2616,17 @@ func test_falls():
 	check(player.global_position.distance_to(spots[2]) < 30.0, "a fall after the top returns to the top")
 
 # Proves the layout can be crossed, not that a player survives it.
+func test_ferries():
+	await load_level(17)
+	var boats = world.get_node("GameSetup").plan.path.filter(func(f): return f.kind == "mover" and f.x > 3500.0).map(func(f): return f.node)
+	var wait = 0
+	var longest = 0
+	for i in 60 * 40:
+		await physics_frame
+		wait = 0 if boats[1].global_position.x - boats[0].global_position.x - 130.0 < 100.0 else wait + 1
+		longest = maxi(longest, wait)
+	check(longest < 60 * 9, "the ferries in level 17 meet on every trip, longest wait %ds" % (longest / 60))
+
 func test_levels_0(): await cross_levels(2)
 func test_levels_1(): await cross_levels(3)
 func test_levels_2(): await cross_levels(4)

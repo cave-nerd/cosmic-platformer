@@ -1039,9 +1039,9 @@ func _level_17():
 	relic(3220, -260)
 	orbs([[3190, 162], [3270, 162], [3180, -28], [3220, -28]])
 
-	# Change boats in the middle.
-	mover(3560, 230, Vector2(380, 0), 0.25)
-	mover(4110, 330, Vector2(450, 0), 0.2, 1.0)
+	# Change boats in the middle. The same speed makes them meet there on every trip.
+	mover(3560, 230, Vector2(380, 0), 0.22)
+	mover(4110, 330, Vector2(450, 0), 0.22, 1.0)
 	ledge(3760, 60, 110)
 	ledge(3920, -50, 100)
 	item("mending_core", 3920, -50)

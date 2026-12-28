@@ -115,8 +115,8 @@ func _steer():
 		var time_left = sqrt(maxf(top.y - pos.y, 0.0) * 2.0 / 980.0)
 		var too_far = left - x > 240.0 * time_left
 		var over_pad = target.kind == "bounce" and x > left and x < right
-		# About to land where every second counts.
-		var holds = target.kind == "blossom" and target.node.is_open() or target.kind == "forged" and target.node.is_hot() or target.kind == "turn" and target.node.is_solid()
+		# About to land where every second counts, or where a late jump would leave the boat behind.
+		var holds = target.kind == "mover" or target.kind == "blossom" and target.node.is_open() or target.kind == "forged" and target.node.is_hot() or target.kind == "turn" and target.node.is_solid()
 		var landing = holds and x > left and x < right and pos.y < top.y + 9.0
 		var over_void = x > edge + 10.0 or here.kind in ["bounce", "draft", "vine", "star"] or (here.kind == "mover" and x > left - 60.0)
 		if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and over_void and not over_pad and not landing and (too_low or too_far):
