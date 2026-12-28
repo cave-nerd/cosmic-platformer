@@ -1,5 +1,6 @@
 extends Area2D
 
+const Anvil = preload("res://scripts/Anvil.gd")
 const Layers = preload("res://scripts/Layers.gd")
 
 var speed: float       = 580.0
@@ -89,5 +90,6 @@ func _on_hit(body):
 			body.take_damage(damage, "shot")
 		else:
 			body.take_damage(damage)
-		if pierce: return
+		# An anvil rings but doesn't stop a shot, or it would shelter whoever is behind it.
+		if pierce or body is Anvil: return
 	queue_free()

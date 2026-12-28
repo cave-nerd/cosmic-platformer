@@ -71,7 +71,7 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 
 ### Belts and Anvils
 - **Belt** (`Belt.gd`): carries whoever stands on it at 70 to 110 pixels a second, the way its arrows run. The player walks at 240
-- **Anvil** (`Anvil.gd`): any weapon can strike it. Its plates (`ForgedPlate.gd`) glow and hold the player for 9s. They go from white to red as they cool, shiver for the last 1.4s, and show as a dashed line while cold. Another blow starts the time again. Every run of plates starts next to its anvil, so nobody is stranded
+- **Anvil** (`Anvil.gd`): any weapon can strike it, and shots ring it and fly on. Its plates (`ForgedPlate.gd`) glow and hold the player for 9s. They go from white to red as they cool, shiver for the last 1.4s, and show as a dashed line while cold. Another blow starts the time again. Every run of plates starts next to its anvil, so nobody is stranded
 
 ### Updrafts and Darkness
 - **Updraft** (`Updraft.gd`): rising air that carries the player to its top, holds them there and gives both jumps back, though not in the middle of a jump out of it. Enemies and shots ignore it

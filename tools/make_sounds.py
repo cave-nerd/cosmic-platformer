@@ -261,7 +261,7 @@ def write(name):
     if name.startswith("music_"):
         samples, loudest = garden_music() if name == "music_garden" else music(name), 0.7
     else:
-        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.25, "cool": 0.25, "anvil": 0.6}.get(name, 0.8)
+        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6}.get(name, 0.8)
     peak = max(map(abs, samples))
     data = array.array("h", (int(v / peak * loudest * 32767) for v in samples))
     if sys.byteorder == "big":

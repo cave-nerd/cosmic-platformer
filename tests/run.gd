@@ -875,6 +875,24 @@ func test_anvil():
 		while plate.node.is_hot(): await physics_frame
 		await frames(12)
 		check(not player.is_on_floor() and player.global_position.y > plate.y + 10.0, "a cold one drops them")
+	for level in [35, 40]:
+		for weapon in ["pulse_gun", "nebula_scatter", "star_cannon"]:
+			gm.checkpoint = 0
+			await load_level(level)
+			var boss = get_nodes_in_group("bosses")[0]
+			for foe in world.get_node("Enemies").get_children():
+				if foe != boss: foe.queue_free()
+			var anvil = world.get_node("GameSetup").plan.anvils.back().node
+			boss.set_physics_process(false)
+			boss.position = anvil.position + Vector2(70, -4)
+			player.invincible_timer = 99.0
+			await put(player, anvil.position.x - 70.0, 468)
+			player.current_weapon = weapon
+			player._facing = 1.0
+			player.attack_cooldown = 0.0
+			player._attack()
+			await frames(40)
+			check(anvil.plates.all(func(p): return p.is_hot()) and boss.health < boss.max_health, "level %d a %s shot rings the anvil and hits the boss behind it, %d of %d" % [level, weapon, boss.health, boss.max_health])
 	for level in range(31, 41):
 		var plan = LevelPlan.new(level)
 		for piece in plan.path + plan.ledges:
