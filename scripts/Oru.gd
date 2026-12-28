@@ -17,6 +17,8 @@ const RELICS = [
 	["Are those seeds? We dropped ten when we fled the deep, and never dared go back for them. Keep them. They will light the way behind you, so that others can follow."],
 	["You are humming. That is our song, every line of the chimes. I had forgotten how it ended.",
 		"The dark used to come and sit at the edge of the garden while we sang. We were afraid, and we shut the gate. I have had nine hundred winters to wonder if it only wanted to hear the rest."],
+	["Those hung by the forge door. So they got that far, and they went on without singing. It must have been very loud, and very quiet.",
+		"And one hook left empty, you say? Polished? Then they went up, all of them, still hoping I would follow."],
 ]
 const REQUEST = [
 	"I can't leave these roots, and three of my lights have wandered off. One sleeps at the top of the great tree. One hides behind falling water. One is lost in the high branches past the lake.",

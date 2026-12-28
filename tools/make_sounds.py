@@ -112,6 +112,8 @@ def effects(r):
         "updraft": lambda: noise(0.5, 0.55, (0.04, 0.22), 1.1, r),
         "vine": lambda: mix(noise(0.2, 0.5, (0.5, 0.1), rng=r), pluck(196, 0.45, 0.5)),
         "rustle": lambda: mix(*[(i * 0.06, noise(0.09, 0.4, (0.5, 0.15), rng=r)) for i in range(3)]),
+        "anvil": lambda: mix(tone([1180], 0.7, "bell", 0.35), tone([1873], 0.5, "bell", 0.22), tone([2790], 0.3, "bell", 0.14), noise(0.05, 0.6, (0.8, 0.3), rng=r)),
+        "cool": lambda: noise(0.45, 0.5, (0.7, 0.12), 1.6, r),
         "lantern": lambda: notes([523, 784, 1175], 0.08, 0.5, "bell", 0.28),
         "deflect": lambda: notes([1400, 2100], 0.04, 0.2, "bell", 0.35),
         "hit": lambda: mix(noise(0.08, 0.7, (0.6, 0.2), rng=r), tone([240, 130], 0.09, "square", 0.3)),
@@ -259,7 +261,7 @@ def write(name):
     if name.startswith("music_"):
         samples, loudest = garden_music() if name == "music_garden" else music(name), 0.7
     else:
-        samples, loudest = effects(random.Random(name))[name](), 0.25 if name == "rustle" else 0.8
+        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.25, "cool": 0.25, "anvil": 0.6}.get(name, 0.8)
     peak = max(map(abs, samples))
     data = array.array("h", (int(v / peak * loudest * 32767) for v in samples))
     if sys.byteorder == "big":

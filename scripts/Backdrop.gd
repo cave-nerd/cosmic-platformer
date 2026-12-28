@@ -37,6 +37,12 @@ func setup(level: int, theme: Dictionary, start_y: float):
 		_add_row(0.42, _forest(590.0, theme["bg"].lerp(Color(theme["accent"], 1.0), 0.2)))
 		_drift_past(Color(1.0, 0.6, 0.85, 0.5), 34)
 		return
+	if GameManager.get_zone() == 4:
+		# Chimneys to the horizon, all of them lit.
+		_add_row(0.18, _foundry(210.0, 400.0, 0.12))
+		_add_row(0.34, _foundry(110.0, 260.0, 0.20))
+		_drift_past(Color(1.0, 0.6, 0.2, 0.6), 40, Vector2(3, -14))
+		return
 	_add_row(0.22, _ruins(150.0, 330.0, 0.13))
 	_add_row(0.40, _ruins(70.0, 210.0, 0.21))
 
@@ -63,7 +69,7 @@ func setup_garden(start_y: float):
 func _shade(strength: float) -> Color:
 	return _theme["bg"].lerp(Color(_theme["peak"], 1.0), strength)
 
-func _drift_past(color: Color, amount: int):
+func _drift_past(color: Color, amount: int, wind: Vector2 = Vector2(4, -3)):
 	var pollen = CPUParticles2D.new()
 	pollen.amount = amount
 	pollen.lifetime = 9.0
@@ -71,7 +77,7 @@ func _drift_past(color: Color, amount: int):
 	pollen.position = Vector2(576, 324)
 	pollen.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	pollen.emission_rect_extents = Vector2(620, 340)
-	pollen.gravity = Vector2(4, -3)
+	pollen.gravity = wind
 	pollen.initial_velocity_min = 4.0
 	pollen.initial_velocity_max = 16.0
 	pollen.spread = 180.0
@@ -145,6 +151,31 @@ func _planet() -> Callable:
 		row.draw_circle(spot + Vector2(radius, -radius) * 0.18, radius * 0.78, color.lightened(0.07))
 		if ringed:
 			row.draw_line(spot + Vector2(-radius * 1.7, radius * 0.4), spot + Vector2(radius * 1.7, -radius * 0.4), Color(_theme["accent"], 0.35), 5.0)
+
+func _foundry(low: float, high: float, strength: float) -> Callable:
+	var color = _shade(strength)
+	var fire = _shade(strength + 0.35)
+	var shapes = []
+	var x = 0.0
+	while x < TILE - 190.0:
+		var w = _rng.randf_range(90.0, 170.0)
+		shapes.append([x, w, _rng.randf_range(low, high) * 0.55, _rng.randf_range(low, high), _rng.randf_range(0.2, 0.7)])
+		x += w + _rng.randf_range(0.0, 50.0)
+	return func(row):
+		for shape in shapes:
+			var left = shape[0]
+			var w = shape[1]
+			var roof = 648.0 - shape[2]
+			var tip = 648.0 - shape[3]
+			var flue = left + w * shape[4]
+			row.draw_colored_polygon(PackedVector2Array([Vector2(flue - 9, tip), Vector2(flue + 9, tip), Vector2(flue + 16, 900), Vector2(flue - 16, 900)]), color)
+			row.draw_rect(Rect2(flue - 12, tip - 5, 24, 8), color)
+			row.draw_circle(Vector2(flue, tip - 6), 16.0, Color(fire, 0.16))
+			row.draw_rect(Rect2(flue - 8, tip - 8, 16, 4), fire)
+			# A roof like the teeth of a saw.
+			row.draw_rect(Rect2(left, roof, w, 900), color)
+			for i in 3: row.draw_colored_polygon(PackedVector2Array([Vector2(left + w * i / 3.0, roof + 1), Vector2(left + w * i / 3.0, roof - 24), Vector2(left + w * (i + 1) / 3.0, roof + 1)]), color)
+			for i in 3: row.draw_rect(Rect2(left + w * (i + 0.3) / 3.0, roof + 26, w * 0.12, 14), Color(fire, 0.7))
 
 func _ruins(low: float, high: float, strength: float) -> Callable:
 	var color = _shade(strength)

@@ -5,6 +5,9 @@ const Relics = preload("res://scripts/Relics.gd")
 
 signal closed
 
+# Of each column.
+const WIDTH = 262
+
 # Arrow keys only move between buttons that share a parent.
 var _page := Control.new()
 var _title: Label
@@ -20,11 +23,11 @@ func _ready():
 	_label("RELICS OF THE SOWERS", Vector2(0, 22), 1152, 32, Color(0.75, 0.9, 1.0))
 	for number in Relics.SETS.size():
 		var kind = Relics.SETS[number]
-		var x = 66 + number * 350
+		var x = 34 + number * (WIDTH + 12)
 		var found = GameManager.found_in(number)
 		var done = found == Relics.SET
-		_label("%s  %d of %d" % [kind.many.to_upper(), found, Relics.SET], Vector2(x, 76), 320, 20, kind.color)
-		_label(kind.reward if done else kind.about, Vector2(x, 104), 320, 13, kind.color if done else Color(0.7, 0.75, 0.9))
+		_label("%s  %d of %d" % [kind.many.to_upper(), found, Relics.SET], Vector2(x, 76), WIDTH, 18, kind.color)
+		_label(kind.reward if done else kind.about, Vector2(x, 104), WIDTH, 12, kind.color if done else Color(0.7, 0.75, 0.9))
 		for level in Relics.levels(number): _add_row(level, Vector2(x, 132 + ((level - 1) % Relics.SET) * 38), kind.color)
 	_title = _label("", Vector2(0, 524), 1152, 20, Color.WHITE)
 	_story = _label("", Vector2(0, 554), 1152, 18, Color(0.93, 0.95, 1.0))
@@ -37,7 +40,7 @@ func _add_row(level: int, spot: Vector2, color: Color):
 	var button = Button.new()
 	button.text = story[0] if found else "Level %d" % level
 	button.position = spot
-	button.size = Vector2(320, 32)
+	button.size = Vector2(WIDTH, 32)
 	button.add_theme_color_override("font_color", color if found else Color(0.42, 0.44, 0.6))
 	button.focus_entered.connect(func():
 		_title.text = story[0] if found else "Not found yet"

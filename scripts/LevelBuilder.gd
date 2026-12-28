@@ -5,6 +5,10 @@ const Art = preload("res://scripts/Art.gd")
 const LevelPlan = preload("res://scripts/LevelPlan.gd")
 const Blossom = preload("res://scripts/Blossom.gd")
 const Vine = preload("res://scripts/Vine.gd")
+const Belt = preload("res://scripts/Belt.gd")
+const Anvil = preload("res://scripts/Anvil.gd")
+const ForgedPlate = preload("res://scripts/ForgedPlate.gd")
+const ForgeArt = preload("res://scripts/ForgeArt.gd")
 const Orb = preload("res://scripts/Orb.gd")
 const MovingPlatform = preload("res://scripts/MovingPlatform.gd")
 const CrumblingPlatform = preload("res://scripts/CrumblingPlatform.gd")
@@ -48,12 +52,15 @@ func build(root: Node, plan: LevelPlan, theme: Dictionary, weapon: String):
 		art.z_index = BEHIND
 		root.get_node("Platforms").add_child(art)
 	for thing in plan.scenery:
-		var art = GardenArt.new().setup(thing.kind, thing.size)
+		var art = (ForgeArt if plan.zone == 4 else GardenArt).new().setup(thing.kind, thing.size)
 		art.position = thing.pos
+		# So the fires don't outshine what matters.
+		if plan.zone == 4 and thing.kind != "melt": art.modulate = Color(0.6, 0.56, 0.6)
 		art.z_index = BEHIND
 		root.get_node("Platforms").add_child(art)
 	for foothold in plan.path + plan.ledges:
 		foothold["node"] = _add_foothold(foothold)
+	for item in plan.anvils: _add_anvil(item)
 	_add_hazards()
 	_add_foes()
 	for pos in plan.orbs:
@@ -82,11 +89,12 @@ func _add_foothold(f: Dictionary) -> Node2D:
 		"mover":
 			var mover = MovingPlatform.new()
 			if _plan.zone == 3: mover.skin = GardenArt.new().setup("leaf", Vector2(f.w, 18.0))
+			if _plan.zone == 4: mover.skin = ForgeArt.new().setup("hoist", Vector2(f.w, 16.0))
 			mover.configure(f.travel, f.speed, f.phase)
 			return _add("Platforms", mover, Vector2(f.x, f.y + 16.0))
 		"crumble":
 			var plank = CrumblingPlatform.new()
-			plank.configure(f.w, 14.0, Color(0.45, 0.35, 0.55))
+			plank.configure(f.w, 14.0, Color(0.5, 0.3, 0.2) if _plan.zone == 4 else Color(0.45, 0.35, 0.55))
 			return _add("Hazards", plank, Vector2(f.x, f.y + 7.0))
 		"bounce":
 			var pad = BouncePad.new()
@@ -105,11 +113,29 @@ func _add_foothold(f: Dictionary) -> Node2D:
 			var vine = Vine.new()
 			vine.setup(f.length, f.phase)
 			return _add("Platforms", vine, Vector2(f.x, f.anchor))
+		"belt":
+			var belt = Belt.new()
+			belt.setup(f.w, f.push)
+			return _add("Platforms", belt, Vector2(f.x, f.y))
+		"forged":
+			var plate = ForgedPlate.new()
+			plate.setup(f.w)
+			return _add("Platforms", plate, Vector2(f.x, f.y))
 	return _add_platform(f)
 
-# The gardens of zone 3 have grown over everything.
+func _add_anvil(item: Dictionary):
+	var anvil = Anvil.new()
+	anvil.z_index = -1
+	for foothold in _plan.path + _plan.ledges:
+		if foothold.get("kind") != "forged" or foothold.anvil != item.number: continue
+		anvil.plates.append(foothold.node)
+		foothold.node.anvil = anvil
+	item["node"] = _add("Platforms", anvil, item.pos)
+
+# The gardens of zone 3 have grown over everything, and the forge has iron edges.
 func _grow(body: Node2D, w: float) -> Node2D:
 	if _plan.zone == 3: body.add_child(GardenArt.new().setup("grass", Vector2(w, 20.0)))
+	if _plan.zone == 4: body.add_child(ForgeArt.new().setup("plating", Vector2(w, 14.0)))
 	return body
 
 func _add_garden_piece(f: Dictionary) -> Node2D:
@@ -131,6 +157,7 @@ func _add_garden_piece(f: Dictionary) -> Node2D:
 func _add_platform(f: Dictionary) -> Node2D:
 	match f.get("art", {3: "isle", 5: "sanctum"}.get(_plan.zone, "crystal")):
 		"moss", "leaf": return _add_solid(f, 18.0, GardenArt.new().setup(f.art, Vector2(f.w, 18.0)), Color.WHITE)
+		"girder": return _add_solid(f, 18.0, ForgeArt.new().setup("girder", Vector2(f.w, 18.0)), Color.WHITE)
 		"isle": return _add_solid(f, 18.0, Art.isle(f.w), _tint)
 		"sanctum": return _add_solid(f, 20.0, Art.tiles(Art.SANCTUM, f.w, 34.0), Color.WHITE)
 	return _add_solid(f, 18.0, Art.tiles(Art.CRYSTAL, f.w, 32.0), _tint)

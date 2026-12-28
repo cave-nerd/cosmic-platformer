@@ -57,6 +57,18 @@ func _build_bar(width: float, y: float, color: Color) -> void:
 		_bar_fg.position = Vector2(-width / 2.0, y)
 		add_child(_bar_fg)
 
+# The bosses the stones speak of.
+func _take_own_name() -> void:
+	var own = {
+		25: ["Grown Watchman", "THE WATCHMAN RESTS"],
+		30: ["The First Gardener", "THE GARDENER SLEEPS AMONG ITS FLOWERS"],
+		35: ["The First Watchman", "THE FIRST WATCHMAN SITS DOWN AT LAST"],
+		40: ["Keeper of the Fires", "THE FIRES BURN ON WITHOUT IT"],
+	}.get(GameManager.current_level)
+	if not own: return
+	display_name = own[0]
+	defeat_message = own[1]
+
 func activate(hp: int, arena_left: float) -> void:
 	max_health = hp
 	health = hp

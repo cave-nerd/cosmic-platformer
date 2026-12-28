@@ -25,7 +25,7 @@ func _process(delta):
 func _draw():
 	var bob = Vector2(0, sin(_t * 2.0) * 5.0)
 	for i in 3: draw_circle(bob, 18.0 + i * 7.0 + sin(_t * 3.0) * 2.0, Color(_color, 0.09))
-	[_draw_ember, _draw_seed, _draw_chime][_set].call(bob)
+	[_draw_ember, _draw_seed, _draw_chime, _draw_keepsake][_set].call(bob)
 
 func _draw_ember(bob: Vector2):
 	var star = PackedVector2Array()
@@ -53,6 +53,18 @@ func _draw_chime(bob: Vector2):
 	draw_circle(bob + Vector2(0, 14).rotated(-tilt), 3.5, Color(1.0, 0.95, 0.7))
 	draw_colored_polygon(bell, _color)
 	draw_line(bob + Vector2(-3, -9).rotated(tilt), bob + Vector2(-5, 5).rotated(tilt), Color(1.0, 0.9, 0.97), 2.0)
+
+# A name tag on a hook.
+func _draw_keepsake(bob: Vector2):
+	var tilt = sin(_t * 2.0) * 0.22
+	var hook = bob + Vector2(0, -17)
+	draw_arc(hook + Vector2(0, -4), 5.0, -PI, PI / 2.0, 10, Color(0.75, 0.75, 0.85), 2.5)
+	var tag = PackedVector2Array()
+	for spot in [Vector2(-5, 3), Vector2(5, 3), Vector2(11, 10), Vector2(11, 32), Vector2(-11, 32), Vector2(-11, 10)]: tag.append(hook + spot.rotated(tilt))
+	draw_colored_polygon(tag, _color)
+	draw_circle(hook + Vector2(0, 8).rotated(tilt), 2.6, Color(0.25, 0.12, 0.08))
+	for y in [17.0, 22.0, 27.0]:
+		draw_line(hook + Vector2(-6, y).rotated(tilt), hook + Vector2(6.0 if y < 25.0 else 1.0, y).rotated(tilt), Color(0.45, 0.2, 0.1), 2.0)
 
 func _on_body_entered(_body):
 	GameManager.find_relic(GameManager.current_level)

@@ -29,7 +29,7 @@ func play(tree: SceneTree, world: Node) -> bool:
 	return false
 
 func _release():
-	for action in ["move_left", "move_right", "jump"]: Input.action_release(action)
+	for action in ["move_left", "move_right", "jump", "attack"]: Input.action_release(action)
 
 func _top(f: Dictionary) -> Vector2:
 	if f.kind == "vine": return f.node.feet()
@@ -71,6 +71,7 @@ func _steer():
 	_locate(pos)
 	_held = Input.is_action_pressed("jump")
 	Input.action_release("jump")
+	Input.action_release("attack")
 	var last = _at == _path.size() - 1
 	var here = _path[_at]
 	var target = _path[mini(_at + 1, _path.size() - 1)]
@@ -81,7 +82,7 @@ func _steer():
 	var left = top.x * way - target.w / 2.0
 	var right = top.x * way + target.w / 2.0
 
-	if _ride(pos, here, target, way) or _swing(pos, here, target, way): return
+	if _ride(pos, here, target, way) or _swing(pos, here, target, way) or _forge(pos, here, target): return
 	var dir = 1.0
 	var edge = _top(here).x * way + here.w / 2.0
 	if _player.is_on_floor():
@@ -103,8 +104,9 @@ func _steer():
 		var time_left = sqrt(maxf(top.y - pos.y, 0.0) * 2.0 / 980.0)
 		var too_far = left - x > 240.0 * time_left
 		var over_pad = target.kind == "bounce" and x > left and x < right
-		# About to land on an open blossom, where every second counts.
-		var landing = target.kind == "blossom" and target.node.is_open() and x > left and x < right and pos.y < top.y + 9.0
+		# About to land where every second counts.
+		var holds = target.kind == "blossom" and target.node.is_open() or target.kind == "forged" and target.node.is_hot()
+		var landing = holds and x > left and x < right and pos.y < top.y + 9.0
 		var over_void = x > edge + 10.0 or here.kind in ["bounce", "draft", "vine"] or (here.kind == "mover" and x > left - 60.0)
 		if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and over_void and not over_pad and not landing and (too_low or too_far):
 			_jump()
@@ -147,6 +149,15 @@ func _swing(pos: Vector2, here: Dictionary, target: Dictionary, way: float) -> b
 		return true
 	_axis(signf(away.x) if absf(away.x) > 8.0 else 0.0)
 	if _player.velocity.y > 0.0 and _player.jumps_remaining > 0 and pos.y > target.y: _jump()
+	return true
+
+# Back to the anvil if the next plate is cold or won't last.
+func _forge(pos: Vector2, here: Dictionary, target: Dictionary) -> bool:
+	if target.kind != "forged" or here.kind == "forged" or not _player.is_on_floor(): return false
+	if target.node.is_hot(5.0): return false
+	var away = target.node.anvil.global_position.x - pos.x
+	_axis(signf(away) if absf(away) > 32.0 or _player._facing != signf(away) else 0.0)
+	if absf(away) < 40.0 and _player._facing == signf(away): Input.action_press("attack")
 	return true
 
 # A press only counts if the button was up on the frame before.

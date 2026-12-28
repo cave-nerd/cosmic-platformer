@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal died
 
 const Burst = preload("res://scripts/Burst.gd")
+const Relics = preload("res://scripts/Relics.gd")
 const Footsteps = preload("res://scripts/Footsteps.gd")
 const Layers = preload("res://scripts/Layers.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
@@ -141,6 +142,8 @@ var _swing_weapon: Dictionary = {}
 var _body: PlayerBody
 var _trail: Line2D
 var _footsteps: Node2D
+# The colour of the sparks its weapons throw, once every keepsake is found.
+var _sparks
 var _vine: Node2D
 
 @onready var attack_area:      Area2D          = $AttackArea
@@ -308,6 +311,7 @@ func show_suit():
 	if GameManager.has_set(2) and not _footsteps:
 		_footsteps = Footsteps.new()
 		add_child(_footsteps)
+	if GameManager.has_set(3): _sparks = Relics.SETS[3].color
 
 func bounce(force: float):
 	_release_vine()
@@ -426,6 +430,7 @@ func _attack():
 	# Any attack shows the player, so swapping back to the dagger can't hide a shot.
 	_veil_break_timer = 0.5
 	misty_veil_active = false
+	if _sparks: Burst.at(get_tree(), global_position + Vector2(_facing * 34.0, -30), _sparks, 9, 150.0)
 	if weapon["type"] == "melee":
 		_melee_attack(weapon)
 	else:

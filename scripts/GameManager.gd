@@ -9,8 +9,8 @@ const START_DASHES = 2
 const MAX_HEALTH = 8
 const MAX_DASHES = 4
 const MAX_PLATES = 3
-# Levels 1 to 30 each hide one relic. They stay found whatever happens to a run.
-const RELIC_LEVELS = 30
+# Levels 1 to 40 each hide one relic. They stay found whatever happens to a run.
+const RELIC_LEVELS = 40
 # The level from which each weapon can turn up.
 const WEAPON_LEVELS = {"pulse_gun": 1, "void_blade": 1, "nebula_scatter": 11, "star_cannon": 21}
 

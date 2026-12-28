@@ -12,6 +12,9 @@ const SETS = [
 	{"one": "Chime", "many": "Chimes", "color": Color(1.0, 0.62, 0.85),
 		"about": "Each holds a line of the song they sang.",
 		"reward": "Flowers open where you walk"},
+	{"one": "Keepsake", "many": "Keepsakes", "color": Color(1.0, 0.58, 0.3),
+		"about": "Left on hooks by the forge door.",
+		"reward": "Your weapons throw sparks"},
 ]
 const STORIES = [
 	["Ana's Ember", "Ana lit the first one, so that whoever came next would know somebody had."],
@@ -44,6 +47,16 @@ const STORIES = [
 	["The Eighth Line", "we sang it back outside."],
 	["The Ninth Line", "If you have found this, hum along."],
 	["The Last Line", "The garden knows the rest."],
+	["Ana's Hammer", "Ana took the first swing, and said it felt like shouting in a library."],
+	["Tolle's Rivet", "Tolle went back to building bridges. Out of iron, this time."],
+	["Wren's Whistle", "Wren counted heads at every shift. The number only ever went down."],
+	["Dov's Tuning Fork", "Dov struck it once a day, when nobody was near, so as not to lose the note."],
+	["Ister's Key", "It winds the first watchman. Ister wound it every morning and asked how it had slept."],
+	["Kesh's Lens", "Ground for the sun. It can make a candle look like noon."],
+	["The Spare Hook", "Nothing ever hung here. It was kept polished for the one who stayed behind."],
+	["Pell's Compass", "It points up. By then, so did everybody."],
+	["Sanna's Plumb Line", "Sanna let it down to see how deep the dark was. It came back with a flower tied to it."],
+	["The Gardener's Gloves", "Far too big for anyone here. Nobody would say whose they were, or move them."],
 ]
 
 static func set_of(level: int) -> int:

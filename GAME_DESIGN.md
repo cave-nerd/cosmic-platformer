@@ -14,11 +14,11 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 - The exit stays locked until the boss or mini-boss is defeated
 - Clearing level 50 shows the victory screen
 - Player retains weapons and orb count resets each level
-- Levels 1–30 are hand-made. Level 1 lives in `World.tscn` and levels 2–30 in `HandmadeLevels.gd`
-- Levels 31–50 are laid out by `LevelPlan.gd` from the level number, so each one is different but always the same when replayed
+- Levels 1–40 are hand-made. Level 1 lives in `World.tscn` and levels 2–40 in `HandmadeLevels.gd`
+- Levels 41–50 are laid out by `LevelPlan.gd` from the level number, so each one is different but always the same when replayed
 - Gaps are crossed by steps, moving platforms, crumbling planks or bounce pads, depending on the zone
-- Boss and mini-boss arenas after level 30 have three ledges, with the middle one higher or lower than the sides. Mini-boss arenas add two springboards
-- In levels 31–50 spikes and laser gates can turn up on any stretch of ground
+- Boss and mini-boss arenas after level 40 have three ledges, with the middle one higher or lower than the sides. Mini-boss arenas add two springboards
+- In levels 41–50 spikes and laser gates can turn up on any stretch of ground
 - Player gains +1 HP on level clear (up to max)
 
 ### Hand-made Levels
@@ -54,14 +54,28 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 | 28 | The Night Garden | A dark level where the flowers and vines glow |
 | 29 | What It Planted | A high road of everything so far: vines, blossoms, updrafts and planks |
 | 30 | The First Gardener | Boss arena with blossoms and a vine over the middle |
+| 31 | The Foundry Door | Teaches belts between two stretches of ground, then over nothing |
+| 32 | Strike While It Glows | Teaches anvils: glowing bridges and a climb against the clock |
+| 33 | The Night Shift | Belts under presses, first with the player, then against |
+| 34 | The Smokestack | Up two chimneys on hot air and glowing plates, down the outside |
+| 35 | The First Watchman | Mini-boss arena; an anvil on the floor lights the upper plates |
+| 36 | The Slow Pour | Slow hoists over molten metal |
+| 37 | The Unfinished Sun | Up and over a huge broken sun with the relic in its heart |
+| 38 | Banked Fires | A dark level where anvils and their plates glow |
+| 39 | The Long Shift | Everything in the forge, one after another |
+| 40 | The Keeper of the Fires | Boss arena with an anvil in the middle and a belt over it |
 
 ### Blossoms and Vines
 - **Blossom** (`Blossom.gd`): a flower that is open for 3.4s and closed for 1.6s. Only the open one holds the player. It shivers and curls up before closing, with a rustle for whoever stands on it, and swells before opening. Neighbours open a quarter of the cycle apart, so a row can be ridden like a wave
 - **Vine** (`Vine.gd`): swings by itself. A player in the air who touches its end holds on; a jump lets go with the speed of the swing, which carries the player until they steer or land, and leaves one more jump, a dash just lets go
 
+### Belts and Anvils
+- **Belt** (`Belt.gd`): carries whoever stands on it at 70 to 110 pixels a second, the way its arrows run. The player walks at 240
+- **Anvil** (`Anvil.gd`): any weapon can strike it. Its plates (`ForgedPlate.gd`) glow and hold the player for 9s. They go from white to red as they cool, shiver for the last 1.4s, and show as a dashed line while cold. Another blow starts the time again. Every run of plates starts next to its anvil, so nobody is stranded
+
 ### Updrafts and Darkness
 - **Updraft** (`Updraft.gd`): rising air that carries the player to its top, holds them there and gives both jumps back, though not in the middle of a jump out of it. Enemies and shots ignore it
-- **Dark levels** (13, 18 and 28): only the player, the enemies' eyes, pickups, beams and lanterns give light. A lantern (`Lantern.gd`) wakes when touched; waking all of them drops 7 orbs at the last one. A flag saves which ones are lit
+- **Dark levels** (13, 18, 28 and 38): only the player, the enemies' eyes, pickups, beams and lanterns give light. A lantern (`Lantern.gd`) wakes when touched; waking all of them drops 7 orbs at the last one. A flag saves which ones are lit
 
 ### Zone Themes
 | Zone | Levels | Name             | Color Palette         |
@@ -121,19 +135,19 @@ When the Dagger is equipped:
 ### Hopper (levels 2, 4, 6, 7, 9 and most from 11 on)
 - Crouches, then leaps at the player. Never leaps where there is no ground to land on
 
-### Crusher (levels 4, 9 and 14, and under a small roof, mostly by the portal, in some levels from 31 on; also in 27)
+### Crusher (levels 4, 9 and 14, and under a small roof, mostly by the portal, in some levels from 41 on; also in 27, 33 and 39)
 - A hanging stone that shakes, then slams down when the player walks underneath. It can't be destroyed
 - The slam kills any enemy below, shielded or not, so guards can be lured under it. Only the player sets it off, by stepping under its edge, so a guard close behind is caught
 
 ### Mini-Boss (levels 5, 15, 25, 35, 45)
-- **Nebula Sentinel** — HP: 15–23 (scales with zone). In level 25 it is the Grown Watchman
+- **Nebula Sentinel** — HP: 15–23 (scales with zone). In level 25 it is the Grown Watchman, in level 35 the First Watchman
 - Phase 1: Patrol + dash attack
 - Phase 2 (<40% HP): Faster dashes, brief shield (invincible) on each dash
 - Opens phase 2 with a shielded dash
 - Drops 3 orbs on death
 
 ### Boss (levels 10, 20, 30, 40, 50)
-- **Void Guardian** — HP: 30–50 (scales with zone). In level 30 it is the First Gardener
+- **Void Guardian** — HP: 30–50 (scales with zone). In level 30 it is the First Gardener, in level 40 the Keeper of the Fires
 - Phase 1: Patrol + fires 1 projectile burst
 - Phase 2 (<60% HP): Chases player, fires 2-shot burst
 - Phase 3 (<30% HP): Fast chase, 3-shot spread burst
@@ -181,6 +195,7 @@ When the Dagger is equipped:
 
 - **Lore**: the Sowers grew the islands of level 7. When the Void came they hid their last garden and set their strongest gardener, now the Guardian of level 10, to keep the door. Carved stones in levels 1, 2, 4, 5, 6, 7, 9 and 10 tell this in pieces. Those from level 11 on tell what the Void did below: nothing was planted, the lanterns died, one garden could not be hidden, and the Guardian of level 20 was never a gardener
 - **Levels 21–30** are the gardens behind the Guardian's door, and turn the story round. The Void first came to sit at the edge and listen to the Sowers sing. They took it for the end of the world and shut the gate, so it learned the song through the wall, got some of the words wrong and began to plant. The Guardian of level 30 is the first gardener it grew
+- **Levels 31–40** are where the Sowers went next. Without singing nothing would grow, so they learned to hammer: belts, watchmen, and a sun bright enough to keep the dark away, which would not hold. They put the fires out and went up. From the stone in level 38 on it is the Void that speaks: it came in after them, found the forge cold, and lit it again in case somebody came home. The Guardian of level 40 keeps the fires in for them
 - **Way in**: level 7 has three sleeping buds. Hitting them with a blade from lowest to highest opens the flower gate on the highest island; a wrong order puts them back to sleep. The stone in level 6 gives the order
 - **The garden**: daylight on a planet, with no enemies or hazards. Falling in the water only returns the player to the bank
 - **Oru**, the last Sower, asks for three lost lights: up the great tree, behind the waterfall and in the high branches past the lake
@@ -194,11 +209,11 @@ When the Dagger is equipped:
 
 ## Relics
 
-- Levels 1–30 each hide one relic: on a side ledge, out of view, under an island or behind a fake wall that fades when walked into. Levels 1–10 hide embers, levels 11–20 seeds, levels 21–30 chimes
-- Each relic has a name and a line of story in `Relics.gd`, shown when it is found and on the relics page (R or X button on the title). Embers tell who the Sowers were, seeds what they meant to grow, and the ten chimes are the song itself, in order
+- Levels 1–40 each hide one relic: on a side ledge, out of view, under an island or behind a fake wall that fades when walked into. Levels 1–10 hide embers, levels 11–20 seeds, levels 21–30 chimes, levels 31–40 keepsakes
+- Each relic has a name and a line of story in `Relics.gd`, shown when it is found and on the relics page (R or X button on the title). Embers tell who the Sowers were, seeds what they meant to grow, the ten chimes are the song itself, in order, and the keepsakes are what each Sower left on a hook by the forge door, with one hook kept free for Oru
 - Relics are saved apart from the runs, so they survive dying, new games and Rogue. They also count in practice
 - The title counts every set, the practice list marks levels with a star, and the shop says whether the level's relic was found
-- All ten embers turn the suit gold. All ten seeds leave a trail of starlight behind the player (`Trail.gd`). All ten chimes make flowers open where the player walks (`Footsteps.gd`). None of them changes how the game plays
+- All ten embers turn the suit gold. All ten seeds leave a trail of starlight behind the player (`Trail.gd`). All ten chimes make flowers open where the player walks (`Footsteps.gd`). All ten keepsakes make weapons throw sparks. None of them changes how the game plays
 - The Sowers lit the embers on their islands and dropped the seeds when they fled the deep. Oru speaks of each set to a player who has all of it
 
 ---

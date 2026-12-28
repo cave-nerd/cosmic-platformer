@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "relic_stories", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "relic_stories", "belt", "anvil", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "plan_layout", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "levels_0", "levels_1", "levels_2", "levels_3", "victory"]
 
 var gm: Node
 var settings: Node
@@ -674,7 +674,7 @@ func within_reach(from: Dictionary, spot: Vector2, half_width: float) -> bool:
 		return absf(spot.x - start.x) - half_width - from.w / 2.0 <= 200.0 and start.y - spot.y <= rise)
 
 func test_handmade():
-	for level in [0] + range(2, 31):
+	for level in [0] + range(2, 41):
 		var plan = LevelPlan.new(level)
 		var pieces = plan.path + plan.ledges
 		var boxes = solids(plan)
@@ -800,6 +800,89 @@ func test_chimes():
 	check(player._footsteps._flowers.size() <= 1, "and fade again, %d left" % player._footsteps._flowers.size())
 	gm.relics = []
 
+func test_keepsakes():
+	gm.relics = range(1, 31)
+	await collect({
+		31: [[2370, 270], [2240, 150], [2090, 60], [1930, -30]],
+		32: [[2260, 20], [2110, -90], [1960, -180], [1810, -260]],
+		33: [[1890, 420], [2005, 540], [2200, 540], [2390, 540]],
+		34: [[2500, -580], [2340, -670], [2180, -740]],
+		35: [[1430, 290], [1280, 400], [1130, 485]],
+		36: [[1250, 230], [1120, 120], [980, 30], [840, -55]],
+		37: [[2110, 60], [2430, 120]],
+		38: [[2930, 60], [2790, -50], [2640, -140], [2480, -210]],
+		39: [[2950, -70], [2810, -180], [2660, -270], [2500, -340]],
+		40: [[960, 270], [810, 160], [660, 60], [500, -20]],
+	}, {
+		33: [[2390, 540], [2200, 540], [2005, 540], [1890, 420]],
+		35: [[1130, 485], [1280, 400], [1430, 290]],
+		37: [[2430, 120], [2110, 60]],
+	}, "_sparks")
+	check(gm.has_set(3) and player._sparks != null, "the last keepsake brings the sparks")
+	var before = world.get_children().filter(func(n): return n is CPUParticles2D).size()
+	player.current_weapon = "dagger"
+	player.attack_cooldown = 0.0
+	player._attack()
+	await frames(1)
+	check(world.get_children().filter(func(n): return n is CPUParticles2D).size() > before, "a swing throws sparks")
+	gm.relics = []
+
+func test_belt():
+	await load_level(31)
+	await clear_enemies()
+	var belt = world.get_node("GameSetup").plan.path[1]
+	await put(player, belt.x - 80.0, belt.y)
+	await frames(20)
+	var x = player.global_position.x
+	await frames(30)
+	check(absf(player.global_position.x - x - belt.push * 0.5) < 4.0, "a belt carries a player who stands still, %d" % (player.global_position.x - x))
+	for way in [1.0, -1.0]:
+		await put(player, belt.x - way * 60.0, belt.y)
+		await frames(10)
+		Input.action_press("move_right" if way > 0.0 else "move_left")
+		await frames(4)
+		x = player.global_position.x
+		await frames(12)
+		Input.action_release("move_right" if way > 0.0 else "move_left")
+		check(absf(player.global_position.x - x - (way * 240.0 + belt.push) * 0.2) < 6.0, "walking adds to it, %d" % (player.global_position.x - x))
+		await frames(4)
+	for level in range(31, 41):
+		var plan = LevelPlan.new(level)
+		check((plan.path + plan.ledges).any(func(f): return f.get("kind") in ["belt", "forged"]), "level %d is a forge" % level)
+
+func test_anvil():
+	for weapon in ["dagger", "void_blade", "pulse_gun", "nebula_scatter", "star_cannon"]:
+		gm.checkpoint = 0
+		await load_level(32)
+		await clear_enemies()
+		var plan = world.get_node("GameSetup").plan
+		var anvil = plan.anvils[0].node
+		var plate = plan.path[1]
+		check(anvil.plates.size() == 3 and not plate.node.is_hot(), "the plates start cold")
+		await put(player, anvil.position.x - 36.0, 468)
+		player.owned_weapons = [weapon]
+		player.current_weapon = weapon
+		player._facing = 1.0
+		player.attack_cooldown = 0.0
+		player._attack()
+		await frames(12)
+		check(anvil.plates.all(func(p): return p.is_hot(7.0)), "the %s heats every plate of the anvil" % weapon)
+		check(not plan.anvils[1].node.plates[0].is_hot(), "and no others")
+		if weapon != "dagger": continue
+		await put(player, plate.x, plate.y - 5.0)
+		await frames(20)
+		check(player.is_on_floor(), "a hot plate holds the player")
+		while plate.node.is_hot(): await physics_frame
+		await frames(12)
+		check(not player.is_on_floor() and player.global_position.y > plate.y + 10.0, "a cold one drops them")
+	for level in range(31, 41):
+		var plan = LevelPlan.new(level)
+		for piece in plan.path + plan.ledges:
+			if piece.get("kind") == "forged": check(plan.anvils.any(func(a): return a.number == piece.anvil), "level %d plate at %d has an anvil" % [level, piece.x])
+		for item in plan.anvils:
+			check((plan.path + plan.ledges).any(func(f): return f.get("kind", "") != "forged" and absf(item.pos.x - f.x) < f.w / 2.0 - 20.0 and f.y == item.pos.y), "level %d anvil %d stands on something" % [level, item.number])
+			check(plan.respawns.all(func(p): return absf(p.x - item.pos.x) > 60.0), "level %d anvil %d stands clear of flags" % [level, item.number])
+
 # Climbs to the relic of every level given. The set's reward must not come before the last one.
 func collect(routes: Dictionary, ways_back: Dictionary, reward: String):
 	for level in routes:
@@ -823,7 +906,7 @@ func test_relic_stories():
 	var menu = find_script("RelicMenu.gd")
 	check(menu != null, "R opens the relics")
 	var buttons = menu._page.get_children().filter(func(n): return n is Button)
-	check(buttons.size() == 30 and buttons[1].text == "Tolle's Ember" and buttons[2].text == "Level 3", "found relics are named, the others are not")
+	check(buttons.size() == 40 and buttons[1].text == "Tolle's Ember" and buttons[2].text == "Level 3", "found relics are named, the others are not")
 	check("level 1" in menu._story.text, "the first is in focus")
 	await press(KEY_DOWN)
 	check("Tolle built the bridge" in menu._story.text, "moving down tells the next story, got %s" % menu._story.text)
@@ -1523,7 +1606,7 @@ func test_garden_log():
 	check(rows.any(func(r): return r[6] == "fall") and rows.all(func(r): return r[5] == "0"), "the garden is logged apart from level 7")
 
 func test_stones():
-	for level in [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20] + range(21, 31):
+	for level in [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20] + range(21, 41):
 		var plan = LevelPlan.new(level)
 		check(plan.stones.size() == 1, "level %d has a stone" % level)
 		for stone in plan.stones:
@@ -1560,7 +1643,7 @@ func test_shop_pace():
 	check(maxed_at == 0 or maxed_at >= 6, "even a perfect player isn't maxed before level 6, was at %d" % maxed_at)
 
 func test_boss_names():
-	for item in [[5, "Nebula Sentinel"], [10, "Void Guardian"], [25, "Grown Watchman"], [30, "The First Gardener"], [35, "Nebula Sentinel"]]:
+	for item in [[5, "Nebula Sentinel"], [10, "Void Guardian"], [25, "Grown Watchman"], [30, "The First Gardener"], [35, "The First Watchman"], [40, "Keeper of the Fires"], [45, "Nebula Sentinel"]]:
 		await load_level(item[0])
 		check(get_nodes_in_group("bosses")[0].display_name == item[1], "level %d is guarded by %s" % item)
 
@@ -1675,7 +1758,7 @@ func test_veil_swap():
 		check(player.misty_veil_active, "the veil comes back")
 
 func test_plan_layout():
-	for level in range(31, 51):
+	for level in range(41, 51):
 		var plan = LevelPlan.new(level)
 		var boxes = plan.ledges.map(func(l): return Rect2(l.x - l.w / 2.0, l.y, l.w, l.get("h", 18.0)))
 		for i in boxes.size():
@@ -2089,13 +2172,13 @@ func test_log_reader():
 	DirAccess.remove_absolute(path)
 
 func test_embers():
-	for found in [9, 10, 20, 30]:
+	for found in [9, 10, 20, 30, 40]:
 		gm.relics = range(1, found + 1)
 		await load_garden()
 		await put(player, all_of("Oru.gd")[0].position.x - 60.0, 468)
 		await frames(10)
 		var pages = " ".join(find_script("Dialogue.gd")._pages)
-		check(("embers" in pages) == (found >= 10) and ("seeds" in pages) == (found >= 20) and ("song" in pages) == (found == 30), "Oru speaks of each set only to a player with all of it, %d" % found)
+		check(("embers" in pages) == (found >= 10) and ("seeds" in pages) == (found >= 20) and ("song" in pages) == (found >= 30) and ("hook" in pages) == (found == 40), "Oru speaks of each set only to a player with all of it, %d" % found)
 		await read_all()
 	gm.relics = []
 
@@ -2233,7 +2316,7 @@ func hurt(amount: int):
 	await frames(3)
 
 func test_arenas():
-	for level in range(35, 51, 5):
+	for level in range(45, 51, 5):
 		gm.checkpoint = 0
 		await load_level(level)
 		var plan = world.get_node("GameSetup").plan
@@ -2301,7 +2384,7 @@ func test_updraft():
 	check(player.global_position.y < last.y - 10.0 and player.jumps_remaining == 1, "a jump out of a draft costs a jump, %d left" % player.jumps_remaining)
 
 func test_lanterns():
-	for level in [13, 18, 28]:
+	for level in [13, 18, 28, 38]:
 		gm.checkpoint = 0
 		gm.mode = "adventure"
 		await load_level(level)

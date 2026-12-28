@@ -35,11 +35,11 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 
 ## What's in it
 
-- **50 levels** in five zones. The first thirty are designed by hand, and the rest are generated layouts that stay the same every time you play.
+- **50 levels** in five zones. The first forty are designed by hand, and the rest are generated layouts that stay the same every time you play.
 - **Two modes.** Adventure has checkpoints. Rogue gives you one life for the whole run.
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
 - **A shop** between levels where you spend the orbs you collect.
-- **Thirty hidden relics**, one in each of the first thirty levels. Each has its own small story, they come in three sets of ten, and each full set earns you something.
+- **Forty hidden relics**, one in each of the first forty levels. Each has its own small story, they come in four sets of ten, and each full set earns you something.
 - **Something older**, for anyone who stops to read the stones.
 - **Practice mode** for jumping straight to any level.
 
@@ -80,9 +80,9 @@ Good places to start:
 
 | To change | Look at |
 |---|---|
-| Levels 2 to 30 | `scripts/HandmadeLevels.gd`: each level is a short list of platforms, enemies and rewards |
+| Levels 2 to 40 | `scripts/HandmadeLevels.gd`: each level is a short list of platforms, enemies and rewards |
 | Level 1 | `scenes/World.tscn` |
-| Levels 31 to 50 | `scripts/LevelPlan.gd` generates them |
+| Levels 41 to 50 | `scripts/LevelPlan.gd` generates them |
 | Healing and starting health | The top of `scripts/GameManager.gd` |
 | Weapons and movement | `scripts/Player.gd` |
 | Sounds and music | `tools/make_sounds.py`, or replace any WAV in `sounds/` |
