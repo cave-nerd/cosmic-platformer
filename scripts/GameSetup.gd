@@ -442,6 +442,7 @@ func _setup_hazards(root):
 	var post = Art.tiles(Art.GROUND, 64.0, 64.0, 3)
 	post.position += Vector2(745, 477)
 	post.modulate = Color(GameManager.get_zone_theme()["plat"] * 0.75, 1.0)
+	post.z_index = LevelBuilder.BEHIND
 	root.get_node("Platforms").add_child(post)
 	var planks = {"CrumbPlat1": 100.0, "CrumbPlat2": 120.0, "CrumbPlat3": 80.0, "CrumbPlat4": 120.0}
 	for name in planks:

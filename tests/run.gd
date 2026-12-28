@@ -1037,7 +1037,7 @@ func test_draw_order():
 		var behind = stones + all_of("Checkpoint.gd") + all_of("Lantern.gd")
 		check(not stones.is_empty() and behind.all(func(n): return n.z_index < player.z_index), "level %d stones, flags and lanterns stand behind the player" % level)
 		var decor = world.get_node("Platforms").get_children().filter(func(n): return n.z_index == -2)
-		check(plan == null or decor.size() == plan.columns.size() + plan.scenery.size(), "level %d columns and scenery stand behind the starlight" % level)
+		check(decor.size() == (plan.columns.size() + plan.scenery.size() if plan else 1), "level %d columns and scenery stand behind the starlight" % level)
 
 func test_backstab():
 	var guard = await lone_foe("ShieldedEnemy.gd", 1300)
