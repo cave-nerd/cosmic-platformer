@@ -2922,6 +2922,9 @@ func check_script_of(story: Node):
 
 func test_finales():
 	var last = {}
+	# Every way to go on during the scene also works on the last picture.
+	var ways = [press.bind(KEY_ENTER), press.bind(KEY_SPACE), press.bind(KEY_ESCAPE), press_pad.bind(JOY_BUTTON_A), press_pad.bind(JOY_BUTTON_B), press_pad.bind(JOY_BUTTON_START)]
+	var strays = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	for id in gm.ENDINGS:
 		for patient in [true, false]:
 			gm.endings = [id]
@@ -2945,10 +2948,16 @@ func test_finales():
 			if patient: last[id] = spots
 			else: check(spots == last[id], "%s ends the same, watched or hurried: %s and %s" % [id, last[id], spots])
 			check(story._black.color.a == 0.0 and story._stage.scale == Vector2.ONE, "%s: the whole picture is seen" % id)
-			await press(KEY_ENTER)
-			await press(KEY_ENTER)
+			var way = ways.pop_front()
+			ways.append(way)
+			await way.call()
+			check(ending_shown() != null and story._lines[-1].modulate.a == 1.0, "%s: the first press hurries the words" % id)
+			await way.call()
 			await frames(6)
-			check(current_scene.name == "Title" and not paused and ending_shown() == null, "%s leads back to the title" % id)
+			check(current_scene.name == "Title" and not paused and ending_shown() == null and find_script("SceneMenu.gd") != null, "%s leads back to the scenes" % id)
+			check(root.get_node("Sound").track == "title", "with the title's music")
+			var left = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - strays
+			check(left <= 0, "%s leaves nothing behind, got %d" % [id, left])
 	gm.endings = []
 
 func test_intro():
@@ -3032,7 +3041,7 @@ func test_scenes():
 	await press(KEY_ENTER)
 	await press(KEY_ENTER)
 	await frames(6)
-	check(current_scene.name == "Title" and not paused, "and leads back to the title")
+	check(current_scene.name == "Title" and not paused, "and leads back to the list")
 	gm.endings = []
 
 func test_the_void():

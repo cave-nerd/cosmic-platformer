@@ -2,6 +2,8 @@ extends "res://scripts/Cutscene.gd"
 # How it ends, then a last picture that stays. Which one depends on what was done with the Void,
 # and on what the player carried there.
 
+signal closed
+
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const Sketch = preload("res://scripts/Sketch.gd")
 const SkyArt = preload("res://scripts/SkyArt.gd")
@@ -37,30 +39,32 @@ const ENDINGS = {
 var _ending: String
 var _look: Dictionary
 var _closing: Array
+var _replay: bool
 var _lines: Array[Label] = []
 # Seconds since the story was told and the last picture stayed, or less than nothing.
 var _after: float = -1.0
 var _stars: Array = []
 var _place := Node2D.new()
-var _elsewhere := Node2D.new()
+var _elsewhere: Node2D
 var _dawn: TextureRect
 var _void := VoidFigure.new()
 var _hero := PlayerBody.new()
 var _sowers: Array = []
-var _flower := ThroneFlower.new()
+var _flower: ThroneFlower
 var _oru: Node2D
 var _chair: Node2D
 
 func setup(ending: String, replay: bool = false):
 	_ending = ending
 	_look = ENDINGS[ending]
+	_replay = replay
 	var found = "Relics %d of %d      Endings %d of %d" % [GameManager.relics.size(), GameManager.RELIC_LEVELS, GameManager.endings.size(), GameManager.ENDINGS.size()]
 	var again = "      Your run waits at the last flag, if you want to see it end another way" if GameManager.mode == "adventure" and not GameManager.practice and not replay else ""
 	_closing = [
 		[_look.title, 34, 40],
 		[_look.line, 436, 22],
 		["\n".join(["" if replay else _how_it_went(), _look.hint, found].filter(func(line): return line != "")), 490, 15],
-		["[Enter / Start]  Back to the title" + again, 614, 15],
+		["[Enter / A]  Back to the %s" % ("scenes" if replay else "title") + again, 614, 15],
 	]
 
 func _how_it_went() -> String:
@@ -222,6 +226,7 @@ func _build_song():
 		_draw_notes(canvas, Vector2(HERO_X, GROUND - 96), 5.0, 60.0, 1)
 		_draw_notes(canvas, Vector2(VOID_X, GROUND - 120), 5.0, 60.0, 2), _place)
 
+	_elsewhere = Node2D.new()
 	_stage.add_child(_elsewhere)
 	_elsewhere.add_child(_sky(Color(0.03, 0.03, 0.14), Color(0.20, 0.16, 0.42)))
 	_canvas(_draw_stars, _elsewhere)
@@ -286,12 +291,14 @@ func _build_home():
 	for i in 8: cues.append([21.0 + i * 1.1, ["bud_low", "bud_middle", "bud_high"][i % 3]])
 	tracks = [[0.0, ""], [7.0, "garden"], [17.6, "home"]]
 	_canvas(_draw_planting, _place)
+	_flower = ThroneFlower.new()
 	_flower.position = Vector2(588, GROUND + 2)
 	_place.add_child(_flower)
 	_flower.set_process(false)
 	for i in 8: _sowers.append(_sower(i, 0.72 + 0.05 * (i % 3), Vector2.ZERO, _place))
 
 	# Those who move are drawn in front of either place.
+	_elsewhere = Node2D.new()
 	var garden = _elsewhere
 	_place.add_child(garden)
 	_place.move_child(garden, _void.get_index())
@@ -418,7 +425,7 @@ func _input(event):
 	if _after < 0.0:
 		super(event)
 		return
-	if not event.is_action_pressed("confirm") or event.is_echo(): return
+	if event.is_echo() or not (HURRY + ["ui_cancel"]).any(func(action): return event.is_action_pressed(action)): return
 	get_viewport().set_input_as_handled()
 	# The first press only hurries the words.
 	if _lines[-1].modulate.a < 1.0:
@@ -427,4 +434,5 @@ func _input(event):
 		return
 	set_process_input(false)
 	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred("res://scenes/Title.tscn")
+	if _replay: closed.emit()
+	else: get_tree().change_scene_to_file.call_deferred("res://scenes/Title.tscn")

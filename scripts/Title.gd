@@ -268,13 +268,17 @@ func _practice(level: int):
 func _watch(id: String):
 	_overlay.queue_free()
 	if id == "intro":
-		_play_intro(func():
-			Sound.music("title")
-			_open(SceneMenu))
+		_play_intro(_back_to_scenes)
 		return
 	_overlay = Ending.new()
 	_overlay.setup(id, true)
+	_overlay.closed.connect(_back_to_scenes)
 	add_child(_overlay)
+
+func _back_to_scenes():
+	_overlay.queue_free()
+	Sound.music("title")
+	_open(SceneMenu)
 
 func _play_intro(after: Callable):
 	_overlay = Intro.new()
