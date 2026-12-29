@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -84,6 +84,7 @@ func _initialize():
 		for mode in ["rogue", "adventure"]:
 			gm.mode = mode
 			gm.practice = false
+			gm.difficulty = "normal"
 			gm.reset()
 		await load_level(1)
 		await call("test_" + test)
@@ -1989,7 +1990,7 @@ func test_rogue_best():
 	change_scene_to_file("res://scenes/Title.tscn")
 	await frames(4)
 	var texts = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
-	check(texts.any(func(t): return "Best: level 7" in t), "the title shows it")
+	check(texts.any(func(t): return "Best on Normal: level 7" in t), "the title shows it")
 	gm.mode = "rogue"
 	gm.current_level = 50
 	await sit_down()
@@ -2616,6 +2617,105 @@ func test_falls():
 	check(player.global_position.distance_to(spots[2]) < 30.0, "a fall after the top returns to the top")
 
 # Proves the layout can be crossed, not that a player survives it.
+func test_difficulty():
+	var boss_health = {}
+	var foe_health = {}
+	var left = {}
+	for key in gm.DIFFICULTIES:
+		gm.difficulty = key
+		await load_level(10)
+		boss_health[key] = get_nodes_in_group("bosses")[0].max_health
+		foe_health[key] = 0
+		for foe in world.get_node("Enemies").get_children():
+			if not foe.is_in_group("bosses"): foe_health[key] += foe.health
+		player.invincible_timer = 0.0
+		player.take_damage(1)
+		left[key] = player.health
+		check(player.flag_heal() == gm.DIFFICULTIES[key].flag, "a flag heals %s on %s" % [player.flag_heal(), key])
+		player.add_mending(0.3, 5.0)
+		check(player.flag_heal() >= gm.DIFFICULTIES[key].flag and player.flag_heal() <= 1.0, "mending on %s gives %s" % [key, player.flag_heal()])
+	check(boss_health == {"story": 15, "light": 23, "normal": 30, "hard": 45}, "boss health is %s" % boss_health)
+	check(left == {"story": 2.75, "light": 2.5, "normal": 2.0, "hard": 1.5}, "a hit leaves %s" % left)
+	check(foe_health.story < foe_health.normal and foe_health.hard > foe_health.normal, "enemy health is %s" % foe_health)
+
+	gm.difficulty = "hard"
+	await load_level(2)
+	gm.save_run()
+	gm.difficulty = "story"
+	check(gm.load_run() and gm.difficulty == "hard", "a run remembers its difficulty")
+	gm.reset()
+	check(gm.difficulty == "hard", "starting over keeps it")
+	for line in ["", "difficulty=\"nonsense\"\n", "difficulty=7\n"]:
+		var out = FileAccess.open(gm.save_files.adventure, FileAccess.WRITE)
+		out.store_string("[run]\ncurrent_level=4\n" + line)
+		out.close()
+		check(gm.load_run() and gm.difficulty == "normal" and gm.current_level == 4, "a save with '%s' is normal, got %s" % [line.strip_edges(), gm.difficulty])
+
+func test_difficulty_title():
+	gm.current_level = 6
+	gm.save_run()
+	gm.best_rogue = {}
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_LEFT)
+	check(gm.difficulty == "normal", "a run starts on normal")
+	for i in 5: await press(KEY_DOWN)
+	check(gm.difficulty == "hard", "Down goes up to hard and stops, at %s" % gm.difficulty)
+	await press(KEY_UP)
+	await press(KEY_UP)
+	await press(KEY_ENTER)
+	await frames(6)
+	check(gm.current_level == 6 and gm.difficulty == "light" and gm.saved_difficulty("adventure") == "light", "an adventure can change under way")
+
+	gm.mode = "rogue"
+	gm.difficulty = "hard"
+	gm.current_level = 3
+	gm.advance_level()
+	check(gm.best_rogue == {"hard": 4}, "the best is kept for its difficulty, %s" % gm.best_rogue)
+	gm.best_rogue = {}
+	gm._ready()
+	check(gm.best_rogue.hard == 4 and gm.best_rogue.normal == 0, "and is remembered, %s" % gm.best_rogue)
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_RIGHT)
+	await press(KEY_UP)
+	check(gm.difficulty == "hard", "a rogue run under way can't be made easier")
+	await press(KEY_N)
+	await press(KEY_UP)
+	check(gm.difficulty == "normal", "a new one can choose")
+	await press(KEY_ENTER)
+	await frames(6)
+	check(gm.current_level == 4 and gm.difficulty == "hard", "continuing the old one after all keeps it on hard")
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_RIGHT)
+	await press(KEY_N)
+	await press(KEY_UP)
+	await press(KEY_N)
+	await frames(6)
+	check(current_scene.name == "World" and gm.current_level == 1 and gm.difficulty == "normal", "the new run starts on what was picked, %s" % gm.difficulty)
+	gm.best_rogue = {}
+
+func test_carry():
+	for key in ["normal", "story"]:
+		gm.difficulty = key
+		gm.checkpoint = 0
+		await load_level(4)
+		await clear_enemies()
+		var spots = world.get_node("GameSetup").spots
+		for i in 3:
+			await put(player, spots[0].x + 400.0, 700)
+			await frames(20)
+			if i == 1: check(absf(player.global_position.x - spots[0].x) < 60.0, "two falls on %s lead back" % key)
+		var wanted = spots[1] if key == "story" else spots[0]
+		check(absf(player.global_position.x - wanted.x) < 60.0, "the third fall on %s ends at %s" % [key, player.global_position])
+		await frames(30)
+		check(gm.checkpoint == (1 if key == "story" else 0), "the flag there counts, at %d" % gm.checkpoint)
+		for i in 3 * spots.size():
+			await put(player, player.global_position.x, 700)
+			await frames(20)
+		if key == "story": check(absf(player.global_position.x - spots[-1].x) < 60.0, "and so on to the last stretch")
+
 func test_ferries():
 	await load_level(17)
 	var boats = world.get_node("GameSetup").plan.path.filter(func(f): return f.kind == "mover" and f.x > 3500.0).map(func(f): return f.node)

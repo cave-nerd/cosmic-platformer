@@ -45,14 +45,14 @@ func _think(delta: float) -> void:
 	contact_damage = 1 if phase < 3 else 2
 	if phase >= 2:
 		if _slam(delta): return
-	_chase(70.0 + phase * 35.0)
+	_chase((70.0 + phase * 35.0) * minf(_pace, 1.1))
 
 	_shoot_timer -= delta
 	if _shoot_timer <= 0.0:
 		for i in phase:
 			var spread = (i - (phase - 1) * 0.5) * 14.0
 			_shoot(300.0 + phase * 50.0, Vector2(36, -34 + spread), Color(1.0, 0.25, 0.05), Vector2(24, 8))
-		_shoot_timer = 2.8 - phase * 0.6
+		_shoot_timer = (2.8 - phase * 0.6) / _pace
 
 # From the second phase it leaps and sends a shockwave along the floor both ways. Any ledge is safe.
 func _slam(delta: float) -> bool:
@@ -60,7 +60,7 @@ func _slam(delta: float) -> bool:
 	if _slamming:
 		if is_on_floor() and velocity.y >= 0.0:
 			_slamming = false
-			_slam_timer = SLAM_EVERY - phase * 0.5
+			_slam_timer = (SLAM_EVERY - phase * 0.5) / _pace
 			Sound.play("slam")
 			get_node("/root/World/Camera2D").shake(9.0)
 			BossEffects.blast(get_tree(), global_position + Vector2(0, -8), _effects.element, 44, 340.0, 1.2)

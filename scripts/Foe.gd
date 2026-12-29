@@ -36,6 +36,8 @@ var _dead: bool = false
 var _sprite: Node2D
 var _hurt_area: Area2D
 
+var _pace: float = GameManager.rule("pace")
+
 func _ready() -> void:
 	collision_layer = Layers.ENEMY
 	collision_mask = Layers.WORLD
@@ -149,7 +151,7 @@ func _tint() -> Color:
 func _shoot(speed: float, offset: Vector2, color: Color, size: Vector2) -> Node2D:
 	Sound.play("enemy_shot")
 	var proj = Projectile.new()
-	proj.speed = speed
+	proj.speed = speed * _pace
 	proj.direction = direction
 	proj.proj_color = color
 	proj.proj_size = size

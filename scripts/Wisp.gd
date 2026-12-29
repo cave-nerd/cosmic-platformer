@@ -67,7 +67,7 @@ func _hunt(delta: float) -> void:
 				_enter(State.DARTING, DART_TIME)
 				velocity = _aim * DART_SPEED
 		State.DARTING:
-			if _wait <= 0.0 or get_slide_collision_count() > 0: _enter(State.DRIFTING, REST)
+			if _wait <= 0.0 or get_slide_collision_count() > 0: _enter(State.DRIFTING, REST / _pace)
 
 func _enter(next: State, time: float) -> void:
 	state = next

@@ -336,7 +336,7 @@ func _on_player_died():
 func _return_to_checkpoint():
 	for node in get_parent().get_children():
 		if node is Projectile: node.queue_free()
-	_set_health(maxf(GameManager.player_health, GameManager.RETURN_HEALTH * GameManager.player_max_health))
+	_set_health(maxf(GameManager.player_health, GameManager.rule("back") * GameManager.player_max_health))
 	_player.respawn(spots[GameManager.checkpoint])
 	# After the player has moved, so a boss knows whether to go back to sleep.
 	for boss in get_tree().get_nodes_in_group("bosses"): boss.restart()
@@ -448,7 +448,9 @@ func _setup_moving_platforms(root):
 
 func _setup_enemies(root):
 	for foe in root.get_node("Enemies").get_children():
-		if not foe.has_method("activate"): foe._speed = 55.0
+		if foe.has_method("activate"): continue
+		foe._speed = 55.0
+		foe.health = GameManager.foe_health(foe.health)
 	for name in ["Boss", "MiniBoss"]:
 		root.get_node("Enemies/" + name).queue_free()
 

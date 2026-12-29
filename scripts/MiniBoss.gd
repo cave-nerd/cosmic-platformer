@@ -34,7 +34,7 @@ func _think(delta: float) -> void:
 	if _dash_timer <= 0.0:
 		_face_player()
 		velocity.x = direction * DASH_SPEED
-		_dash_timer = 2.5 if phase == 1 else 1.7
+		_dash_timer = (2.5 if phase == 1 else 1.7) / _pace
 		if phase == 2:
 			_shield_timer = 0.8
 	elif abs(velocity.x) <= 110.0:

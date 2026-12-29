@@ -22,4 +22,4 @@ func _think(delta: float) -> void:
 	_shoot_timer -= delta
 	if _shoot_timer <= 0.0 and global_position.distance_to(player.global_position) < SHOOT_RANGE:
 		_shoot(260.0, Vector2(18, -22), Color(1.0, 0.55, 0.1), Vector2(16, 5))
-		_shoot_timer = 1.5 if health <= 1 else 2.2
+		_shoot_timer = (1.5 if health <= 1 else 2.2) / _pace

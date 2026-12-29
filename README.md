@@ -37,6 +37,7 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 
 - **50 levels** in five zones. Every one is designed by hand.
 - **Two modes.** Adventure has checkpoints. Rogue gives you one life for the whole run.
+- **Four difficulties:** Story, Light, Normal and Hard. Pick Story if you mostly want to see where it goes.
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
 - **A shop** between levels where you spend the orbs you collect.
 - **Fifty hidden relics**, one in each level. Each has its own small story, they come in five sets of ten, and each full set earns you something.
@@ -66,7 +67,7 @@ The game keeps a log on your own computer so I can see which levels are too hard
 
 ## Known issues
 
-- Difficulty hasn't been balanced yet, especially after level 10.
+- The difficulties haven't been balanced with real players yet, especially after level 10.
 - There's no Mac version.
 
 ## Make your own version
@@ -83,7 +84,7 @@ Good places to start:
 |---|---|
 | Levels 2 to 50 | `scripts/HandmadeLevels.gd`: each level is a short list of platforms, enemies and rewards |
 | Level 1 | `scenes/World.tscn` |
-| Healing and starting health | The top of `scripts/GameManager.gd` |
+| Difficulty, healing and starting health | The top of `scripts/GameManager.gd` |
 | Weapons and movement | `scripts/Player.gd` |
 | Sounds and music | `tools/make_sounds.py`, or replace any WAV in `sounds/` |
 

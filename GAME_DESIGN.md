@@ -190,15 +190,31 @@ When the Dagger is equipped:
 
 ## Title, Pause and Saving
 
-- **Title**: Left/Right picks the mode, Enter continues its saved run (or starts one), N twice starts a new game
+- **Title**: Left/Right picks the mode, Up/Down (or the D-pad) the difficulty, Enter continues its saved run (or starts one), N twice starts a new game
 - **Pause**: Esc or gamepad Start; Q or gamepad Back quits to the title
 - Each mode has its own saved run, and the Rogue panel shows the furthest level ever reached
 - **Practice** (P or RB on the title): play any level with fitting weapons and health. It follows the Adventure rules and never touches the saved runs
 - **Options** (O or LB on the title or pause screen): music and effects volume, fullscreen (also F11), screen shake, play log folder
-- **Adventure**: flags on each stretch of solid ground after the start save and heal 10% of max health. Dying returns the player to the last flag with the health they had there, or half if that is more; orbs, weapons and beaten enemies are kept, bosses start over
+- **Adventure**: flags on each stretch of solid ground after the start save and heal some health (10% of the maximum on Normal). Dying returns the player to the last flag with the health they had there, or half if that is more; orbs, weapons and beaten enemies are kept, bosses start over
 - **Mending** (Adventure only) makes flags heal more for a time, up to 50%: a mending core on some towers adds 30% for 40s, a shard dropped by a quarter of ranged and shielded enemies adds 10% for 20s
-- The healing numbers are constants at the top of `GameManager.gd`; the item strengths are in `PowerUp.gd`
+- The healing numbers are at the top of `GameManager.gd`; the item strengths are in `PowerUp.gd`
 - **Rogue**: no flags. The run is saved between levels, and dying deletes it and restarts at level 1. Quitting restarts the level, but health lost on it stays lost and a used Heartseed stays used
+
+### Difficulty
+
+| | Story | Light | Normal | Hard |
+|---|---|---|---|---|
+| Each hit costs | 25% | 50% | 100% | 150% |
+| Enemy and boss health | 50% | 75% | 100% | 150% |
+| Enemy shot speed and attack rate | 70% | 85% | 100% | 125% |
+| A flag heals | 100% | 25% | 10% | 5% |
+| Least health after dying | 100% | 75% | 50% | 50% |
+
+- All of it is one table, `DIFFICULTIES` in `GameManager.gd`
+- The warnings before attacks last equally long on every difficulty, and levels, relics, shop prices and endings are the same
+- **Story** also helps with jumps: the third fall into the same gap sets the player down on its far side
+- An Adventure run can change difficulty on the title at any time. A Rogue run keeps the one it started on, and the best level is kept for each
+- Practice uses whatever is picked on the title. The play log adds the difficulty to the mode, except on Normal
 
 ---
 

@@ -402,10 +402,10 @@ func respawn(point: Vector2):
 	invincible_timer = max(invincible_timer, 1.0)
 
 func flag_heal() -> float:
-	return minf(GameManager.FLAG_HEAL + mend_bonus, GameManager.MAX_FLAG_HEAL)
+	return maxf(minf(GameManager.rule("flag") + mend_bonus, GameManager.MAX_FLAG_HEAL), GameManager.rule("flag"))
 
 func add_mending(bonus: float, seconds: float):
-	mend_bonus = minf(mend_bonus + bonus, GameManager.MAX_FLAG_HEAL - GameManager.FLAG_HEAL)
+	mend_bonus = clampf(mend_bonus + bonus, 0.0, maxf(GameManager.MAX_FLAG_HEAL - GameManager.rule("flag"), 0.0))
 	mend_timer = maxf(mend_timer, seconds)
 
 func _damage_mult() -> int:
@@ -508,7 +508,7 @@ func take_damage(amount: int, source: String = ""):
 	if GameManager.plates > 0:
 		_break_plate()
 		return
-	health = snappedf(health - amount, 0.01)
+	health = snappedf(health - amount * GameManager.rule("hurt"), 0.01)
 	last_hit = source
 	if health <= 0 and seed_ready:
 		_use_seed()

@@ -11,8 +11,8 @@ body:
   - type: input
     id: level
     attributes:
-      label: Which level and mode?
-      placeholder: Level 6, Adventure
+      label: Which level, mode and difficulty?
+      placeholder: Level 6, Adventure, Normal
   - type: input
     id: version
     attributes:

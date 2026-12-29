@@ -17,11 +17,12 @@ func _ready():
 	add_child(back)
 	var label = Label.new()
 	var adventure = GameManager.mode == "adventure"
-	label.text = "PAUSED\n%s mode\n\n[Esc / Start]  Resume\n[O / LB]  Options\n[Q / Back]  Quit to title\n\n%s\n\nMove: {move}    Jump: {jump}    Attack: {attack}\nDash: {dash}    Swap weapon: {swap}" % [
+	label.text = "PAUSED\n%s mode, %s\n\n[Esc / Start]  Resume\n[O / LB]  Options\n[Q / Back]  Quit to title\n\n%s\n\nMove: {move}    Jump: {jump}    Attack: {attack}\nDash: {dash}    Swap weapon: {swap}" % [
 		"Practice" if GameManager.practice else GameManager.mode.capitalize(),
+		GameManager.difficulty.capitalize(),
 		"Practice runs end when you quit. Your saved runs are not touched." if GameManager.practice
 		else "Quitting now takes you back to your last flag in level 7." if GameManager.visit == "inside" and adventure
-		else "You will continue from the last checkpoint." if adventure else "This level starts over when you continue the run.\nHealth you lost on it stays lost."]
+		else "You will continue from the last checkpoint.\nYou can change the difficulty on the title screen." if adventure else "This level starts over when you continue the run.\nHealth you lost on it stays lost."]
 	_template = label.text
 	_label = label
 	label.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0))

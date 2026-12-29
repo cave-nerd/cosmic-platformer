@@ -10,13 +10,17 @@ const VoidFigure = preload("res://scripts/VoidFigure.gd")
 const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
 
 const MODES = {
-	"adventure": "Flags save your progress and heal a little.\nDying returns you to the last one.",
+	"adventure": "Flags save your progress and heal you.\nDying returns you to the last one.",
 	"rogue": "One life for the whole run.\nDying sends you back to level 1.",
 }
 const PANEL_SIZE = Vector2(340, 120)
+const GROUND = 326.0
 
 var _hero := PlayerBody.new()
 var _panels: Dictionary = {}
+var _rogue_status: Label
+var _difficulties: Dictionary = {}
+var _about: Label
 var _prompt: Button
 var _erase_prompt: Button
 var _overlay: CanvasLayer
@@ -39,18 +43,18 @@ func _ready():
 		star.position = Vector2(randf() * 1152.0, randf() * 648.0)
 		add_child(star)
 
-	var portal = Art.standing(Art.PORTAL, 210.0)
-	portal.position += Vector2(760, 370)
+	var portal = Art.standing(Art.PORTAL, 160.0)
+	portal.position += Vector2(730, GROUND)
 	add_child(portal)
-	_hero.position = Vector2(400, 370)
-	_hero.scale = Vector2.ONE * 1.9
+	_hero.position = Vector2(430, GROUND)
+	_hero.scale = Vector2.ONE * 1.5
 	_hero.hold("pulse_gun")
 	if GameManager.has_set(0): _hero.turn_gold()
 	add_child(_hero)
 	if "home" in GameManager.endings:
 		var guest = VoidFigure.new()
-		guest.position = Vector2(560, 370)
-		guest.scale = Vector2.ONE * 1.3
+		guest.position = Vector2(570, GROUND)
+		guest.scale = Vector2.ONE * 1.05
 		add_child(guest)
 
 	_label("COSMIC PLATFORMER", 60, 56, Color(0.75, 0.9, 1.0))
@@ -58,10 +62,13 @@ func _ready():
 	if GameManager.garden_found: finds += "     Garden found"
 	if GameManager.endings: finds += "     Endings %d of %d" % [GameManager.endings.size(), GameManager.ENDINGS.size()]
 	_label(finds, 134, 18, Color(1.0, 0.85, 0.35))
-	_add_panel("adventure", Vector2(222, 390))
-	_add_panel("rogue", Vector2(590, 390))
-	_prompt = _button("", Vector2(326, 516), 500, 22, Color(1.0, 0.9, 0.5), _continue)
-	_erase_prompt = _button("", Vector2(326, 550), 500, 16, Color(0.7, 0.7, 0.95), _new_game)
+	_add_panel("adventure", Vector2(222, 342))
+	_add_panel("rogue", Vector2(590, 342))
+	for key in GameManager.DIFFICULTIES:
+		_difficulties[key] = _button(key.capitalize(), Vector2(376 + _difficulties.size() * 100, 466), 100, 18, Color.WHITE, _pick_difficulty.bind(key))
+	_about = _label("", 498, 15, Color(0.75, 0.78, 0.95))
+	_prompt = _button("", Vector2(176, 520), 800, 20, Color(1.0, 0.9, 0.5), _continue)
+	_erase_prompt = _button("", Vector2(226, 550), 700, 16, Color(0.7, 0.7, 0.95), _new_game)
 	var grey = Color(0.65, 0.75, 0.95)
 	_button("[P / RB]  Practice a level", Vector2(126, 580), 240, 16, grey, _open.bind(LevelSelect))
 	_button("[R / X button]  Relics", Vector2(376, 580), 200, 16, grey, _open.bind(RelicMenu))
@@ -81,13 +88,13 @@ func _add_morning():
 	sky.texture = GradientTexture2D.new()
 	sky.texture.gradient = gradient
 	sky.texture.fill_to = Vector2(0, 1)
-	sky.size = Vector2(1152, 372)
+	sky.size = Vector2(1152, GROUND + 2.0)
 	sky.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(sky)
 	var ground = ColorRect.new()
 	ground.color = Color(0.09, 0.07, 0.17)
-	ground.position.y = 368
-	ground.size = Vector2(1152, 280)
+	ground.position.y = GROUND - 2.0
+	ground.size = Vector2(1152, 650.0 - GROUND)
 	ground.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(ground)
 
@@ -104,12 +111,10 @@ func _add_panel(mode: String, pos: Vector2):
 	_panels[mode] = panel
 	var level = GameManager.saved_level(mode)
 	var status = "Saved at level %d" % level if level > 0 else "No saved run"
-	var best = GameManager.best_rogue_level
-	if mode == "rogue" and best > 0:
-		status += "      Best: " + ("all %d levels" % GameManager.LAST_LEVEL if best > GameManager.LAST_LEVEL else "level %d" % best)
 	_label(mode.to_upper(), 8, 22, Color(0.9, 0.95, 1.0), panel)
 	_label(MODES[mode], 40, 15, Color(0.75, 0.78, 0.95), panel)
-	_label(status, 90, 14, Color(0.5, 0.95, 0.8), panel)
+	var line = _label(status, 90, 14, Color(0.5, 0.95, 0.8), panel)
+	if mode == "rogue": _rogue_status = line
 
 func _label(text: String, y: float, font_size: int, color: Color, parent: Control = self) -> Label:
 	var label = Label.new()
@@ -138,6 +143,8 @@ func _button(text: String, pos: Vector2, width: float, font_size: int, color: Co
 func _choose(mode: String):
 	GameManager.mode = mode
 	_erase_armed = false
+	var wanted = Settings.values.difficulty
+	GameManager.difficulty = GameManager.saved_difficulty(mode) if GameManager.saved_level(mode) > 0 else wanted if wanted in GameManager.DIFFICULTIES else "normal"
 	for key in _panels:
 		var style = StyleBoxFlat.new()
 		var chosen = key == mode
@@ -148,13 +155,45 @@ func _choose(mode: String):
 		_panels[key].add_theme_stylebox_override("panel", style)
 	_show_prompts()
 
+# A rogue run that is under way keeps its difficulty.
+func _is_locked() -> bool:
+	return GameManager.mode == "rogue" and GameManager.saved_level("rogue") > 0 and not _erase_armed
+
+func _pick_difficulty(key: String):
+	if _is_locked():
+		Sound.play("deny")
+		_about.text = "This Rogue run stays on %s until it ends. Start a new game to change it." % GameManager.difficulty.capitalize()
+		return
+	Sound.play("menu")
+	GameManager.difficulty = key
+	Settings.change("difficulty", key)
+	_show_prompts()
+
+func _step_difficulty(step: int):
+	var keys = GameManager.DIFFICULTIES.keys()
+	_pick_difficulty(keys[clampi(keys.find(GameManager.difficulty) + step, 0, keys.size() - 1)])
+
+func _show_difficulty():
+	for key in _difficulties:
+		var chosen = key == GameManager.difficulty
+		var color = Color(1.0, 0.9, 0.5) if chosen else Color(0.5, 0.52, 0.7, 0.4 if _is_locked() else 1.0)
+		_difficulties[key].text = "\u2022 %s \u2022" % key.capitalize() if chosen else key.capitalize()
+		_difficulties[key].add_theme_color_override("font_color", color)
+	_about.text = GameManager.rule("about")
+	var level = GameManager.saved_level("rogue")
+	var best = GameManager.best_rogue_level
+	_rogue_status.text = "Saved at level %d" % level if level > 0 else "No saved run"
+	if best > 0:
+		_rogue_status.text += "      Best on %s: " % GameManager.difficulty.capitalize() + ("all %d levels" % GameManager.LAST_LEVEL if best > GameManager.LAST_LEVEL else "level %d" % best)
+
 func _show_prompts():
+	_show_difficulty()
 	var has_run = GameManager.saved_level(GameManager.mode) > 0
-	_prompt.text = "[Left / Right]  Choose mode      [Enter / Start]  " + ("Continue" if has_run else "Play")
+	_prompt.text = "[Left / Right]  Mode      [Up / Down]  Difficulty      [Enter / Start]  " + ("Continue" if has_run else "Play")
 	if not has_run:
 		_erase_prompt.text = ""
 	elif _erase_armed:
-		_erase_prompt.text = "Press again to erase your %s run and start over" % GameManager.mode.capitalize()
+		_erase_prompt.text = "Press again to erase your %s run and start over on %s" % [GameManager.mode.capitalize(), GameManager.difficulty.capitalize()]
 	else:
 		_erase_prompt.text = "[N / Y button]  New game"
 
@@ -166,6 +205,13 @@ func _input(event):
 	elif event.is_action_pressed("move_right"):
 		_choose("rogue")
 		Sound.play("menu")
+	elif event is InputEventJoypadMotion:
+		# A stick sends many of these on its way, and each would be a step.
+		return
+	elif event.is_action_pressed("ui_up"):
+		_step_difficulty(-1)
+	elif event.is_action_pressed("ui_down"):
+		_step_difficulty(1)
 	elif event.is_action_pressed("confirm"):
 		_continue()
 	elif event.is_action_pressed("new_game"):
@@ -180,7 +226,8 @@ func _input(event):
 		_quit()
 
 func _continue():
-	GameManager.load_run()
+	var wanted = GameManager.difficulty
+	if GameManager.load_run() and GameManager.mode == "adventure": GameManager.change_difficulty(wanted)
 	_play()
 
 func _new_game():

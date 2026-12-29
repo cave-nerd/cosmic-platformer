@@ -25,7 +25,7 @@ func _think(delta: float) -> void:
 	velocity.x = 0.0
 	_wait -= delta
 	if _wait > 0.0: return
-	_wait = REST
+	_wait = REST / _pace
 	var air_time = 2.0 * LEAP_UP / GRAVITY
 	var pace = clampf((player.global_position.x - global_position.x) / air_time, -LEAP_SPEED, LEAP_SPEED)
 	if _ground_at(pace * air_time) and not _spikes_at(pace * air_time):

@@ -15,10 +15,21 @@ const ENDINGS = ["dark", "listener", "song", "home"]
 # The level from which each weapon can turn up.
 const WEAPON_LEVELS = {"pulse_gun": 1, "void_blade": 1, "nebula_scatter": 11, "star_cannon": 21}
 
-# Adventure healing, as shares of the player's max health
-const FLAG_HEAL = 0.10
+# hurt: how much of each hit counts. foes: their health. pace: how fast their shots fly and how soon they
+# strike again; the warnings before it stay as long. flag and back: what a flag heals and the least health
+# to return with after dying, as shares of max health. carry: falls into one gap before the player is
+# set down on its far side, 0 for never.
+const DIFFICULTIES = {
+	"story": {"hurt": 0.25, "foes": 0.5, "pace": 0.7, "flag": 1.0, "back": 1.0, "carry": 3,
+		"about": "For the story. Hits barely hurt, flags heal you fully, and a gap that keeps beating you lets you across."},
+	"light": {"hurt": 0.5, "foes": 0.75, "pace": 0.85, "flag": 0.25, "back": 0.75, "carry": 0,
+		"about": "A gentler run. Weaker hits, weaker enemies and more healing."},
+	"normal": {"hurt": 1.0, "foes": 1.0, "pace": 1.0, "flag": 0.10, "back": 0.5, "carry": 0,
+		"about": "The game as it was made to be played."},
+	"hard": {"hurt": 1.5, "foes": 1.5, "pace": 1.25, "flag": 0.05, "back": 0.5, "carry": 0,
+		"about": "Harder hits, tougher and faster enemies, and very little healing."},
+}
 const MAX_FLAG_HEAL = 0.50
-const RETURN_HEALTH = 0.50
 const FULL_HEAL_EVERY = 5
 
 # "adventure" returns to the last checkpoint on death, "rogue" starts the whole run again.
@@ -26,13 +37,18 @@ var mode: String = "adventure"
 var save_files: Dictionary = {"adventure": "user://adventure.cfg", "rogue": "user://rogue.cfg", "practice": "user://practice.cfg"}
 # A run on a level picked from the title. It follows the adventure rules but has its own save.
 var practice: bool = false
+# A key of DIFFICULTIES. Belongs to the run.
+var difficulty: String = "normal"
 
 var relic_file: String = "user://relics.cfg"
 var relics: Array = []
 var garden_found: bool = false
 var endings: Array = []
-# The furthest level any rogue run got to, one past the last once the game is beaten.
-var best_rogue_level: int = 0
+# The furthest level any rogue run got to, one past the last once the game is beaten. Each difficulty has its own.
+var best_rogue: Dictionary = {}
+var best_rogue_level: int:
+	get: return best_rogue.get(difficulty, 0)
+	set(level): best_rogue[difficulty] = level
 
 # "inside" while in the garden hidden in level 7, "back" while returning from it.
 var visit: String = ""
@@ -61,7 +77,7 @@ var lit_lanterns: Array = []
 var next_speed_mult: float = 1.0
 var next_damage_mult: int = 1
 
-const SAVED = ["current_level", "checkpoint", "orb_count", "deaths", "player_health", "player_max_health", "max_dash_charges", "plates", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult", "taken", "lit_lanterns"]
+const SAVED = ["difficulty", "current_level", "checkpoint", "orb_count", "deaths", "player_health", "player_max_health", "max_dash_charges", "plates", "owned_weapons", "heartseed", "seed_spent", "next_speed_mult", "next_damage_mult", "taken", "lit_lanterns"]
 
 func _ready():
 	var file = SafeConfig.new()
@@ -71,7 +87,19 @@ func _ready():
 	garden_found = file.value("relics", "garden", false)
 	var seen = file.value("relics", "endings", [])
 	endings = ENDINGS.filter(func(ending): return ending in seen)
-	best_rogue_level = maxi(clampi(file.value("relics", "best_rogue", 0), 0, LAST_LEVEL + 1), saved_level("rogue"))
+	for key in DIFFICULTIES: best_rogue[key] = clampi(file.value("relics", _best_key(key), 0), 0, LAST_LEVEL + 1)
+	var under_way = saved_difficulty("rogue")
+	best_rogue[under_way] = maxi(best_rogue[under_way], saved_level("rogue"))
+
+func rule(what: String):
+	return DIFFICULTIES[difficulty][what]
+
+func foe_health(usual: int) -> int:
+	return maxi(roundi(usual * rule("foes")), 1)
+
+# Files from before there were difficulties only know the normal one.
+func _best_key(of_difficulty: String) -> String:
+	return "best_rogue" if of_difficulty == "normal" else "best_rogue_" + of_difficulty
 
 func found_in(set_number: int) -> int:
 	return relics.filter(func(level): return Relics.set_of(level) == set_number).size()
@@ -108,7 +136,7 @@ func _save_finds():
 	file.set_value("relics", "levels", relics)
 	file.set_value("relics", "garden", garden_found)
 	file.set_value("relics", "endings", endings)
-	file.set_value("relics", "best_rogue", best_rogue_level)
+	for key in best_rogue: file.set_value("relics", _best_key(key), best_rogue[key])
 	file.save(relic_file)
 
 func _save_path() -> String:
@@ -125,6 +153,17 @@ func saved_level(of_mode: String) -> int:
 	if file.read(save_files[of_mode]) != OK: return 0
 	return clampi(file.value("run", "current_level", 1), 1, LAST_LEVEL)
 
+func saved_difficulty(of_mode: String) -> String:
+	var file = SafeConfig.new()
+	file.read(save_files[of_mode])
+	var saved = file.value("run", "difficulty", "normal")
+	return saved if saved in DIFFICULTIES else "normal"
+
+# Only for adventure runs. A rogue run keeps the difficulty it was started on.
+func change_difficulty(to: String):
+	difficulty = to
+	_update_save({"difficulty": to})
+
 func last_played_mode() -> String:
 	var rogue_is_newer = FileAccess.get_modified_time(save_files["rogue"]) > FileAccess.get_modified_time(save_files["adventure"])
 	return "rogue" if rogue_is_newer else "adventure"
@@ -135,6 +174,7 @@ func load_run() -> bool:
 	if file.read(_save_path()) != OK: return false
 	for key in SAVED:
 		set(key, file.value("run", key, get(key)))
+	difficulty = saved_difficulty("practice" if practice else mode)
 	current_level = clampi(current_level, 1, LAST_LEVEL)
 	checkpoint = maxi(checkpoint, 0)
 	orb_count = maxi(orb_count, 0)

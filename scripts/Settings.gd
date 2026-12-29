@@ -6,7 +6,7 @@ const KEYS = {"move": "Arrows or A / D", "jump": "Space", "attack": "Z or left c
 const PAD = {"move": "Left stick", "jump": "A", "attack": "X", "dash": "B", "swap": "Y"}
 
 var file: String = "user://settings.cfg"
-var values: Dictionary = {"music": 0.6, "effects": 0.8, "fullscreen": false, "shake": true}
+var values: Dictionary = {"music": 0.6, "effects": 0.8, "fullscreen": false, "shake": true, "difficulty": "normal"}
 var using_pad: bool = false
 
 func _ready():

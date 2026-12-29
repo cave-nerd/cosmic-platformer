@@ -213,6 +213,7 @@ func _add_foes():
 		foe.health = _plan.zone + (2 if item.kind == "shielded" else 1)
 		# Slow to fight over a gap, so they never get tough.
 		if item.kind == "wisp": foe.health = mini(foe.health, 3)
+		foe.health = GameManager.foe_health(foe.health)
 		if item.kind == "soldier":
 			foe._speed = 55.0 + (_plan.zone - 1) * 12.0
 	for name in BOSSES:
@@ -220,6 +221,6 @@ func _add_foes():
 		if name == "Boss" and _plan.is_boss or name == "MiniBoss" and _plan.is_miniboss:
 			boss.position = _plan.boss_spot
 			var arena = _plan.path.filter(func(f): return f.kind == "ground").back()
-			boss.activate(25 + _plan.zone * 5 if _plan.is_boss else 13 + _plan.zone * 2, arena.x - arena.w / 2.0)
+			boss.activate(GameManager.foe_health(25 + _plan.zone * 5 if _plan.is_boss else 13 + _plan.zone * 2), arena.x - arena.w / 2.0)
 		else:
 			boss.queue_free()
