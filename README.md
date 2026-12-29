@@ -1,10 +1,10 @@
 # Cosmic Platformer
 
-A 2D action platformer set in the ruins of a cosmic civilisation. Sneak past guards with a dagger or shoot your way through, bounce between floating islands, and bring down the Void Guardian.
+A 2D action platformer set in the ruins of a cosmic civilisation. Cross fifty hand-made levels, from broken bridges and overgrown gardens to a forge that never cooled and the stars above it all. Sneak past guards with a dagger or shoot your way through, and find out who built this place and what became of them.
 
 **This is an early alpha.** Expect rough edges, and please tell me about them.
 
-![The Void Guardian sends a shockwave along the floor](docs/screenshots/guardian.png)
+![Facing the Keeper of the Fires in the Star Forge](docs/screenshots/keeper.png)
 
 ## Download
 
@@ -35,7 +35,7 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 
 ## What's in it
 
-- **50 levels** in five zones. Every one is designed by hand.
+- **50 levels** in five zones. Every one is designed by hand, and each zone has its own ways to get around and its own bosses.
 - **Two modes.** Adventure has checkpoints. Rogue gives you one life for the whole run.
 - **Four difficulties:** Story, Light, Normal and Hard. Pick Story if you mostly want to see where it goes.
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
@@ -45,15 +45,26 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 - **Something older**, for anyone who stops to read the stones.
 - **Practice mode** for jumping straight to any level.
 
+### The five zones
+
+| Levels | Zone | What's there |
+|---|---|---|
+| 1 to 10 | Cosmic Ruins | Crumbling bridges, laser locks and springboards |
+| 11 to 20 | Void Depths | Updrafts to ride, stone presses and levels in the dark |
+| 21 to 30 | Nebula Gardens | Flowers that open and close, and vines to swing on |
+| 31 to 40 | Star Forge | Conveyor belts, and anvils that light up bridges when you hit them |
+| 41 to 50 | Eternal Sanctum | Stars to leap between, and platforms that come and go with day and night |
+
 | | |
 |---|---|
-| ![The Sunken Hall](docs/screenshots/hall.png) | ![The Laser Locks](docs/screenshots/locks.png) |
-| ![Springboard Gardens](docs/screenshots/gardens.png) | ![Title screen](docs/screenshots/title.png) |
+| ![The Sunken Hall, in the Cosmic Ruins](docs/screenshots/hall.png) | ![The Breathing Deep, in the Void Depths](docs/screenshots/depths.png) |
+| ![Opening Hours, in the Nebula Gardens](docs/screenshots/blossoms.png) | ![The Sowers' Sky, in the Eternal Sanctum](docs/screenshots/sky.png) |
 
 ## Helping me test
 
-Start with **Adventure** and see how far you get. Levels 1 to 10 matter most right now. I'd love to know:
+Start with **Adventure**, pick the difficulty that suits you and see how far you get. To look at a later zone, jump straight there with **Practice**. I'd love to know:
 
+- Which difficulty did you pick, and did it feel right?
 - Where did you get stuck, bored or annoyed?
 - Was anything unclear or unfair?
 - What was fun?
@@ -67,7 +78,7 @@ The game keeps a log on your own computer so I can see which levels are too hard
 
 ## Known issues
 
-- The difficulties haven't been balanced with real players yet, especially after level 10.
+- The four difficulties are new and still need balancing with more players, especially in the later zones.
 - There's no Mac version.
 
 ## Make your own version
