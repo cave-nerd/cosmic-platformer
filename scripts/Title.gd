@@ -183,7 +183,10 @@ func _show_difficulty():
 	var level = GameManager.saved_level("rogue")
 	var best = GameManager.best_rogue_level
 	_rogue_status.text = "Saved at level %d" % level if level > 0 else "No saved run"
-	if best > 0:
+	var under_way = GameManager.saved_difficulty("rogue")
+	if level > 0 and under_way != GameManager.difficulty:
+		_rogue_status.text += " on " + under_way.capitalize()
+	elif best > 0:
 		_rogue_status.text += "      Best on %s: " % GameManager.difficulty.capitalize() + ("all %d levels" % GameManager.LAST_LEVEL if best > GameManager.LAST_LEVEL else "level %d" % best)
 
 func _show_prompts():

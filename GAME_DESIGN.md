@@ -153,7 +153,7 @@ When the Dagger is equipped:
 ### Mini-Boss (levels 5, 15, 25, 35, 45)
 - **Nebula Sentinel** — HP: 15–23 (scales with zone). In level 25 it is the Grown Watchman, in level 35 the First Watchman, in level 45 the Last Watchman
 - Phase 1: Patrol + dash attack
-- Phase 2 (<40% HP): Faster dashes, brief shield (invincible) on each dash
+- Phase 2 (<40% HP): Faster dashes, brief shield (invincible) on each dash. On Hard the shield shortens along with the dashes, so it is never up much more than half the time
 - Opens phase 2 with a shielded dash
 - Drops 3 orbs on death
 
@@ -212,7 +212,7 @@ When the Dagger is equipped:
 
 - All of it is one table, `DIFFICULTIES` in `GameManager.gd`
 - The warnings before attacks last equally long on every difficulty, and levels, relics, shop prices and endings are the same
-- **Story** also helps with jumps: the third fall into the same gap sets the player down on its far side
+- **Story** also helps with jumps: the third fall into the same gap sets the player down on its far side. For climbs without a pit, the pause menu can carry the player to the next stretch at any time (N or Y); after 90 seconds on one stretch a message says so. Bosses still have to be beaten
 - An Adventure run can change difficulty on the title at any time. A Rogue run keeps the one it started on, and the best level is kept for each
 - Practice uses whatever is picked on the title. The play log adds the difficulty to the mode, except on Normal
 

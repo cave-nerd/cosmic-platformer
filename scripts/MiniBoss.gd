@@ -36,7 +36,8 @@ func _think(delta: float) -> void:
 		velocity.x = direction * DASH_SPEED
 		_dash_timer = (2.5 if phase == 1 else 1.7) / _pace
 		if phase == 2:
-			_shield_timer = 0.8
+			# Never more of the time between two dashes than on Normal.
+			_shield_timer = minf(0.8, 0.8 / _pace)
 	elif abs(velocity.x) <= 110.0:
 		_face_player()
 

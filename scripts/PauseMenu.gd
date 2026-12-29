@@ -17,7 +17,7 @@ func _ready():
 	add_child(back)
 	var label = Label.new()
 	var adventure = GameManager.mode == "adventure"
-	label.text = "PAUSED\n%s mode, %s\n\n[Esc / Start]  Resume\n[O / LB]  Options\n[Q / Back]  Quit to title\n\n%s\n\nMove: {move}    Jump: {jump}    Attack: {attack}\nDash: {dash}    Swap weapon: {swap}" % [
+	label.text = "PAUSED\n%s mode, %s\n\n[Esc / Start]  Resume\n[O / LB]  Options{carry}\n[Q / Back]  Quit to title\n\n%s\n\nMove: {move}    Jump: {jump}    Attack: {attack}\nDash: {dash}    Swap weapon: {swap}" % [
 		"Practice" if GameManager.practice else GameManager.mode.capitalize(),
 		GameManager.difficulty.capitalize(),
 		"Practice runs end when you quit. Your saved runs are not touched." if GameManager.practice
@@ -42,15 +42,25 @@ func _input(event):
 	elif _active and event.is_action_pressed("options"):
 		_options = OptionsMenu.new()
 		add_child(_options)
+	elif _active and event.is_action_pressed("new_game") and not _speech() and _death_zone().can_carry():
+		PlayLog.add("carried", get_node("/root/World/Player").global_position.x)
+		_set_active(false)
+		_death_zone().carry()
+		get_viewport().set_input_as_handled()
 	elif _active and event.is_action_pressed("quit_to_title"):
 		PlayLog.add("quit")
 		_set_active(false)
 		get_tree().paused = false
 		get_tree().change_scene_to_file.call_deferred("res://scenes/Title.tscn")
 
+func _death_zone() -> Node:
+	return get_node("/root/World/DeathZone")
+
 func _set_active(on: bool):
 	_active = on
-	_label.text = _template.format(Settings.control_names())
+	var names = Settings.control_names().duplicate()
+	names.carry = "\n[N / Y button]  Let the stars carry you on" if _death_zone().can_carry() else ""
+	_label.text = _template.format(names)
 	visible = on
 	var speech = _speech()
 	if speech: speech.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_ALWAYS

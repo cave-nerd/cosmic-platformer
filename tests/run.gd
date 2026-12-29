@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -2683,6 +2683,7 @@ func test_difficulty_title():
 	await press(KEY_N)
 	await press(KEY_UP)
 	check(gm.difficulty == "normal", "a new one can choose")
+	check(current_scene._rogue_status.text == "Saved at level 4 on Hard", "the card still says what Continue resumes: %s" % current_scene._rogue_status.text)
 	await press(KEY_ENTER)
 	await frames(6)
 	check(gm.current_level == 4 and gm.difficulty == "hard", "continuing the old one after all keeps it on hard")
@@ -2715,6 +2716,48 @@ func test_carry():
 			await put(player, player.global_position.x, 700)
 			await frames(20)
 		if key == "story": check(absf(player.global_position.x - spots[-1].x) < 60.0, "and so on to the last stretch")
+
+func test_carry_on():
+	# Climbs with solid ground under them, where nobody falls into a pit.
+	for climb in [[16, 1], [24, 1], [27, 2]]:
+		gm.difficulty = "story"
+		gm.checkpoint = climb[1]
+		await load_level(climb[0])
+		await clear_enemies()
+		var spots = world.get_node("GameSetup").spots
+		await press(KEY_ESCAPE)
+		await press(KEY_N)
+		await frames(30)
+		check(not paused and player.global_position.distance_to(spots[climb[1] + 1]) < 60.0, "the stars carry the player up in level %d, to %s" % [climb[0], player.global_position])
+		check(gm.checkpoint == climb[1] + 1, "level %d's flag there counts, at %d" % [climb[0], gm.checkpoint])
+	var zone = world.get_node("DeathZone")
+	zone._stretch_time = zone.STUCK_AFTER - 0.02
+	await frames(3)
+	check("STUCK?" in world.get_node("HUD").pickup_label.text, "a long time on one stretch brings a word about it")
+	for case in [["normal", 0], ["story", 1]]:
+		gm.difficulty = case[0]
+		gm.checkpoint = case[1]
+		await load_level(10)
+		var x = player.global_position.x
+		await press(KEY_ESCAPE)
+		await press(KEY_N)
+		check(paused and absf(player.global_position.x - x) < 20.0, "nothing carries the player on %s from stretch %d of a boss level" % case)
+		await press(KEY_ESCAPE)
+
+func test_shield_share():
+	for key in gm.DIFFICULTIES:
+		gm.difficulty = key
+		gm.checkpoint = 1
+		await load_level(5)
+		var boss = get_nodes_in_group("bosses")[0]
+		boss.health = 1
+		var shielded = 0
+		for i in 60 * 12:
+			player.invincible_timer = 9.0
+			await physics_frame
+			if boss._shield_timer > 0.0: shielded += 1
+		var share = shielded / 720.0
+		check(share > 0.2 and share < 0.53, "on %s the shield is up %d%% of the second phase" % [key, share * 100.0])
 
 func test_ferries():
 	await load_level(17)
