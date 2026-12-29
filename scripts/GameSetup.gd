@@ -316,13 +316,11 @@ func _on_void_sat_down(spot: Vector2):
 func _end_game(ending: String):
 	PlayLog.add("ending", _player.position.x, ending)
 	GameManager.finish_run(ending)
-	var last_picture = Ending.new()
-	last_picture.setup(ending)
+	var last_scene = Ending.new()
+	last_scene.setup(ending)
 	# Only an adventure can come back to its last flag.
 	if GameManager.practice or GameManager.mode == "rogue": GameManager.reset()
-	if ending == "dark": Sound.play("fall")
-	else: Sound.music("garden" if ending == "listener" else "home")
-	get_tree().current_scene.add_child.call_deferred(last_picture)
+	get_tree().current_scene.add_child.call_deferred(last_scene)
 
 func _on_player_died():
 	GameManager.note_death()

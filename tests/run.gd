@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "finales", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -2859,9 +2859,12 @@ func test_victory():
 	check(paused and find_script("Dialogue.gd") != null, "staying makes it speak")
 	await read_all()
 	await frames(3)
-	check(paused and ending_shown() != null, "the game ends with a picture")
+	var ending = ending_shown()
+	check(paused and ending != null and ending._after < 0.0, "the game ends with a scene")
+	await press(KEY_ESCAPE)
+	check(ending._after >= 0.0 and ending_shown() != null, "skipping it leads to the last picture")
 	await press(KEY_ENTER)
-	check(ending_shown() != null, "the first press only hurries the words")
+	check(ending_shown() != null and ending._lines[-1].modulate.a == 1.0, "the first press only hurries the words")
 	await press(KEY_ENTER)
 	await frames(5)
 	check(current_scene.name == "Title" and not paused, "then it goes back to the title")
@@ -2884,6 +2887,7 @@ func test_endings():
 		await read_all()
 		await frames(3)
 		check(item[0] in gm.endings, "staying ends in %s, got %s" % [item[0], gm.endings])
+		await press(KEY_ESCAPE)
 		check(root.get_node("Sound").track == ("garden" if item[0] == "listener" else "home"), "%s has its music" % item[0])
 		paused = false
 	gm.relics = []
@@ -2901,6 +2905,49 @@ func test_endings():
 	gm.endings = []
 	gm._save_finds()
 
+# Whether a story leaves time to read, and has all its sounds.
+func check_script_of(story: Node):
+	var before = 0.0
+	for caption in story.captions:
+		check(caption[0] >= before and caption[1] - caption[0] > caption[2].length() * 0.05 + 0.5, "there is time to read \"%s\"" % caption[2])
+		check(story.cuts.all(func(cut): return cut <= caption[0] or cut >= caption[1]), "no cut under \"%s\"" % caption[2])
+		check(story._words.get_theme_font("font").get_string_size(caption[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x < 1100.0, "\"%s\" fits" % caption[2])
+		before = caption[1]
+	check(before < story.length, "the last words end in time")
+	for cue in story.cues: check(cue[0] < story.length and ResourceLoader.exists("res://sounds/%s.wav" % cue[1]), "sound %s exists" % cue[1])
+	for track in story.tracks: check(track[1] == "" or ResourceLoader.exists("res://sounds/music_%s.wav" % track[1]), "music %s exists" % track[1])
+
+func test_finales():
+	var last = {}
+	for id in gm.ENDINGS:
+		for patient in [true, false]:
+			gm.endings = [id]
+			change_scene_to_file("res://scenes/Title.tscn")
+			await frames(4)
+			current_scene._open(load("res://scripts/SceneMenu.gd"))
+			current_scene._watch(id)
+			var story = ending_shown()
+			check_script_of(story)
+			if patient:
+				story._t = story.length - 2.0
+				await frames(150)
+			else:
+				for caption in story.captions:
+					check(story._after < 0.0 and story._t < caption[0] + 0.5, "%s: one press goes on by one caption" % id)
+					await press(KEY_ENTER)
+				await press(KEY_ENTER)
+			check(story._after >= 0.0 and is_instance_valid(story), "%s stays on its last picture" % id)
+			await frames(60)
+			var spots = ([story._hero, story._void, story._chair] + story._sowers).filter(func(n): return n != null).map(func(n): return n.position.round())
+			if patient: last[id] = spots
+			else: check(spots == last[id], "%s ends the same, watched or hurried: %s and %s" % [id, last[id], spots])
+			check(story._black.color.a == 0.0 and story._stage.scale == Vector2.ONE, "%s: the whole picture is seen" % id)
+			await press(KEY_ENTER)
+			await press(KEY_ENTER)
+			await frames(6)
+			check(current_scene.name == "Title" and not paused and ending_shown() == null, "%s leads back to the title" % id)
+	gm.endings = []
+
 func test_intro():
 	gm.intro_seen = false
 	change_scene_to_file("res://scenes/Title.tscn")
@@ -2908,13 +2955,7 @@ func test_intro():
 	await press(KEY_ENTER)
 	var intro = find_script("Intro.gd")
 	check(intro != null, "a first new game opens with the story")
-	var before = 0.0
-	for caption in intro.captions:
-		check(caption[0] >= before and caption[1] - caption[0] > caption[2].length() * 0.05 + 0.5, "there is time to read \"%s\"" % caption[2])
-		check(intro.cuts.all(func(cut): return cut <= caption[0] or cut >= caption[1]), "no cut under \"%s\"" % caption[2])
-		before = caption[1]
-	check(before < intro.length, "the last words end in time")
-	for cue in intro.cues: check(ResourceLoader.exists("res://sounds/%s.wav" % cue[1]), "sound %s exists" % cue[1])
+	check_script_of(intro)
 	for caption in intro.captions:
 		check(intro._t < caption[0] + 0.5, "one press goes on by one caption, at %s" % intro._t)
 		await press(KEY_ENTER)
@@ -2984,6 +3025,7 @@ func test_scenes():
 	await press(KEY_ENTER)
 	var ending = find_script("Ending.gd")
 	check(ending != null and ending._look.title == "THE REST OF THE SONG", "an ending plays again")
+	await press(KEY_ESCAPE)
 	await press(KEY_ENTER)
 	await press(KEY_ENTER)
 	await frames(6)

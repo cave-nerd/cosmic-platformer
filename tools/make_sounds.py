@@ -146,6 +146,9 @@ def effects(r):
         "bloom": lambda: harp([196, 294, 392, 494, 587, 784, 988, 1175], 0.08, 1.8),
         "light": lambda: harp([1175, 1568, 1976], 0.07, 0.9),
         "talk": lambda: notes([330, 392, 294], 0.09, 0.25, "soft", 0.4),
+        "hum": lambda: humming([(0, 7), (1, 9), (2, 7), (3, 4)]),
+        "hum_low": lambda: humming([(0, 4), (1, 7), (2, 2), (3, 0)], -1),
+        "last_line": lambda: mix(humming([(0, 7), (1, 9), (2, 12), (3, 9), (4, 7), (5, 4), (6, 0)]), humming([(0, 4), (1, 7), (2, 9), (3, 7), (4, 4), (5, 2), (6, 0)], -1)),
         "menu": lambda: tone([660], 0.06, "bell", 0.3),
     }
 
@@ -212,6 +215,15 @@ def music(name):
     return [v + 0.28 * buf[i - delay] + 0.12 * buf[i - 2 * delay] for i, v in enumerate(buf)]
 
 
+# Somebody humming: (beat, semitones from C), one note running into the next.
+def humming(tune, octave=0, volume=0.4):
+    parts = []
+    for when, semitone in tune:
+        freq = 261.63 * 2 ** (semitone / 12 + octave)
+        parts.append((when * 0.52, tone([freq * 0.975, freq, freq, freq], 0.95, "soft", volume, attack=0.12, power=1.1)))
+    return mix(*parts)
+
+
 # The garden: slow rolled harp chords over a quiet pad. Semitones from C, low strings first.
 GARDEN = [
     (-12, -5, 4, 7, 11, 14), (-7, 0, 4, 9, 12, 16), (-15, -8, 0, 4, 7, 12), (-5, 2, 7, 9, 11, 14),
@@ -269,7 +281,7 @@ def write(name):
     if name.startswith("music_"):
         samples, loudest = garden_music(name == "music_home") if name in ("music_garden", "music_home") else music(name), 0.7
     else:
-        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6, "jump": 0.5, "wall_jump": 0.5, "double_jump": 0.6, "orb": 0.55}.get(name, 0.8)
+        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6, "jump": 0.5, "wall_jump": 0.5, "double_jump": 0.6, "orb": 0.55, "hum": 0.5, "hum_low": 0.55, "last_line": 0.6}.get(name, 0.8)
     peak = max(map(abs, samples))
     data = array.array("h", (int(v / peak * loudest * 32767) for v in samples))
     if sys.byteorder == "big":

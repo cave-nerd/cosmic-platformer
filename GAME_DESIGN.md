@@ -256,7 +256,11 @@ When the Dagger is equipped:
   - *Somebody to Sit With* (`listener`): not all ten chimes, so nobody knows how the song ends
   - *The Rest of the Song* (`song`): all ten chimes. Ana and Tolle come down
   - *Everybody Home* (`home`): all ten chimes and the Heartseed. All eight come down, and the ninth chair goes to Oru
-- `Ending.gd` draws the last picture, with a line on how the run went and a nudge towards what was missing
+- `Ending.gd` tells each as a short scene, whose last picture stays with a line on how the run went and a nudge towards what was missing:
+  - `dark` (29 seconds): the light where it sat swallows the stars, then the ground, until only the player is left. The music thins out to nothing
+  - `listener` (33): the player walks over and sits. They hum by turns, and one star comes closer
+  - `song` (47): both sing the last line. Up on the clouds Ana and Tolle hear it, Tolle puts the stair back, and they come down
+  - `home` (59): the seed is planted and grows, all eight come down, Wren carries the ninth chair to Oru, and the Void is asked in through the gate
 - An Adventure run stays at its last flag, so it can be ended another way. Rogue and practice runs are over
 - Endings seen are saved with the relics and counted on the title. After *Everybody Home* the Void sits there with the player
 
@@ -264,7 +268,7 @@ When the Dagger is equipped:
 
 ## Cutscenes
 
-- `Cutscene.gd` tells a story by the clock: captions, sounds, music and cuts are lists of times, and every picture follows from the time alone. A press goes on to the next caption, holding skips the rest, Esc or B skips at once
+- `Cutscene.gd` tells a story by the clock: captions, sounds, music and cuts are lists of times, and every picture follows from the time alone. A press goes on to the next caption, holding skips the rest, Esc or B skips at once. An ending skipped still shows its last picture
 - **The opening** (`Intro.gd`, 45 seconds) plays before level 1 the first time a new game is started, in either mode, and never by itself again. It tells what the Sowers believed: gardens, the dark, the gate, and the player nine hundred winters later. Nothing in it may say what the Void came for, because levels 21–50 turn that round. The two eyes in the dark are the only hint
 - **Scenes** (S or L3 on the title, `SceneMenu.gd`) plays the opening and the endings found so far again
 

@@ -33,8 +33,10 @@ const RISE = [0.1, 0.95, 1.5, -0.2, 0.6]
 const FALL = [0.0, 0.5, 0.9, -0.35, 0.35]
 const SLIDE = [-0.12, 0.7, 1.25, 0.1, 0.45]
 const DASH = [0.45, -0.7, 0.5, -1.0, 0.25]
+const SIT = [-0.12, 2.55, 2.4, 2.3, 2.2]
 
 var weapon: String = ""
+var sitting: bool = false
 var _pose: Array = STAND.duplicate()
 var _run: float = 0.0
 var _t: float = 0.0
@@ -100,6 +102,7 @@ func hold(id: String):
 	if id == weapon: return
 	weapon = id
 	for old in _hand.get_children(): old.free()
+	if id == "": return
 	var piece: Cutout
 	if id in ["dagger", "void_blade"]:
 		piece = Cutout.new(Art.DAGGER, BLADE, Vector2(27, 90))
@@ -140,6 +143,7 @@ func animate(delta: float, speed: Vector2, on_floor: bool, sliding: bool, dashin
 	if dashing: goal = DASH
 	elif hanging: goal = FALL
 	elif sliding: goal = SLIDE
+	elif sitting: goal = SIT
 	elif not on_floor: goal = RISE if speed.y < 0.0 else FALL
 	elif absf(speed.x) > 20.0:
 		_run = fmod(_run + absf(speed.x) * delta / STRIDE, 1.0)
@@ -181,7 +185,9 @@ func _pose_arms(sway: float):
 	var far_upper = 0.1 + run - sway
 	var far_fore = far_upper + 0.9
 	_hand.rotation = -0.7
-	if not holds_blade():
+	if weapon == "":
+		if sitting: far_fore = far_upper + 1.3
+	elif not holds_blade():
 		upper = -0.2 - _kick * 0.35
 		fore = 0.7 + _kick * 0.3
 		far_upper = 0.25

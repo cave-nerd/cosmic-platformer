@@ -3,9 +3,7 @@ extends "res://scripts/Cutscene.gd"
 
 const Art = preload("res://scripts/Art.gd")
 const Backdrop = preload("res://scripts/Backdrop.gd")
-const GardenArt = preload("res://scripts/GardenArt.gd")
 const Jetpack = preload("res://scripts/Jetpack.gd")
-const Oru = preload("res://scripts/Oru.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const SkyArt = preload("res://scripts/SkyArt.gd")
 
@@ -18,12 +16,6 @@ const GATE_GROUND = 520.0
 const RUINS_GROUND = 500.0
 const HERO_X = 470.0
 const NIGHT = Color(0.02, 0.015, 0.06)
-
-# Pictures that change all the time, drawn by whoever owns them.
-class Canvas extends Node2D:
-	var paint: Callable
-	func _process(_delta): queue_redraw()
-	func _draw(): paint.call(self)
 
 var _gardens := Node2D.new()
 var _gate := Node2D.new()
@@ -66,34 +58,6 @@ func _build():
 	_build_gardens(rng)
 	_build_gate()
 	_build_ruins()
-
-func _sky(top: Color, bottom: Color) -> TextureRect:
-	var sky = TextureRect.new()
-	sky.texture = _fade(top, bottom, Vector2(0, 1))
-	sky.size = Vector2(1152, 648)
-	return sky
-
-func _fade(from: Color, to: Color, towards: Vector2) -> GradientTexture2D:
-	var texture = GradientTexture2D.new()
-	texture.gradient = Gradient.new()
-	texture.gradient.colors = PackedColorArray([from, to])
-	texture.fill_to = towards
-	return texture
-
-func _canvas(paint: Callable, parent: Node2D):
-	var canvas = Canvas.new()
-	canvas.paint = paint
-	parent.add_child(canvas)
-
-func _sower(number: int, size: float, foot: Vector2, parent: Node2D) -> Node2D:
-	var sower = Oru.new()
-	sower.scale = Vector2.ONE * size
-	sower.position = foot
-	sower.modulate = Color.from_hsv(fposmod(0.02 + number * 0.13, 1.0), 0.22, 1.0)
-	parent.add_child(sower)
-	# Nobody to talk to here. Entering the tree switched it on.
-	sower.set_process(false)
-	return sower
 
 func _build_gardens(rng: RandomNumberGenerator):
 	_stage.add_child(_gardens)
@@ -236,17 +200,8 @@ func _draw_stars(canvas: Node2D):
 		canvas.draw_circle(spot, star[1], Color(0.9, 0.92, 1.0, (0.45 + 0.35 * sin(_t * 1.3 + star[2])) * (1.0 - out)))
 
 func _draw_song(canvas: Node2D):
-	for i in _singers.size():
-		for j in 7:
-			var age = fposmod(_t * 0.32 + j / 7.0 + i * 0.13, 1.0)
-			# The last notes were sung just before the dark.
-			var sung = _t - age / 0.32
-			if sung < 0.0 or sung > DARK + 1.0: continue
-			var spot = _singers[i].position + Vector2(sin(age * 7.0 + j * 2.0 + i) * 26.0, -92.0 - age * 150.0)
-			var color = GardenArt.PETALS[(i + j) % 4]
-			var strength = sin(age * PI)
-			canvas.draw_circle(spot, 10.0, Color(color, 0.16 * strength))
-			canvas.draw_circle(spot, 3.6, Color(color, 0.95 * strength))
+	# The last notes were sung just before the dark.
+	for i in _singers.size(): _draw_notes(canvas, _singers[i].position + Vector2(0, -92), 0.0, DARK + 1.0, i)
 
 # All they saw of it.
 func _draw_eyes(canvas: Node2D):

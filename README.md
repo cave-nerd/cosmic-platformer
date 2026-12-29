@@ -41,7 +41,7 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
 - **A shop** between levels where you spend the orbs you collect.
 - **Fifty hidden relics**, one in each level. Each has its own small story, they come in five sets of ten, and each full set earns you something.
-- **Four endings.** Which one you get depends on what you do and what you found.
+- **Four endings**, each with a scene of its own. Which one you get depends on what you do and what you found.
 - **A story** told in an opening scene, carved stones and what you find along the way.
 - **Something older**, for anyone who stops to read the stones.
 - **Practice mode** for jumping straight to any level.
