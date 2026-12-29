@@ -377,9 +377,9 @@ func _setup_player(root):
 	if col:
 		var sh = CapsuleShape2D.new()
 		sh.radius = 14
-		sh.height = 50
+		sh.height = 56
 		col.shape = sh
-		col.position = Vector2(0, -32)
+		col.position = Vector2(0, -35)
 
 	p.health = GameManager.player_health
 	p.owned_weapons = GameManager.owned_weapons.duplicate()

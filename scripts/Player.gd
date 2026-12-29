@@ -13,6 +13,7 @@ const Projectile = preload("res://scripts/Projectile.gd")
 const Slash = preload("res://scripts/Slash.gd")
 const Trail = preload("res://scripts/Trail.gd")
 const Halo = preload("res://scripts/Halo.gd")
+const Jetpack = preload("res://scripts/Jetpack.gd")
 
 const SPEED           = 240.0
 const JUMP_VELOCITY   = -520.0
@@ -26,6 +27,8 @@ const WALL_JUMP_VX    = 280.0
 const WALL_JUMP_VY    = -490.0
 const WALL_JUMP_LOCK  = 0.18
 const JUMP_BUFFER     = 0.10
+# The end of the barrel. Low enough to hit a hopper on the same floor.
+const MUZZLE          = Vector2(26, -41)
 # Rising faster than any updraft carries: the player is jumping.
 const JUMPING_OUT     = -310.0
 
@@ -38,8 +41,8 @@ func _build_weapon_table():
 			"type":          "melee",
 			"damage":        1,
 			"cooldown":      0.22,
-			"hitbox_size":   Vector2(28, 28),
-			"hitbox_offset": 32.0,
+			"hitbox_size":   Vector2(34, 46),
+			"hitbox_offset": 29.0,
 			"active_time":   0.12,
 			"color_flash":   Color(0.85, 0.95, 1.0),
 			"desc":          "Fast. Silent. Deadly up close.",
@@ -49,7 +52,7 @@ func _build_weapon_table():
 			"type":          "melee",
 			"damage":        2,
 			"cooldown":      0.55,
-			"hitbox_size":   Vector2(62, 44),
+			"hitbox_size":   Vector2(62, 70),
 			"hitbox_offset": 42.0,
 			"active_time":   0.22,
 			"knockback":     300.0,
@@ -147,6 +150,7 @@ var _body: PlayerBody
 var _trail: Line2D
 var _footsteps: Node2D
 var _halo: Node2D
+var _jetpack := Jetpack.new()
 # The colour of the sparks its weapons throw, once every keepsake is found.
 var _sparks
 var _vine: Node2D
@@ -166,6 +170,8 @@ func _ready():
 	_body = PlayerBody.new()
 	_body.position.y = -7.0
 	sprite.add_child(_body)
+	add_child(_jetpack)
+	move_child(_jetpack, 0)
 	show_suit()
 	attack_area.body_entered.connect(_on_attack_hit)
 	attack_area.area_entered.connect(_on_attack_area_hit)
@@ -211,7 +217,7 @@ func _physics_process(delta):
 			Sound.play("wall_jump")
 		else:
 			Sound.play("jump" if jumps_remaining == 2 else "double_jump")
-			if jumps_remaining == 1: Burst.at(get_tree(), global_position, Color(0.5, 0.95, 1.0, 0.8), 8, 100.0)
+			if jumps_remaining == 1: _jetpack.fire()
 			if _stood: jumped.emit()
 			_stood = false
 			velocity.y      = JUMP_VELOCITY if jumps_remaining == 2 else JUMP2_VELOCITY
@@ -296,6 +302,8 @@ func _physics_process(delta):
 	_body.scale.x = _facing
 	_body.hold(current_weapon)
 	_body.animate(delta, velocity, is_on_floor(), _wall_sliding, _dashing, _vine != null)
+	if _dashing or _vine or is_on_floor(): _jetpack.stop()
+	_jetpack.global_position = _body.pack()
 
 func _unhandled_input(event):
 	if event.is_action_pressed("dash"):
@@ -397,6 +405,7 @@ func respawn(point: Vector2):
 	_body.stop_swing()
 	_body.modulate = Color.WHITE
 	_fall_speed = 0.0
+	_jetpack.stop()
 	velocity = Vector2.ZERO
 	global_position = point
 	invincible_timer = max(invincible_timer, 1.0)
@@ -465,7 +474,8 @@ func _melee_attack(weapon: Dictionary):
 	var shape = RectangleShape2D.new()
 	shape.size = weapon["hitbox_size"]
 	attack_collision.shape = shape
-	attack_area.position   = Vector2(weapon["hitbox_offset"] * _facing, -32)
+	# From just above the floor up, however tall.
+	attack_area.position   = Vector2(weapon["hitbox_offset"] * _facing, -9.0 - weapon["hitbox_size"].y / 2.0)
 	_body.modulate = weapon["color_flash"]
 	_body.swing(weapon["active_time"] * 1.6)
 	attack_area.monitoring = true
@@ -491,7 +501,7 @@ func _projectile_attack(weapon: Dictionary):
 		proj.life        = weapon.get("proj_life", proj.life)
 		proj.pierce      = weapon.get("pierce", false)
 		proj.from_player = true
-		proj.position    = global_position + Vector2(_facing * 24.0, -28.0)
+		proj.position    = global_position + MUZZLE * Vector2(_facing, 1.0)
 		get_tree().current_scene.add_child(proj)
 
 func _on_attack_hit(body):

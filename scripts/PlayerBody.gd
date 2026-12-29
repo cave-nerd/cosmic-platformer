@@ -108,10 +108,14 @@ func hold(id: String):
 		piece.rotation = PI / 4.0
 		if id == "void_blade": piece.tint(WeaponPickup.BLADE_TINT)
 	else:
-		piece = Cutout.new(Art.GUN, GUN, Vector2(20, 60))
+		piece = Cutout.new(Art.GUN, GUN, Vector2(22, 38))
 		piece.scale = {"nebula_scatter": Vector2(0.7, 0.85), "star_cannon": Vector2(0.95, 0.9)}.get(id, Vector2(0.75, 0.7))
 		piece.tint(WeaponPickup.GUN_TINTS.get(id, Color.WHITE))
 	_hand.add_child(piece)
+
+# Where the flames leave the backpack.
+func pack() -> Vector2:
+	return _torso.global_transform * (Vector2(38, 78) - HIPS)
 
 func holds_blade() -> bool:
 	return weapon in ["dagger", "void_blade"]
@@ -178,10 +182,10 @@ func _pose_arms(sway: float):
 	var far_fore = far_upper + 0.9
 	_hand.rotation = -0.7
 	if not holds_blade():
-		upper = -0.55 - _kick * 0.35
-		fore = PI / 2.0 - 0.1 + _kick * 0.3
-		far_upper = 0.55
-		far_fore = 1.35
+		upper = -0.2 - _kick * 0.35
+		fore = 0.7 + _kick * 0.3
+		far_upper = 0.25
+		far_fore = 1.0
 		_hand.rotation = fore - PI / 2.0
 	elif _swing > 0.0:
 		var done = 1.0 - _swing / _swing_time

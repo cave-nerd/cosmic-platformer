@@ -110,6 +110,8 @@ A 2D side-scrolling platformer with a cosmic, adventurous, misty aesthetic. Clas
 - **Nebula Scatter** — Five-shot spread, short range (from level 11).
 - **Star Cannon** — Slow heavy bolt (4), pierces enemies (from level 21).
 
+All guns are held at the hip and fire from the barrel (`MUZZLE` in `Player.gd`), low enough to hit a hopper on the same floor.
+
 ### Future Utility
 - **Grappling Hook** — Mid-game unlock (~level 25 area). Swing across gaps.
 
@@ -178,7 +180,7 @@ When the Dagger is equipped:
 
 - **Movement**: Left/Right or A/D (or gamepad), double jump (Space/Up/W), wall jump
   - First jump: moderate height (~138px)
-  - Double jump: extra lift (~215px from apex)
+  - Double jump: a burst from the jetpack, with flames (`Jetpack.gd`) and extra lift (~215px from apex)
   - A jump pressed up to 0.1s before landing still counts
 - **Attack**: Z, X, J or left click; hold to keep attacking
 - **Dash**: Shift or K; from a wall slide it goes away from the wall. Dashes come back on the ground, a quarter second after the last one ends

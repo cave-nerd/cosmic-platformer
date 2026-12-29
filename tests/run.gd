@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -2460,6 +2460,49 @@ func test_legs():
 		await physics_frame
 		turns = [minf(turns[0], foe._sprite._legs[0].rotation), maxf(turns[1], foe._sprite._legs[0].rotation)]
 	check(turns[1] - turns[0] > 0.3, "a patrolling soldier moves its legs, %s" % [turns])
+
+func test_muzzle():
+	await clear_enemies()
+	for id in ["pulse_gun", "nebula_scatter", "star_cannon"]:
+		player.current_weapon = id
+		for facing in [1.0, -1.0]:
+			await put(player, 300, 470)
+			player._facing = facing
+			await frames(30)
+			var gun = player._body._hand.get_child(0)._shape
+			var barrel = gun.global_transform * Vector2(105, 37) - player.global_position
+			var shot = player.MUZZLE * Vector2(facing, 1.0)
+			check(absf(barrel.y - shot.y) < 3.0 and absf(barrel.x - shot.x) < 9.0, "%s fires from its barrel, %s and %s" % [id, barrel, shot])
+
+func test_blade_reach():
+	for item in [["dagger", 34.0], ["void_blade", 62.0]]:
+		var wisp = await lone_foe("Wisp.gd", 1300)
+		wisp.set_physics_process(false)
+		wisp.health = 9
+		await put(player, 1262, 470)
+		await frames(20)
+		wisp.global_position = player.global_position + Vector2(38, -item[1] - 16.0)
+		await frames(2)
+		player.current_weapon = item[0]
+		player._facing = 1.0
+		player._attack()
+		await frames(10)
+		check(wisp.health < 9, "the %s hits what its swing passes through overhead" % item[0])
+
+func test_jetpack():
+	await clear_enemies()
+	await put(player, 200, 460)
+	await frames(30)
+	await tap_jump()
+	check(not player._jetpack.is_burning(), "the first jump is made without the jetpack")
+	await frames(12)
+	await tap_jump()
+	check(player._jetpack.is_burning() and player.velocity.y < -550.0, "the second jump fires the jetpack")
+	await frames(40)
+	check(not player._jetpack.is_burning(), "the jetpack burns out")
+	player._jetpack.fire()
+	player.respawn(Vector2(200, 460))
+	check(not player._jetpack.is_burning(), "a respawn puts the flames out")
 
 func test_in_hand():
 	await clear_enemies()

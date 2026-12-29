@@ -97,9 +97,9 @@ def harp(freqs, gap, length, volume=0.4):
 
 def effects(r):
     return {
-        "jump": lambda: tone([260, 520], 0.16, "square", 0.3),
-        "double_jump": lambda: tone([380, 820], 0.2, "square", 0.3),
-        "wall_jump": lambda: mix(noise(0.07, 0.5, rng=r), tone([300, 620], 0.17, "square", 0.3)),
+        "jump": lambda: mix(tone([150, 80], 0.12, "soft", 0.5), noise(0.16, 0.7, (0.1, 0.35), 1.5, r)),
+        "double_jump": lambda: mix(noise(0.05, 0.6, (0.9, 0.4), rng=r), noise(0.5, 1.6, (0.2, 0.06), 1.3, r), tone([105, 70], 0.45, "saw", 0.28, power=1.3)),
+        "wall_jump": lambda: mix(noise(0.08, 0.6, (0.7, 0.25), rng=r), tone([190, 95], 0.12, "soft", 0.45), noise(0.17, 0.6, (0.1, 0.35), 1.5, r)),
         "dash": lambda: noise(0.24, 0.9, (0.1, 0.6), 1.4, r),
         "bounce": lambda: tone([160, 720, 520], 0.32, "soft", 0.6),
         "swing": lambda: noise(0.11, 0.7, (0.7, 0.2), rng=r),
@@ -126,7 +126,7 @@ def effects(r):
         "die": lambda: tone([440, 330, 220, 70], 0.75, "square", 0.4, power=1.2),
         "fall": lambda: tone([620, 110], 0.42, "soft", 0.5, power=1.0),
         "crumble": lambda: mix(*[(i * 0.07, noise(0.13, 0.8, (0.2, 0.05), rng=r)) for i in range(6)]),
-        "orb": lambda: notes([988, 1319], 0.06, 0.22),
+        "orb": lambda: mix(tone([880], 0.32, "sine", 0.4, power=3.0), tone([2429], 0.14, "sine", 0.16, power=3.0), tone([4752], 0.06, "sine", 0.08)),
         "power_up": lambda: notes([523, 659, 784, 1047], 0.07, 0.3),
         "weapon": lambda: notes([392, 523, 784], 0.1, 0.45),
         "checkpoint": lambda: notes([587, 740, 880, 1175], 0.09, 0.55),
@@ -269,7 +269,7 @@ def write(name):
     if name.startswith("music_"):
         samples, loudest = garden_music(name == "music_home") if name in ("music_garden", "music_home") else music(name), 0.7
     else:
-        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6}.get(name, 0.8)
+        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6, "jump": 0.5, "wall_jump": 0.5, "double_jump": 0.6, "orb": 0.55}.get(name, 0.8)
     peak = max(map(abs, samples))
     data = array.array("h", (int(v / peak * loudest * 32767) for v in samples))
     if sys.byteorder == "big":
@@ -283,5 +283,6 @@ def write(name):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
+    names = sys.argv[1:] or ["music_garden", "music_home", *TRACKS, *effects(random)]
     with Pool(6) as pool:
-        pool.map(write, ["music_garden", "music_home", *TRACKS, *effects(random)], chunksize=1)
+        pool.map(write, names, chunksize=1)

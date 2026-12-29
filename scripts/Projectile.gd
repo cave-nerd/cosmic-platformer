@@ -23,7 +23,8 @@ func _ready():
 
 	var col = CollisionShape2D.new()
 	col.shape = RectangleShape2D.new()
-	col.shape.size = proj_size
+	# The glow of the player's own shots counts too.
+	col.shape.size = Vector2(proj_size.x, maxf(proj_size.y, 12.0)) if from_player else proj_size
 	add_child(col)
 	body_entered.connect(_on_hit)
 

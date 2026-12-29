@@ -12,7 +12,7 @@ func _ready() -> void:
 	super()
 	detection_radius = 280.0
 	patrol_range = 80.0
-	_build_shape(Vector2(36, 28))
+	_build_shape(Vector2(36, 34))
 
 func _think(delta: float) -> void:
 	queue_redraw()
