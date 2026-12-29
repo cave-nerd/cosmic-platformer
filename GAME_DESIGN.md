@@ -262,6 +262,14 @@ When the Dagger is equipped:
 
 ---
 
+## Cutscenes
+
+- `Cutscene.gd` tells a story by the clock: captions, sounds, music and cuts are lists of times, and every picture follows from the time alone. A press goes on to the next caption, holding skips the rest, Esc or B skips at once
+- **The opening** (`Intro.gd`, 45 seconds) plays before level 1 the first time a new game is started, in either mode, and never by itself again. It tells what the Sowers believed: gardens, the dark, the gate, and the player nine hundred winters later. Nothing in it may say what the Void came for, because levels 21–50 turn that round. The two eyes in the dark are the only hint
+- **Scenes** (S or L3 on the title, `SceneMenu.gd`) plays the opening and the endings found so far again
+
+---
+
 ## Sound
 
 - Every effect and music loop is made by `tools/make_sounds.py`. Replacing a file in `sounds/` with another WAV of the same name swaps it

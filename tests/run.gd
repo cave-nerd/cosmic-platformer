@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -74,6 +74,7 @@ func _initialize():
 	gm.relic_file = "user://test_relics_%d.cfg" % OS.get_process_id()
 	gm.relics = []
 	gm.garden_found = false
+	gm.intro_seen = true
 	gm.best_rogue_level = 0
 	settings = root.get_node("Settings")
 	settings.file = "user://test_settings_%d.cfg" % OS.get_process_id()
@@ -2899,6 +2900,95 @@ func test_endings():
 	gm.mode = "adventure"
 	gm.endings = []
 	gm._save_finds()
+
+func test_intro():
+	gm.intro_seen = false
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_ENTER)
+	var intro = find_script("Intro.gd")
+	check(intro != null, "a first new game opens with the story")
+	var before = 0.0
+	for caption in intro.captions:
+		check(caption[0] >= before and caption[1] - caption[0] > caption[2].length() * 0.05 + 0.5, "there is time to read \"%s\"" % caption[2])
+		check(intro.cuts.all(func(cut): return cut <= caption[0] or cut >= caption[1]), "no cut under \"%s\"" % caption[2])
+		before = caption[1]
+	check(before < intro.length, "the last words end in time")
+	for cue in intro.cues: check(ResourceLoader.exists("res://sounds/%s.wav" % cue[1]), "sound %s exists" % cue[1])
+	for caption in intro.captions:
+		check(intro._t < caption[0] + 0.5, "one press goes on by one caption, at %s" % intro._t)
+		await press(KEY_ENTER)
+	check(is_equal_approx(intro._hero.position.y, intro.RUINS_GROUND + 3.0), "the hero has landed")
+	check(not gm.intro_seen and current_scene.name == "Title", "the last words are still shown")
+	await press(KEY_ENTER)
+	await frames(6)
+	check(current_scene.name == "World" and gm.current_level == 1, "then level 1 begins")
+	gm.intro_seen = false
+	gm._ready()
+	check(gm.intro_seen, "it is remembered")
+
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_RIGHT)
+	await press(KEY_ENTER)
+	await frames(6)
+	check(current_scene.name == "World", "the next new game starts at once")
+
+	gm.intro_seen = false
+	gm.mode = "adventure"
+	gm.reset()
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_LEFT)
+	await press(KEY_ENTER)
+	Input.action_press("jump")
+	var key = InputEventKey.new()
+	key.physical_keycode = KEY_SPACE
+	key.pressed = true
+	Input.parse_input_event(key)
+	await frames(75)
+	key = key.duplicate()
+	key.pressed = false
+	Input.parse_input_event(key)
+	Input.action_release("jump")
+	await frames(4)
+	check(current_scene.name == "World", "holding a key skips it")
+
+	gm.current_level = 6
+	gm.save_run()
+	gm.intro_seen = false
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_LEFT)
+	await press(KEY_ENTER)
+	await frames(6)
+	check(current_scene.name == "World" and gm.current_level == 6, "a run under way continues without it")
+	gm.intro_seen = true
+
+func test_scenes():
+	gm.endings = ["song"]
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_S)
+	var menu = find_script("SceneMenu.gd")
+	check(menu != null, "S opens the scenes")
+	var rows = menu._page.get_children().filter(func(n): return n is Button)
+	check(rows.size() == 5 and rows.filter(func(b): return not b.disabled).size() == 2, "only what was seen can be watched")
+	await press(KEY_ENTER)
+	check(find_script("Intro.gd") != null, "the opening plays again")
+	await press(KEY_ESCAPE)
+	await frames(3)
+	check(find_script("Intro.gd") == null and find_script("SceneMenu.gd") != null and current_scene.name == "Title", "and leads back to the list")
+	check(root.get_node("Sound").track == "title", "with the title's music")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	var ending = find_script("Ending.gd")
+	check(ending != null and ending._look.title == "THE REST OF THE SONG", "an ending plays again")
+	await press(KEY_ENTER)
+	await press(KEY_ENTER)
+	await frames(6)
+	check(current_scene.name == "Title" and not paused, "and leads back to the title")
+	gm.endings = []
 
 func test_the_void():
 	gm.endings = []

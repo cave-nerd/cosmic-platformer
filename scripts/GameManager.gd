@@ -50,6 +50,9 @@ var best_rogue_level: int:
 	get: return best_rogue.get(difficulty, 0)
 	set(level): best_rogue[difficulty] = level
 
+# The opening plays by itself only once.
+var intro_seen: bool = false
+
 # "inside" while in the garden hidden in level 7, "back" while returning from it.
 var visit: String = ""
 # Oru's gift. Belongs to the run, like weapons.
@@ -85,6 +88,7 @@ func _ready():
 	var found = file.value("relics", "levels", [])
 	relics = range(1, RELIC_LEVELS + 1).filter(func(level): return level in found)
 	garden_found = file.value("relics", "garden", false)
+	intro_seen = file.value("relics", "intro", false)
 	var seen = file.value("relics", "endings", [])
 	endings = ENDINGS.filter(func(ending): return ending in seen)
 	for key in DIFFICULTIES: best_rogue[key] = clampi(file.value("relics", _best_key(key), 0), 0, LAST_LEVEL + 1)
@@ -112,6 +116,10 @@ func find_relic(level: int):
 	relics.append(level)
 	_save_finds()
 
+func note_intro():
+	intro_seen = true
+	_save_finds()
+
 func find_garden():
 	garden_found = true
 	_save_finds()
@@ -135,6 +143,7 @@ func _save_finds():
 	var file = ConfigFile.new()
 	file.set_value("relics", "levels", relics)
 	file.set_value("relics", "garden", garden_found)
+	file.set_value("relics", "intro", intro_seen)
 	file.set_value("relics", "endings", endings)
 	for key in best_rogue: file.set_value("relics", _best_key(key), best_rogue[key])
 	file.save(relic_file)

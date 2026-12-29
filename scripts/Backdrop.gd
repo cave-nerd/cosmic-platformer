@@ -24,26 +24,27 @@ func setup(level: int, theme: Dictionary, start_y: float):
 	_rng.seed = level * 104729
 	_theme = theme
 	_base_y = start_y
+	var zone = (level - 1) / 10 + 1
 	var sky = ColorRect.new()
 	sky.color = theme["bg"]
 	sky.size = Vector2(1152, 648)
 	add_child(sky)
 	_add_row(0.04, _stars())
 	_add_row(0.10, _planet())
-	if GameManager.get_zone() == 3:
+	if zone == 3:
 		# Gardens nobody has weeded, with petals on the wind.
 		_add_row(0.18, _hills(440.0, 60.0, _shade(0.10)))
 		_add_row(0.28, _forest(500.0, _shade(0.17)))
 		_add_row(0.42, _forest(590.0, theme["bg"].lerp(Color(theme["accent"], 1.0), 0.2)))
 		_drift_past(Color(1.0, 0.6, 0.85, 0.5), 34)
 		return
-	if GameManager.get_zone() == 4:
+	if zone == 4:
 		# Chimneys to the horizon, all of them lit.
 		_add_row(0.18, _foundry(210.0, 400.0, 0.12))
 		_add_row(0.34, _foundry(110.0, 260.0, 0.20))
 		_drift_past(Color(1.0, 0.6, 0.2, 0.6), 40, Vector2(3, -14))
 		return
-	if GameManager.get_zone() == 5:
+	if zone == 5:
 		# Spires that stand on nothing but cloud.
 		_add_row(0.02, _stars())
 		_add_row(0.20, _ruins(150.0, 360.0, 0.10))

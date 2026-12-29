@@ -43,7 +43,7 @@ var _t: float = 0.0
 # Each is [figure, when it sets off, where it stands].
 var _arrivals: Array = []
 
-func setup(ending: String):
+func setup(ending: String, replay: bool = false):
 	_look = ENDINGS[ending]
 	layer = 9
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -94,8 +94,8 @@ func setup(ending: String):
 	_label(_look.title, 34, 40)
 	for i in _look.lines.size(): _lines.append(_label(_look.lines[i], 428 + i * 32, 20))
 	var found = "Relics %d of %d      Endings %d of %d" % [GameManager.relics.size(), GameManager.RELIC_LEVELS, GameManager.endings.size(), GameManager.ENDINGS.size()]
-	_lines.append(_label("\n".join([_how_it_went(), _look.hint, found].filter(func(line): return line != "")), 532, 15))
-	var again = "      Your run waits at the last flag, if you want to see it end another way" if GameManager.mode == "adventure" and not GameManager.practice else ""
+	_lines.append(_label("\n".join(["" if replay else _how_it_went(), _look.hint, found].filter(func(line): return line != "")), 532, 15))
+	var again = "      Your run waits at the last flag, if you want to see it end another way" if GameManager.mode == "adventure" and not GameManager.practice and not replay else ""
 	_label("[Enter / Start]  Back to the title" + again, 614, 15)
 	for line in _lines: line.modulate.a = 0.0
 

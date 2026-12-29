@@ -8,6 +8,9 @@ const Relics = preload("res://scripts/Relics.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const VoidFigure = preload("res://scripts/VoidFigure.gd")
 const OptionsMenu = preload("res://scripts/OptionsMenu.gd")
+const SceneMenu = preload("res://scripts/SceneMenu.gd")
+const Ending = preload("res://scripts/Ending.gd")
+const Intro = preload("res://scripts/Intro.gd")
 
 const MODES = {
 	"adventure": "Flags save your progress and heal you.\nDying returns you to the last one.",
@@ -70,10 +73,11 @@ func _ready():
 	_prompt = _button("", Vector2(176, 520), 800, 20, Color(1.0, 0.9, 0.5), _continue)
 	_erase_prompt = _button("", Vector2(226, 550), 700, 16, Color(0.7, 0.7, 0.95), _new_game)
 	var grey = Color(0.65, 0.75, 0.95)
-	_button("[P / RB]  Practice a level", Vector2(126, 580), 240, 16, grey, _open.bind(LevelSelect))
-	_button("[R / X button]  Relics", Vector2(376, 580), 200, 16, grey, _open.bind(RelicMenu))
-	_button("[O / LB]  Options", Vector2(586, 580), 200, 16, grey, _open.bind(OptionsMenu))
-	_button("[Q / Back]  Quit", Vector2(796, 580), 200, 16, grey, _quit)
+	_button("[P / RB]  Practice a level", Vector2(91, 580), 240, 16, grey, _open.bind(LevelSelect))
+	_button("[R / X button]  Relics", Vector2(331, 580), 200, 16, grey, _open.bind(RelicMenu))
+	_button("[S / L3]  Scenes", Vector2(531, 580), 170, 16, grey, _open.bind(SceneMenu))
+	_button("[O / LB]  Options", Vector2(701, 580), 180, 16, grey, _open.bind(OptionsMenu))
+	_button("[Q / Back]  Quit", Vector2(881, 580), 180, 16, grey, _quit)
 	var version = _label("v" + PlayLog.version, 8, 14, Color(0.5, 0.55, 0.75))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	version.size.x = 1140
@@ -223,6 +227,8 @@ func _input(event):
 		_open(OptionsMenu)
 	elif event.is_action_pressed("relics"):
 		_open(RelicMenu)
+	elif event.is_action_pressed("scenes"):
+		_open(SceneMenu)
 	elif event.is_action_pressed("level_select"):
 		_open(LevelSelect)
 	elif event.is_action_pressed("quit_to_title"):
@@ -230,14 +236,16 @@ func _input(event):
 
 func _continue():
 	var wanted = GameManager.difficulty
-	if GameManager.load_run() and GameManager.mode == "adventure": GameManager.change_difficulty(wanted)
-	_play()
+	var has_run = GameManager.load_run()
+	if has_run and GameManager.mode == "adventure": GameManager.change_difficulty(wanted)
+	if has_run: _play()
+	else: _begin()
 
 func _new_game():
 	if GameManager.saved_level(GameManager.mode) == 0: return
 	if _erase_armed:
 		GameManager.reset()
-		_play()
+		_begin()
 	else:
 		_erase_armed = true
 		_show_prompts()
@@ -246,6 +254,7 @@ func _open(screen: Script):
 	Sound.play("menu")
 	_overlay = screen.new()
 	if screen == LevelSelect: _overlay.chosen.connect(_practice)
+	if screen == SceneMenu: _overlay.chosen.connect(_watch)
 	add_child(_overlay)
 
 func _practice(level: int):
@@ -256,8 +265,31 @@ func _practice(level: int):
 		GameManager.start_practice(level)
 	_play()
 
+func _watch(id: String):
+	_overlay.queue_free()
+	if id == "intro":
+		_play_intro(func():
+			Sound.music("title")
+			_open(SceneMenu))
+		return
+	_overlay = Ending.new()
+	_overlay.setup(id, true)
+	add_child(_overlay)
+
+func _play_intro(after: Callable):
+	_overlay = Intro.new()
+	_overlay.finished.connect(func():
+		GameManager.note_intro()
+		_overlay.queue_free()
+		after.call())
+	add_child(_overlay)
+
 func _quit():
 	get_tree().quit()
+
+func _begin():
+	if GameManager.intro_seen: _play()
+	else: _play_intro(_play)
 
 func _play():
 	set_process_input(false)
