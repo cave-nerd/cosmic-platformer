@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "finales", "runs", "old_saves", "easing", "tenth", "as_void", "void_skills", "void_runs", "watch", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "finales", "runs", "old_saves", "easing", "tenth", "as_void", "void_skills", "void_runs", "title_fits", "watch", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -2003,7 +2003,7 @@ func test_rogue_best():
 	change_scene_to_file("res://scenes/Title.tscn")
 	await frames(4)
 	var texts = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
-	check(texts.any(func(t): return "Best on Normal: level 7" in t), "the title shows it")
+	check(texts.any(func(t): return "Best: level 7" in t), "the title shows it")
 	gm.mode = "rogue"
 	gm.current_level = 50
 	await sit_down()
@@ -2812,6 +2812,17 @@ func test_easing():
 	await frames(6)
 	check(not paused and current_scene.name == "World" and gm.difficulty == "normal" and gm.current_level == 4 and gm.checkpoint == 1, "the run goes on a step easier")
 	check(gm.saved_level("adventure", "hard") == 0 and gm.saved_level("adventure", "normal") == 4 and settings.values.difficulty == "normal", "it moved")
+	# A new run that has not reached a flag has nothing to take along.
+	gm.difficulty = "hard"
+	gm.reset()
+	await load_level(1)
+	await press(KEY_ESCAPE)
+	check(not "Move this run" in find_script("PauseMenu.gd")._label.text, "a run without a save is not offered it")
+	await press(KEY_L)
+	await press(KEY_L)
+	await frames(6)
+	check(gm.difficulty == "hard" and gm.saved_level("adventure", "normal") == 4, "and the run below stays")
+	paused = false
 	for item in [["adventure", "story", false], ["rogue", "hard", false], ["adventure", "hard", true]]:
 		gm.mode = item[0]
 		gm.difficulty = item[1]
@@ -3001,6 +3012,40 @@ func test_void_runs():
 	gm.reset()
 	settings.values.as_void = false
 	check(gm.saved_level("adventure") == 7, "erasing one leaves the other")
+
+func test_title_fits():
+	become_void()
+	gm.beaten.rogue = gm.DIFFICULTIES.keys()
+	gm.watch_seen = true
+	for key in gm.DIFFICULTIES:
+		gm.best_rogue[key] = gm.LAST_LEVEL + 1
+		gm.watch_best[key] = 3599.0
+		gm.difficulty = key
+		gm.current_level = 49
+		for mode in ["adventure", "rogue"]:
+			gm.mode = mode
+			gm.save_run()
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	for saved in [true, false]:
+		for key in gm.DIFFICULTIES:
+			if not saved:
+				for mode in ["adventure", "rogue"]: DirAccess.remove_absolute(gm._path(mode, key))
+			current_scene._pick_difficulty(key)
+			await frames(1)
+			for mode in current_scene._statuses:
+				var label = current_scene._statuses[mode]
+				check(label.get_minimum_size().x <= current_scene.PANEL_SIZE.x, "%s fits its panel on %s: %s" % [mode, key, label.text])
+	check(current_scene._controls.text.contains("Hum: E") and current_scene._controls.get_minimum_size().x < 1152.0, "the Void's controls are shown")
+	await press(KEY_C)
+	check(current_scene._controls.text.contains("Weapon: E"), "and the player's after changing")
+	gm.tenth_seen = false
+	var page = load("res://scripts/SceneMenu.gd").new()
+	current_scene.add_child(page)
+	var rows = page._page.get_children().filter(func(n): return n is Button)
+	check(rows[-1].text == "THE LONG WATCH" and rows[-1].position.y - rows[-2].position.y < 80.0, "no gap tells of a missing scene")
+	page.free()
+	gm.best_rogue = {}
 
 func test_watch():
 	gm.mode = "rogue"

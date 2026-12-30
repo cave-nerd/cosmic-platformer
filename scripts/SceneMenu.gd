@@ -23,8 +23,8 @@ func _ready():
 		var ending = GameManager.ENDINGS[i]
 		_add_row(ending, Ending.ENDINGS[ending].title, 232.0 + i * 60.0, ending in GameManager.endings)
 	# Nothing says that these are missing.
-	if GameManager.tenth_seen: _add_row("tenth", Ending.ENDINGS.tenth.title, 484.0, true)
-	if GameManager.watch_seen: _add_row("watch", Ending.ENDINGS.watch.title, 536.0, true)
+	var rewards = (["tenth"] if GameManager.tenth_seen else []) + (["watch"] if GameManager.watch_seen else [])
+	for i in rewards.size(): _add_row(rewards[i], Ending.ENDINGS[rewards[i]].title, 484.0 + i * 52.0, true)
 	_label("[Enter / A]  Watch      [Esc / B]  Back", 590, 16, Color(0.65, 0.75, 0.95))
 	_page.get_children().filter(func(n): return n is Button)[0].grab_focus()
 

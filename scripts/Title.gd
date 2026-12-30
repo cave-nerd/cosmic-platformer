@@ -30,6 +30,7 @@ var _statuses: Dictionary = {}
 var _marks: Dictionary = {}
 var _difficulties: Dictionary = {}
 var _about: Label
+var _controls: Label
 var _prompt: Button
 var _erase_prompt: Button
 var _overlay: CanvasLayer
@@ -90,7 +91,7 @@ func _ready():
 	var version = _label("v" + PlayLog.version, 8, 14, Color(0.5, 0.55, 0.75))
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	version.size.x = 1140
-	_label("Move: arrows or A D    Jump: Space    Attack: Z or click    Dash: Shift    Weapon: E or 1-5    Pause: Esc", 616, 14, Color(0.55, 0.6, 0.8))
+	_controls = _label("", 616, 14, Color(0.55, 0.6, 0.8))
 	if GameManager.has_beaten_all("adventure"): _button("[C / R3]  Change who goes", Vector2(130, 270), 240, 16, Color(0.75, 0.7, 1.0), _change_character)
 	_choose(GameManager.mode)
 	if GameManager.has_beaten_all("adventure") and not GameManager.tenth_seen: _show_reward("tenth")
@@ -215,6 +216,7 @@ func _show_difficulty():
 		else: _marks[key].text = "      ".join((["Beaten"] if beaten else []) + (["Level %d" % saved] if saved else []))
 		_marks[key].add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if beaten else Color(0.5, 0.95, 0.8))
 	_about.text = GameManager.rule("about")
+	_controls.text = "Move: arrows or A D    Jump: Space    Attack: Z or click    Dash: Shift    %s    Pause: Esc" % ("Hum: E    Spell: F or C" if GameManager.plays_void() else "Weapon: E or 1-5")
 	for mode in ["adventure", "rogue"]:
 		var level = GameManager.saved_level(mode)
 		_statuses[mode].text = "Saved at level %d" % level if level > 0 else "No saved run on " + GameManager.difficulty.capitalize()
@@ -223,7 +225,7 @@ func _show_difficulty():
 		_statuses.watch.text = "Best on %s: %s" % [GameManager.difficulty.capitalize(), GameManager.clock(time)] if time else "Not finished on " + GameManager.difficulty.capitalize()
 	var best = GameManager.best_rogue_level
 	if best > 0:
-		_statuses.rogue.text += "      Best on %s: " % GameManager.difficulty.capitalize() + ("all %d levels" % GameManager.LAST_LEVEL if best > GameManager.LAST_LEVEL else "level %d" % best)
+		_statuses.rogue.text += "      Best: " + ("all %d levels" % GameManager.LAST_LEVEL if best > GameManager.LAST_LEVEL else "level %d" % best)
 
 func _has_run() -> bool:
 	return _choice != "watch" and GameManager.saved_level(GameManager.mode) > 0

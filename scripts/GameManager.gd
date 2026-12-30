@@ -221,11 +221,12 @@ func saved_level(of_mode: String, of_difficulty: String = difficulty) -> int:
 	if file.read(_path(of_mode, of_difficulty)) != OK: return 0
 	return clampi(file.value("run", "current_level", 1), 1, LAST_LEVEL)
 
-# The next difficulty down for an adventure run, or nothing. A rogue run keeps the one it was started on.
+# The next difficulty down for an adventure run, or nothing. A rogue run keeps the one it was started on,
+# and a run that has not been saved yet has nothing to take along.
 func easier() -> String:
 	var keys = DIFFICULTIES.keys()
 	var at = keys.find(difficulty)
-	return "" if practice or mode == "rogue" or at == 0 else keys[at - 1]
+	return "" if practice or mode == "rogue" or at == 0 or saved_level(mode) == 0 else keys[at - 1]
 
 # Takes the run along, from its last flag, in place of any run already there.
 func ease_run():

@@ -215,7 +215,7 @@ When the Dagger is equipped:
 - All of it is one table, `DIFFICULTIES` in `GameManager.gd`
 - The warnings before attacks last equally long on every difficulty, and levels, relics, shop prices and endings are the same
 - **Story** also helps with jumps: the third fall into the same gap sets the player down on its far side. For climbs without a pit, the pause menu can carry the player to the next stretch at any time (N or Y); after 90 seconds on one stretch a message says so. Bosses still have to be beaten
-- Picking a difficulty on the title picks its run. An Adventure run can be moved down one step from the pause menu (L or X button, twice), in place of any run already there, and never up. A Rogue run keeps the one it started on, and the best level is kept for each
+- Picking a difficulty on the title picks its run. Once it has been saved, an Adventure run can be moved down one step from the pause menu (L or X button, twice), in place of any run already there, and never up. A Rogue run keeps the one it started on, and the best level is kept for each
 - Finishing level 50 in either mode marks the difficulty as beaten. Practice doesn't count. Beating a harder one does not count for the easier ones
 - Practice uses whatever is picked on the title. The play log adds the difficulty to the mode, except on Normal
 
