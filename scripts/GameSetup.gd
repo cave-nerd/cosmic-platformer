@@ -53,7 +53,7 @@ func _ready():
 		_setup_moving_platforms(root)
 		_setup_enemies(root)
 		_setup_orbs(root)
-		_setup_weapon_pickups(root)
+		if not GameManager.plays_void(): _setup_weapon_pickups(root)
 		_setup_hazards(root)
 		_setup_power_ups(root)
 		root.get_node("LevelExit").position = Vector2(3720, 468)
@@ -89,7 +89,9 @@ func _ready():
 	if GameManager.heartseed: _add_seed()
 	_show_hints(_level_1_hints() if level == 1 else plan.hints)
 	if plan and plan.dark: _setup_dark(root, backdrop)
-	if GameManager.checkpoint == 0 and level in HandmadeLevels.NAMES:
+	if GameManager.watch:
+		_hud.show_message("THE LONG WATCH\n%d of %d" % [level / GameManager.WATCH_STEP, GameManager.LAST_LEVEL / GameManager.WATCH_STEP], Color(0.85, 0.9, 1.0))
+	elif GameManager.checkpoint == 0 and level in HandmadeLevels.NAMES:
 		_hud.show_message(HandmadeLevels.NAMES[level].to_upper(), Color(0.85, 0.9, 1.0))
 	if _in_garden:
 		Sound.music("garden")
@@ -246,6 +248,14 @@ func _setup_relic(spot: Vector2):
 	add_child(relic)
 
 func _level_1_hints() -> Array:
+	if GameManager.plays_void(): return [
+		["{move} to move, {jump} to jump, twice for higher\nHold {jump} while falling to glide on your cloak", Vector2(290, 250)],
+		["{dash} goes straight through them\nWhoever you pass is cut, and gives the dash back", Vector2(560, 85)],
+		["{hum} hums. Whoever hears it falls asleep\nand their shots go out", Vector2(860, 150)],
+		["Strike the sleeping: it hurts them twice as much\nand the last blow mends you a little", Vector2(1240, 200)],
+		["{spell} speaks three old words\nThey find whoever is awake", Vector2(2025, 250)],
+		["The stones still remember\nwho walked here\nbefore the dark", LEVEL_1_STONE + Vector2(0, -95), true],
+	]
 	var hints = [
 		["{move} to move, {jump} to jump\nPress {jump} again in the air to jump higher\n{attack} to attack", Vector2(290, 250)],
 		["Enemies can't see you while\nyou hold the dagger. Walk straight past!\nStriking shows you for a moment", Vector2(490, 85)],
@@ -305,7 +315,22 @@ func _set_health(amount: float):
 	_player.health = snappedf(minf(amount, GameManager.player_max_health), 0.01)
 	_hud.update_health(_player.health)
 
+func _end_watch():
+	GameManager.watch_time += PlayLog.seconds
+	PlayLog.add("watch", _player.position.x, GameManager.clock(GameManager.watch_time))
+	var best = GameManager.finish_watch()
+	_player.invincible_timer = 99.0
+	Sound.music("home")
+	_hud.show_message("THE WATCH IS OVER\n%s%s" % [GameManager.clock(GameManager.watch_time), ", your best yet" if best else ""], Color(1.0, 0.9, 0.6), 4.5)
+	get_tree().create_timer(6.0, false).timeout.connect(_leave_watch)
+
+func _leave_watch():
+	get_tree().change_scene_to_file.call_deferred("res://scenes/Title.tscn")
+
 func _on_void_sat_down(spot: Vector2):
+	if GameManager.watch:
+		_end_watch()
+		return
 	Sound.hush()
 	var the_void = TheVoid.new()
 	the_void.position = spot
@@ -328,7 +353,8 @@ func _on_player_died():
 	if GameManager.mode == "adventure":
 		_return_to_checkpoint.call_deferred()
 	else:
-		GameManager.reset()
+		if GameManager.watch: GameManager.start_watch()
+		else: GameManager.reset()
 		get_tree().reload_current_scene.call_deferred()
 
 func _return_to_checkpoint():
@@ -342,6 +368,7 @@ func _return_to_checkpoint():
 	_hud.show_message("BACK TO THE LAST CHECKPOINT" if GameManager.checkpoint > 0 else "BACK TO THE START", Color(1.0, 0.6, 0.6))
 
 func _next_weapon(level: int) -> String:
+	if GameManager.plays_void(): return ""
 	for id in GameManager.WEAPON_LEVELS:
 		if level >= GameManager.WEAPON_LEVELS[id] and id not in GameManager.owned_weapons:
 			return id
@@ -386,6 +413,7 @@ func _setup_player(root):
 	p.level_speed_mult = GameManager.next_speed_mult
 	p.level_damage_mult = GameManager.next_damage_mult
 	p.current_weapon = p.owned_weapons[0]
+	p._notify_hud_weapon.call_deferred(false)
 
 # Find the first ColorRect and CollisionShape2D children of a node by type,
 # then set up the platform visual and collision — safe regardless of child order.

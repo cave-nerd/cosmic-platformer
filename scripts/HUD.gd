@@ -9,6 +9,7 @@ var _dash_pips: Array[ColorRect] = []
 var _plate_pips: Array[ColorRect] = []
 var _mend_label: Label
 var _seed_label: Label
+var _song_label: Label
 
 @onready var health_label:   Label    = $HealthLabel
 @onready var orb_label:      Label    = $OrbLabel
@@ -27,6 +28,10 @@ func _ready():
 	_seed_label = Label.new()
 	_seed_label.position = Vector2(20, 170)
 	add_child(_seed_label)
+	_song_label = Label.new()
+	_song_label.position = Vector2(20, 200)
+	_song_label.visible = GameManager.plays_void()
+	add_child(_song_label)
 	for label in find_children("*", "Label", true, false):
 		label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.1))
 		label.add_theme_constant_override("outline_size", 5)
@@ -44,6 +49,8 @@ func _process(_delta):
 	_seed_label.visible = GameManager.heartseed
 	_seed_label.text = "Heartseed ready" if player.seed_ready else "Heartseed resting"
 	_seed_label.modulate = Color(0.6, 1.0, 0.65) if player.seed_ready else Color(0.7, 0.7, 0.7)
+	_song_label.text = "Song ready" if player.song_rest <= 0.0 else "Song in %d" % ceili(player.song_rest)
+	_song_label.modulate = Color(0.78, 0.7, 1.0) if player.song_rest <= 0.0 else Color(0.6, 0.6, 0.7)
 	_mend_label.visible = player.mend_timer > 0.0
 	if _mend_label.visible:
 		_mend_label.text = "Flags heal %d%%  (%ds)" % [roundi(player.flag_heal() * 100.0), ceili(player.mend_timer)]

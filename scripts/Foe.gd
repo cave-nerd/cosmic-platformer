@@ -33,6 +33,8 @@ var _flash_timer: float = 0.0
 var _knockback_timer: float = 0.0
 var _half_width: float = 12.0
 var _dead: bool = false
+# How many songs it still sleeps from.
+var _songs: int = 0
 var _sprite: Node2D
 var _hurt_area: Area2D
 
@@ -163,8 +165,29 @@ func knock_back(push: float) -> void:
 	velocity.x = push
 	_knockback_timer = KNOCKBACK_TIME
 
+# Hummed to sleep: it neither moves nor hurts, until it is struck or the song wears off.
+func lull(seconds: float) -> void:
+	if _dead: return
+	_songs += 1
+	velocity = Vector2.ZERO
+	set_physics_process(false)
+	modulate = Color(0.5, 0.5, 0.95)
+	get_tree().create_timer(seconds, false, true).timeout.connect(_stir)
+
+func _stir() -> void:
+	_songs -= 1
+	if _songs == 0: set_physics_process(true)
+
+func is_asleep() -> bool:
+	return not _dead and _songs > 0 and not is_physics_processing()
+
 func take_damage(amount: int) -> void:
 	if _dead: return
+	if is_asleep():
+		amount *= 2
+		set_physics_process(true)
+		# What it dreamt does the Void good.
+		if health <= amount: player.mend(0.25)
 	health -= amount
 	is_alerted = true
 	_alert_linger = alert_time

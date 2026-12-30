@@ -49,6 +49,7 @@ func _finish_level(player):
 	# Nothing may kill the player in the same moment.
 	player.invincible_timer = maxf(player.invincible_timer, 1.0)
 	PlayLog.add("clear", player.position.x, "health %s orbs %d" % [player.health, GameManager.orb_count])
+	if GameManager.watch: GameManager.watch_time += PlayLog.seconds
 	Sound.play("level_clear")
 	GameManager.player_health = player.health
 	GameManager.owned_weapons = player.owned_weapons.duplicate()

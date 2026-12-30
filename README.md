@@ -37,7 +37,7 @@ Jump while sliding down a wall to kick off it. Enemies can't see you while you h
 
 - **50 levels** in five zones. Every one is designed by hand, and each zone has its own ways to get around and its own bosses.
 - **Two modes.** Adventure has checkpoints. Rogue gives you one life for the whole run.
-- **Four difficulties:** Story, Light, Normal and Hard. Pick Story if you mostly want to see where it goes.
+- **Four difficulties:** Story, Light, Normal and Hard, each with its own saved run. Pick Story if you mostly want to see where it goes.
 - **Five weapons**, from a stealthy dagger to a cannon that shoots straight through enemies.
 - **A shop** between levels where you spend the orbs you collect.
 - **Fifty hidden relics**, one in each level. Each has its own small story, they come in five sets of ten, and each full set earns you something.

@@ -9,7 +9,10 @@ const Relics = preload("res://scripts/Relics.gd")
 const Footsteps = preload("res://scripts/Footsteps.gd")
 const Layers = preload("res://scripts/Layers.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
+const VoidBody = preload("res://scripts/VoidBody.gd")
 const Projectile = preload("res://scripts/Projectile.gd")
+const Rune = preload("res://scripts/Rune.gd")
+const Song = preload("res://scripts/Song.gd")
 const Slash = preload("res://scripts/Slash.gd")
 const Trail = preload("res://scripts/Trail.gd")
 const Halo = preload("res://scripts/Halo.gd")
@@ -29,6 +32,11 @@ const WALL_JUMP_LOCK  = 0.18
 const JUMP_BUFFER     = 0.10
 # The end of the barrel. Low enough to hit a hopper on the same floor.
 const MUZZLE          = Vector2(26, -41)
+# What only the Void can do.
+const GLIDE_SPEED      = 95.0
+const STEP_DAMAGE      = 2
+const SONG_REST        = 7.0
+const SPELL_REST       = 1.4
 # Rising faster than any updraft carries: the player is jumping.
 const JUMPING_OUT     = -310.0
 
@@ -154,6 +162,11 @@ var _jetpack := Jetpack.new()
 # The colour of the sparks its weapons throw, once every keepsake is found.
 var _sparks
 var _vine: Node2D
+var _is_void: bool = GameManager.plays_void()
+var song_rest: float = 0.0
+var spell_rest: float = 0.0
+# Whom this dash has gone through.
+var _stepped: Array = []
 
 @onready var attack_area:      Area2D          = $AttackArea
 @onready var attack_collision: CollisionShape2D = $AttackArea/AttackCollision
@@ -167,7 +180,7 @@ func _ready():
 	attack_area.collision_mask = Layers.ENEMY | Layers.SHOT
 	attack_area.monitoring = false
 	sprite.color = Color.TRANSPARENT
-	_body = PlayerBody.new()
+	_body = (VoidBody if _is_void else PlayerBody).new()
 	_body.position.y = -7.0
 	sprite.add_child(_body)
 	add_child(_jetpack)
@@ -181,6 +194,7 @@ func _physics_process(delta):
 	if not _dashing and not _vine:
 		if not is_on_floor():
 			velocity.y += GRAVITY * delta
+			if _is_gliding(): velocity.y = maxf(velocity.y - 3.0 * GRAVITY * delta, GLIDE_SPEED)
 		else:
 			jumps_remaining = 2
 			_stood = true
@@ -229,6 +243,7 @@ func _physics_process(delta):
 		_dash_timer -= delta
 		velocity.x   = _dash_dir * DASH_SPEED
 		velocity.y   = 0.0
+		if _is_void: _step_through()
 		if _dash_timer <= 0.0:
 			_dashing = false
 
@@ -259,6 +274,9 @@ func _physics_process(delta):
 			_body.modulate = Color.WHITE
 
 	# --- Timers ---
+	song_rest = maxf(song_rest - delta, 0.0)
+	spell_rest = maxf(spell_rest - delta, 0.0)
+	if _is_void and spell_rest <= 0.0 and Input.is_action_pressed("spell"): _cast()
 	if _veil_break_timer > 0.0:
 		_veil_break_timer -= delta
 	if _power_speed_timer > 0.0:
@@ -310,7 +328,8 @@ func _unhandled_input(event):
 		if dash_charges > 0 and not _dashing:
 			_start_dash()
 	elif event.is_action_pressed("cycle_weapon"):
-		_cycle_weapon()
+		if _is_void: _sing()
+		else: _cycle_weapon()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN: _cycle_weapon()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: _cycle_weapon(-1)
@@ -319,6 +338,51 @@ func _unhandled_input(event):
 		var first = KEY_KP_1 if event.physical_keycode >= KEY_KP_0 and event.physical_keycode <= KEY_KP_9 else KEY_1
 		var number = event.physical_keycode - first
 		if number >= 0 and number < WEAPONS.size(): _switch_weapon(WEAPONS.keys()[number])
+
+# On its cloak, for as long as jump is held.
+func _is_gliding() -> bool:
+	return _is_void and velocity.y > GLIDE_SPEED and not _wall_sliding and Input.is_action_pressed("jump")
+
+# Whoever it dashes through is cut, from behind by then, and gives the dash back. Bosses don't.
+func _step_through():
+	for foe in get_node("/root/World/Enemies").get_children():
+		if foe in _stepped or not foe.has_method("lull"): continue
+		var past = (global_position.x - foe.global_position.x) * _dash_dir
+		if past < 0.0 or past > 40.0 or absf(foe.global_position.y - global_position.y) > 50.0: continue
+		_stepped.append(foe)
+		if foe.is_in_group("bosses"):
+			foe.take_damage(STEP_DAMAGE / 2 * _damage_mult())
+			continue
+		foe.take_damage(STEP_DAMAGE * _damage_mult())
+		# Apart again, before it can strike back.
+		foe.knock_back(-_dash_dir * 260.0)
+		invincible_timer = maxf(invincible_timer, 0.5)
+		dash_charges = mini(dash_charges + 1, max_dash_charges)
+
+func _sing():
+	if song_rest > 0.0: return
+	song_rest = SONG_REST
+	var song = Song.new()
+	song.position = global_position + Vector2(0, -30)
+	get_tree().current_scene.add_child(song)
+
+# Three old words, fanned out upwards, that find their own way.
+func _cast():
+	spell_rest = SPELL_REST
+	Sound.play("spell")
+	Burst.at(get_tree(), global_position + MUZZLE * Vector2(_facing, 1.0), Rune.GLOW, 8, 120.0)
+	for i in 3:
+		var rune = Rune.new()
+		rune.word = i
+		rune.direction = _facing
+		rune.angle = deg_to_rad(i * -26.0)
+		rune.damage = _damage_mult()
+		rune.position = global_position + MUZZLE * Vector2(_facing, 1.0)
+		get_tree().current_scene.add_child(rune)
+
+func mend(amount: float):
+	health = snappedf(minf(health + amount, GameManager.player_max_health), 0.01)
+	get_node("/root/World/HUD").update_health(health)
 
 func show_suit():
 	if GameManager.has_set(0): _body.turn_gold()
@@ -430,6 +494,7 @@ func _start_dash():
 	_dash_timer    = DASH_DURATION
 	_dash_rest     = DASH_DURATION + DASH_REST
 	dash_charges  -= 1
+	_stepped.clear()
 	Sound.play("dash")
 	invincible_timer = max(invincible_timer, DASH_DURATION + 0.05)
 

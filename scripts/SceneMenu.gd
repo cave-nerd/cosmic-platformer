@@ -18,10 +18,13 @@ func _ready():
 	_page.add_child(back)
 	_label("SCENES", 60, 36, Color(0.75, 0.9, 1.0))
 	_label("The story so far, to watch again", 112, 16, Color(0.7, 0.75, 0.9))
-	_add_row("intro", "HOW IT BEGAN", 180.0, true)
+	_add_row("intro", "HOW IT BEGAN", 168.0, true)
 	for i in GameManager.ENDINGS.size():
 		var ending = GameManager.ENDINGS[i]
-		_add_row(ending, Ending.ENDINGS[ending].title, 260.0 + i * 60.0, ending in GameManager.endings)
+		_add_row(ending, Ending.ENDINGS[ending].title, 232.0 + i * 60.0, ending in GameManager.endings)
+	# Nothing says that these are missing.
+	if GameManager.tenth_seen: _add_row("tenth", Ending.ENDINGS.tenth.title, 484.0, true)
+	if GameManager.watch_seen: _add_row("watch", Ending.ENDINGS.watch.title, 536.0, true)
 	_label("[Enter / A]  Watch      [Esc / B]  Back", 590, 16, Color(0.65, 0.75, 0.95))
 	_page.get_children().filter(func(n): return n is Button)[0].grab_focus()
 

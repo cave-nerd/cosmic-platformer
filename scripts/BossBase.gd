@@ -65,7 +65,7 @@ func _take_own_name() -> void:
 		35: ["The First Watchman", "THE FIRST WATCHMAN SITS DOWN AT LAST"],
 		40: ["Keeper of the Fires", "THE FIRES BURN ON WITHOUT IT"],
 		45: ["The Last Watchman", "THE LAST WATCHMAN TAKES THE EVENING OFF"],
-		50: ["The Void", "IT SITS DOWN"],
+		50: ["What You Were" if GameManager.plays_void() else "The Void", "IT SITS DOWN"],
 	}.get(GameManager.current_level)
 	if not own: return
 	display_name = own[0]
@@ -122,6 +122,10 @@ func _update_alert(_delta: float) -> void:
 
 func _ignores_veil() -> bool:
 	return true
+
+# It knows the song too.
+func lull(_seconds: float) -> void:
+	pass
 
 func knock_back(_push: float) -> void:
 	pass

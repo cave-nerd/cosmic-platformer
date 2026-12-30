@@ -11,6 +11,12 @@ const GREETING = [
 	"I am Oru, last of the Sowers. We grew the islands you climbed to get here, back when the stars were quiet.",
 	"When the Void came, we crowned our strongest gardener and gave it a door to keep. You will know it as the Guardian. It has forgotten the flowers.",
 ]
+# It has been heard before.
+const GREETING_VOID = [
+	"Oh. It is you. I have heard you at the edge of the garden for nine hundred winters.",
+	"You hum the third line a little flat. I never minded.",
+	"Come in from there. I am Oru, and I should have said so long ago.",
+]
 # For a player who has found a whole set of relics, in the order of the sets.
 const RELICS = [
 	["And you wear our embers, all ten. We lit one on each island, so that none of them would be alone in the dark. The one without a name was mine."],
@@ -70,6 +76,7 @@ func _process(delta: float):
 		_talk(_greeting() + REQUEST, func(): _met = true)
 
 func _greeting() -> Array:
+	if GameManager.plays_void(): return GREETING_VOID
 	var pages = GREETING.duplicate()
 	for i in RELICS.size():
 		if GameManager.has_set(i): pages += RELICS[i]

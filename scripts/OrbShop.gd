@@ -38,7 +38,9 @@ func _build_ui():
 		_item_labels.append(_label("", 85 + 34 * i, ITEMS[i][2]))
 	_info_label = _label("", 235, Color(1.0, 0.9, 0.4))
 	var results = "Time %d:%02d     Deaths %d" % [int(PlayLog.seconds) / 60, int(PlayLog.seconds) % 60, PlayLog.deaths]
-	if GameManager.current_level <= GameManager.RELIC_LEVELS:
+	if GameManager.watch:
+		results = "The Long Watch: %s so far" % GameManager.clock(GameManager.watch_time)
+	elif GameManager.current_level <= GameManager.RELIC_LEVELS:
 		results += "     Relic " + ("found" if GameManager.current_level in GameManager.relics else "still hidden")
 	_label(results, 265, Color(0.7, 0.85, 1.0))
 	_label("[Enter / Start]  Continue to next level", 295, Color(0.6, 0.6, 0.8))

@@ -29,6 +29,21 @@ const WORDS = {
 		"And that is one of their seeds, still warm. I have only ever planted things when nobody was looking. Would you show me how?"],
 }
 
+# For the Void itself, come back to the one it used to be.
+const GREETING_VOID = [
+	"You put it away. I did not know we could.",
+	"I have been sitting here the whole time. You are the part that got up.",
+	"Did you find out how it ends?",
+]
+const WORDS_VOID = {
+	"listener": ["Not all of it? No. Then it is still the two of us.",
+		"Sit a while. I will hum what I have. You know which words are wrong."],
+	"song": ["\"If you have found this, hum along.\" They left it for us after all.",
+		"Again? With both of us, this time. Louder. They are a long way up."],
+	"home": ["\"If you have found this, hum along.\" They left it for us after all.",
+		"And that is one of their seeds, still warm. We only ever planted things when nobody was looking. Shall we?"],
+}
+
 var _player: Node2D
 var _figure := VoidFigure.new()
 var _speech := Label.new()
@@ -107,7 +122,8 @@ func _finish(ending: String):
 		ended.emit(ending)
 		return
 	var box = Dialogue.new()
-	box.setup("THE VOID", GREETING + WORDS[ending])
+	if GameManager.plays_void(): box.setup("WHAT YOU WERE", GREETING_VOID + WORDS_VOID[ending])
+	else: box.setup("THE VOID", GREETING + WORDS[ending])
 	box.closed.connect(func(): ended.emit(ending))
 	add_child(box)
 

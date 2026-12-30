@@ -148,6 +148,7 @@ def effects(r):
         "talk": lambda: notes([330, 392, 294], 0.09, 0.25, "soft", 0.4),
         "hum": lambda: humming([(0, 7), (1, 9), (2, 7), (3, 4)]),
         "hum_low": lambda: humming([(0, 4), (1, 7), (2, 2), (3, 0)], -1),
+        "spell": lambda: mix(tone([294, 392], 0.5, "soft", 0.4, attack=0.05, power=1.6), (0.05, tone([587], 0.7, "bell", 0.3)), (0.11, tone([784], 0.7, "bell", 0.24)), (0.17, tone([1175], 0.7, "bell", 0.18))),
         "last_line": lambda: mix(humming([(0, 7), (1, 9), (2, 12), (3, 9), (4, 7), (5, 4), (6, 0)]), humming([(0, 4), (1, 7), (2, 9), (3, 7), (4, 4), (5, 2), (6, 0)], -1)),
         "menu": lambda: tone([660], 0.06, "bell", 0.3),
     }
@@ -281,7 +282,7 @@ def write(name):
     if name.startswith("music_"):
         samples, loudest = garden_music(name == "music_home") if name in ("music_garden", "music_home") else music(name), 0.7
     else:
-        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6, "jump": 0.5, "wall_jump": 0.5, "double_jump": 0.6, "orb": 0.55, "hum": 0.5, "hum_low": 0.55, "last_line": 0.6}.get(name, 0.8)
+        samples, loudest = effects(random.Random(name))[name](), {"rustle": 0.38, "cool": 0.4, "anvil": 0.6, "jump": 0.5, "wall_jump": 0.5, "double_jump": 0.6, "orb": 0.55, "hum": 0.5, "hum_low": 0.55, "last_line": 0.6, "spell": 0.5}.get(name, 0.8)
     peak = max(map(abs, samples))
     data = array.array("h", (int(v / peak * loudest * 32767) for v in samples))
     if sys.byteorder == "big":

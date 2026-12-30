@@ -4,10 +4,13 @@ extends "res://scripts/Cutscene.gd"
 
 signal closed
 
+const Art = preload("res://scripts/Art.gd")
+const BossEffects = preload("res://scripts/BossEffects.gd")
 const PlayerBody = preload("res://scripts/PlayerBody.gd")
 const Sketch = preload("res://scripts/Sketch.gd")
 const SkyArt = preload("res://scripts/SkyArt.gd")
 const ThroneFlower = preload("res://scripts/ThroneFlower.gd")
+const VoidBody = preload("res://scripts/VoidBody.gd")
 const VoidFigure = preload("res://scripts/VoidFigure.gd")
 const GROUND = 392.0
 const HERO_X = 520.0
@@ -34,7 +37,17 @@ const ENDINGS = {
 	"home": {"title": "EVERYBODY HOME", "sky": [Color(0.20, 0.34, 0.62), Color(1.0, 0.74, 0.50)], "ground": Color(0.17, 0.32, 0.22), "ink": Color(1.0, 0.98, 0.90), "length": 59.0,
 		"line": "That evening nobody shuts the gate.",
 		"hint": ""},
+	# Not endings. For beating every difficulty in Adventure, and in Rogue.
+	"tenth": {"title": "THE TENTH CHAIR", "sky": [Color(0.10, 0.10, 0.34), Color(0.86, 0.48, 0.50)], "ground": Color(0.13, 0.25, 0.20), "ink": Color(1.0, 0.98, 0.90), "length": 37.0,
+		"line": "The Void can make the journey now.",
+		"hint": "On the title, [C / R3] changes who goes."},
+	"watch": {"title": "THE LONG WATCH", "sky": [Color(0.05, 0.05, 0.20), Color(0.46, 0.30, 0.46)], "ground": Color(0.10, 0.09, 0.20), "ink": Color(0.95, 0.93, 1.0), "length": 33.0,
+		"line": "Every keeper is waiting, one after another.",
+		"hint": "The Long Watch is on the title, past Rogue."},
 }
+
+# Where Ana, Tolle, Wren and so on stand in the garden.
+const SPOTS = [380.0, 444.0, 166.0, 104.0, 508.0, 776.0, 44.0, 838.0]
 
 var _ending: String
 var _look: Dictionary
@@ -48,22 +61,26 @@ var _place := Node2D.new()
 var _elsewhere: Node2D
 var _dawn: TextureRect
 var _void := VoidFigure.new()
-var _hero := PlayerBody.new()
+var _hero: PlayerBody
+var _keepers: Array = []
 var _sowers: Array = []
 var _flower: ThroneFlower
 var _oru: Node2D
 var _chair: Node2D
+var _tenth_chair: Node2D
+var _guest: VoidBody
 
 func setup(ending: String, replay: bool = false):
 	_ending = ending
 	_look = ENDINGS[ending]
 	_replay = replay
 	var found = "Relics %d of %d      Endings %d of %d" % [GameManager.relics.size(), GameManager.RELIC_LEVELS, GameManager.endings.size(), GameManager.ENDINGS.size()]
-	var again = "      Your run waits at the last flag, if you want to see it end another way" if GameManager.mode == "adventure" and not GameManager.practice and not replay else ""
+	var plain = replay or ending not in GameManager.ENDINGS
+	var again = "      Your run waits at the last flag, if you want to see it end another way" if GameManager.mode == "adventure" and not GameManager.practice and not plain else ""
 	_closing = [
 		[_look.title, 34, 40],
 		[_look.line, 436, 22],
-		["\n".join(["" if replay else _how_it_went(), _look.hint, found].filter(func(line): return line != "")), 490, 15],
+		["\n".join(["" if plain else _how_it_went(), _look.hint, found].filter(func(line): return line != "")), 490, 15],
 		["[Enter / A]  Back to the %s" % ("scenes" if replay else "title") + again, 614, 15],
 	]
 
@@ -93,9 +110,10 @@ func _build():
 	_void.position = Vector2(VOID_X, GROUND + 4)
 	_void.scale = Vector2.ONE * 1.35
 	_place.add_child(_void)
+	_hero = (VoidBody if GameManager.plays_void() and _ending != "tenth" else PlayerBody).new()
 	_hero.position = Vector2(HERO_X, GROUND + 4)
 	_hero.scale = Vector2.ONE * 1.6
-	_hero.hold("dagger" if _ending == "dark" else "")
+	_hero.hold("dagger" if _ending in ["dark", "watch"] else "")
 	if GameManager.has_set(0): _hero.turn_gold()
 	call("_build_" + _ending)
 	_place.add_child(_hero)
@@ -296,8 +314,10 @@ func _build_home():
 	_place.add_child(_flower)
 	_flower.set_process(false)
 	for i in 8: _sowers.append(_sower(i, 0.72 + 0.05 * (i % 3), Vector2.ZERO, _place))
+	_build_garden()
 
-	# Those who move are drawn in front of either place.
+# The hidden garden. Those who move are drawn in front of it.
+func _build_garden():
 	_elsewhere = Node2D.new()
 	var garden = _elsewhere
 	_place.add_child(garden)
@@ -379,13 +399,11 @@ func _draw_planting(canvas: Node2D):
 func _show_garden(time: float, delta: float):
 	var back = _share(41.6, 43.4) - _share(52.6, 56.6)
 	_watch(Vector2(lerpf(340.0, 900.0, _share(41.6, 43.4)), 320), 1.45 - 0.45 * _share(52.6, 56.6) - 0.25 * back)
-	_oru._t = time
-	_oru.queue_redraw()
+	_sway(_oru, 0)
 	# Ana, Tolle, Wren and so on.
-	var spots = [380.0, 444.0, 166.0, 104.0, 508.0, 776.0, 44.0, 838.0]
 	for i in _sowers.size():
-		_walk(_sowers[i], Vector2(spots[i] + 330.0, GROUND + 5), Vector2(spots[i], GROUND + 5), GARDEN - 1.0, 36.0)
-		_sowers[i].scale.x = absf(_sowers[i].scale.x) * (1.0 if spots[i] < 300.0 and time > 36.0 else -1.0)
+		_walk(_sowers[i], Vector2(SPOTS[i] + 330.0, GROUND + 5), Vector2(SPOTS[i], GROUND + 5), GARDEN - 1.0, 36.0)
+		_sowers[i].scale.x = absf(_sowers[i].scale.x) * (1.0 if SPOTS[i] < 300.0 and time > 36.0 else -1.0)
 		_sway(_sowers[i], i)
 	# Wren carries it, and sets it down beside Oru.
 	_chair.position = Vector2(232, GROUND - 84).lerp(_sowers[2].position + Vector2(-46, -118), 1.0 - _share(35.6, 36.6))
@@ -394,6 +412,105 @@ func _show_garden(time: float, delta: float):
 	_hero.scale.x = -1.6 if time < 36.4 else 1.6
 	var going = _share(52.6, 56.8)
 	_void.position = Vector2(lerpf(1090.0, 690.0, going), GROUND + 4.0 - absf(sin(time * 5.0)) * 4.0 * sin(going * PI))
+
+# For beating every difficulty: the Void gets a chair, and then a turn.
+func _build_tenth():
+	captions = [
+		[1.0, 4.8, "Four times you came all this way."],
+		[5.6, 9.8, "\"Somebody keeps coming back,\" says Wren. \"I have been counting.\""],
+		[10.8, 14.8, "So Tolle makes one more chair. It is the tenth."],
+		[17.0, 21.0, "It has never had a chair before. It sits down very carefully."],
+		[22.4, 27.0, "Then it asks if it might borrow your boots, and see the way you came."],
+		[30.0, 34.2, "You tell it there is no hurry. You will keep its seat warm."],
+	]
+	cues = [[1.2, "bud_low"], [2.0, "bud_middle"], [2.8, "bud_high"], [3.6, "bloom"], [16.0, "hop"], [19.4, "hum_low"], [27.6, "wisp"]]
+	tracks = [[0.0, "home"]]
+	for i in 8: _sowers.append(_sower(i, 0.72 + 0.05 * (i % 3), Vector2.ZERO, _place))
+	_build_garden()
+	_canvas(_draw_four, _elsewhere)
+	_tenth_chair = SkyArt.new().setup("chair", Vector2(72, 112))
+	_tenth_chair.modulate = Color(1.5, 1.4, 1.15)
+	_tenth_chair.scale.x = -1.0
+	_place.add_child(_tenth_chair)
+	_place.move_child(_tenth_chair, _void.get_index())
+	_guest = VoidBody.new()
+	_guest.scale = Vector2.ONE * 1.6
+	_place.add_child(_guest)
+
+func _show_tenth(time: float, delta: float):
+	_watch(Vector2(lerpf(520.0, 690.0, _share(8.0, 13.0)), 320), 1.35 - 0.35 * _share(27.0, 33.0))
+	_sway(_oru, 0)
+	for i in _sowers.size():
+		_sowers[i].position = Vector2(SPOTS[i], GROUND + 5)
+		_sowers[i].scale.x = absf(_sowers[i].scale.x) * (1.0 if SPOTS[i] < 690.0 else -1.0)
+		_sway(_sowers[i], i)
+	_chair.position = Vector2(232, GROUND - 84)
+	# Tolle brings it in, sets it down and goes back.
+	var tolle = _sowers[1]
+	if time < 10.0: tolle.position.x = 1230.0
+	elif time < 16.2: _walk(tolle, Vector2(1230, GROUND + 5), Vector2(772, GROUND + 5), 10.4, 15.6)
+	else: _walk(tolle, Vector2(772, GROUND + 5), Vector2(SPOTS[1], GROUND + 5), 16.2, 19.2)
+	tolle.scale.x = -absf(tolle.scale.x) if time < 19.2 else absf(tolle.scale.x)
+	_tenth_chair.position = Vector2(706, GROUND - 107).lerp(tolle.position + Vector2(-40, -140), 1.0 - _share(15.4, 16.2))
+	var up = _share(17.6, 19.4)
+	_void.scale = Vector2.ONE * lerpf(1.35, 1.0, up)
+	_void.position = Vector2(lerpf(652.0, 702.0, up), GROUND + 4.0 - 40.0 * up - 14.0 * sin(up * PI))
+	_void.modulate.a = 1.0 - _share(27.4, 28.2)
+	_guest.modulate.a = _share(27.4, 28.2)
+	var going = time > 29.4 and time < 33.4
+	_guest.position = Vector2(lerpf(760.0, 962.0, clampf((time - 29.4) / 4.0, 0.0, 1.0)), GROUND + 4)
+	_guest.scale.x = 1.6 if time > 29.0 and time < 34.6 else -1.6
+	_guest.animate(minf(delta, 0.5), Vector2(32.0 if going else 0.0, 0), true, false, false)
+	_hero.sitting = time < 28.6 or time > 32.4
+	_walk_hero(576.0, 700.0, 29.6, 32.2, delta)
+	_hero.position.y = GROUND + 4.0 - 44.0 * _share(32.2, 32.8)
+	_hero.scale.x = 1.6 if time < 32.2 else -1.6
+
+# One light for each time the journey was made.
+func _draw_four(canvas: Node2D):
+	for i in 4:
+		var lit = _share(1.2 + i * 0.8, 2.0 + i * 0.8)
+		var spot = Vector2(690 + i * 52, 162 + absf(i - 1.5) * 14.0)
+		for j in 3: canvas.draw_circle(spot, 8.0 + j * 8.0, Color(GOLD, 0.12 * lit))
+		canvas.draw_circle(spot, 4.5 + 0.5 * sin(_t * 2.0 + i), Color(1.0, 0.97, 0.85, lit))
+
+# For beating every difficulty on one life: the keepers come to see who that was.
+func _build_watch():
+	captions = [
+		[1.0, 4.8, "Four times you came with one life to spend."],
+		[5.6, 9.8, "Four times nobody at the gates could make you turn back."],
+		[10.8, 14.6, "So the keepers left their doors, to see who it was."],
+		[16.0, 20.0, "They stand very straight. They know no other way."],
+		[21.4, 25.0, "Then the oldest of them remembers what its hands were for."],
+		[26.2, 31.2, "They ask for one thing. Once more, all of them, for the joy of it."],
+	]
+	tracks = [[0.0, ""], [4.0, "zone5"], [21.0, "home"]]
+	_void.hide()
+	for i in 5:
+		cues.append([10.4 + i * 0.9, "slam"])
+		var keeper = Art.standing(Art.BOSS, 190.0 + (24.0 if i == 0 else 0.0))
+		keeper.material = BossEffects.recolor(i + 1, "Boss")
+		_place.add_child(keeper)
+		_keepers.append([keeper, keeper.position])
+	cues.append([22.0, "bloom"])
+	_flower = ThroneFlower.new()
+	_flower.set_process(false)
+	_flower.position = Vector2(560, GROUND + 2)
+	_flower.scale = Vector2.ONE * 1.5
+	_place.add_child(_flower)
+	_flower.set_process(false)
+
+func _show_watch(time: float, delta: float):
+	_watch(Vector2(lerpf(300.0, 576.0, _share(9.0, 13.0)), 300), 1.6 - 0.6 * _share(9.0, 14.0))
+	_dawn.modulate.a = _share(18.0, 30.0)
+	_walk_hero(120.0, 330.0, 0.6, 6.0, delta)
+	for i in _keepers.size():
+		# Down out of the dark, each with a thud.
+		var down = pow(clampf((time - 9.8 - i * 0.9) / 0.6, 0.0, 1.0), 2.0)
+		var spot = Vector2(650.0 + i * 101.0, GROUND + 8.0 - 520.0 * (1.0 - down))
+		_keepers[i][0].position = _keepers[i][1] + spot + Vector2(0, sin(time * 1.6 + i) * 2.0 - 4.0)
+	_flower._grown = _share(21.6, 24.0)
+	_flower.queue_redraw()
 
 func _process(delta: float):
 	if _after < 0.0:

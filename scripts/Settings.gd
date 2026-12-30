@@ -2,11 +2,11 @@ extends Node
 
 const SafeConfig = preload("res://scripts/SafeConfig.gd")
 
-const KEYS = {"move": "Arrows or A / D", "jump": "Space", "attack": "Z or left click", "dash": "Shift", "swap": "E or 1 to 5"}
-const PAD = {"move": "Left stick", "jump": "A", "attack": "X", "dash": "B", "swap": "Y"}
+const KEYS = {"move": "Arrows or A / D", "jump": "Space", "attack": "Z or left click", "dash": "Shift", "swap": "E or 1 to 5", "hum": "E", "spell": "F, C or right click"}
+const PAD = {"move": "Left stick", "jump": "A", "attack": "X", "dash": "B", "swap": "Y", "hum": "Y", "spell": "RB"}
 
 var file: String = "user://settings.cfg"
-var values: Dictionary = {"music": 0.6, "effects": 0.8, "fullscreen": false, "shake": true, "difficulty": "normal"}
+var values: Dictionary = {"music": 0.6, "effects": 0.8, "fullscreen": false, "shake": true, "difficulty": "normal", "as_void": false}
 var using_pad: bool = false
 
 func _ready():

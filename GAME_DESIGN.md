@@ -194,7 +194,7 @@ When the Dagger is equipped:
 
 - **Title**: Left/Right picks the mode, Up/Down (or the D-pad) the difficulty, Enter continues its saved run (or starts one), N twice starts a new game
 - **Pause**: Esc or gamepad Start; Q or gamepad Back quits to the title
-- Each mode has its own saved run, and the Rogue panel shows the furthest level ever reached
+- Each mode has a saved run for every difficulty, eight in all. The title shows where each stands and which difficulties are beaten, and the Rogue panel shows the furthest level ever reached
 - **Practice** (P or RB on the title): play any level with fitting weapons and health. It follows the Adventure rules and never touches the saved runs
 - **Options** (O or LB on the title or pause screen): music and effects volume, fullscreen (also F11), screen shake, play log folder
 - **Adventure**: flags on each stretch of solid ground after the start save and heal some health (10% of the maximum on Normal). Dying returns the player to the last flag with the health they had there, or half if that is more; orbs, weapons and beaten enemies are kept, bosses start over
@@ -215,8 +215,22 @@ When the Dagger is equipped:
 - All of it is one table, `DIFFICULTIES` in `GameManager.gd`
 - The warnings before attacks last equally long on every difficulty, and levels, relics, shop prices and endings are the same
 - **Story** also helps with jumps: the third fall into the same gap sets the player down on its far side. For climbs without a pit, the pause menu can carry the player to the next stretch at any time (N or Y); after 90 seconds on one stretch a message says so. Bosses still have to be beaten
-- An Adventure run can change difficulty on the title at any time. A Rogue run keeps the one it started on, and the best level is kept for each
+- Picking a difficulty on the title picks its run. An Adventure run can be moved down one step from the pause menu (L or X button, twice), in place of any run already there, and never up. A Rogue run keeps the one it started on, and the best level is kept for each
+- Finishing level 50 in either mode marks the difficulty as beaten. Practice doesn't count. Beating a harder one does not count for the easier ones
 - Practice uses whatever is picked on the title. The play log adds the difficulty to the mode, except on Normal
+
+### Rewards for all four difficulties (spoilers)
+
+Nothing in the game or the release notes says that these exist, until they are earned. Adventure and Rogue each count for themselves.
+
+- **Adventure on all four**: the title opens once with *The Tenth Chair* (`tenth` in `Ending.gd`), and from then on C or R3 on the title changes who goes, the player or **the Void** (`VoidBody.gd`). The Void has saved runs of its own and plays differently (`Player.gd`, under `_is_void`):
+  - It starts with 2 health instead of 3, and only ever holds the Void Blade. Where a weapon would lie there is an orb
+  - **Glide**: holding jump while falling
+  - **Step through**: a dash cuts whoever it passes for 2, pushes them back and gives the dash back. Bosses take 1 and give nothing back
+  - **Song** (E or Y, every 7 seconds, `Song.gd`): foes in reach sleep for 4 seconds and shots in the air go out. A sleeping foe takes double damage, and killing one mends a quarter of a point. Bosses don't sleep
+  - **Old words** (F, C, right click or RB, every 1.4 seconds, `Rune.gd`): three runes fan out and bend towards the nearest foe that is awake, 1 damage each. Walls and shields stop them
+  - Oru knows it already, and the boss of level 50 is what it used to be
+- **Rogue on all four**: the title opens once with *The Long Watch* (`watch` in `Ending.gd`), and a third mode of that name appears past Rogue. All ten bosses in a row on one life, with every weapon, 5 health and 3 dashes. Orbs are kept from shop to shop. The best time is kept for each difficulty
 
 ---
 

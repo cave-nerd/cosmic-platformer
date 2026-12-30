@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "finales", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "finales", "runs", "old_saves", "easing", "tenth", "as_void", "void_skills", "void_runs", "watch", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -82,20 +82,29 @@ func _initialize():
 	play_log.file = "user://test_log_%d.csv" % OS.get_process_id()
 	var chosen = OS.get_cmdline_user_args()
 	for test in (chosen if chosen else TESTS):
-		for mode in ["rogue", "adventure"]:
-			gm.mode = mode
-			gm.practice = false
-			gm.difficulty = "normal"
-			gm.reset()
+		erase_runs()
 		await load_level(1)
 		await call("test_" + test)
 		print("done  ", test)
-	for mode in ["rogue", "adventure"]:
-		gm.mode = mode
-		gm.reset()
+	erase_runs()
 	for file in [settings.file, play_log.file, gm.relic_file, gm.save_files.practice]: DirAccess.remove_absolute(file)
 	print("%d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+func erase_runs():
+	gm.practice = false
+	for key in ["story", "light", "hard", "normal"]:
+		for mode in ["rogue", "adventure"]:
+			gm.mode = mode
+			gm.difficulty = key
+			gm.reset()
+	gm.beaten = {"adventure": [], "rogue": []}
+	gm.tenth_seen = false
+	gm.watch_seen = false
+	gm.watch = false
+	gm.watch_best = {}
+	settings.values.difficulty = "normal"
+	settings.values.as_void = false
 
 func test_melee():
 	await clear_enemies()
@@ -2689,14 +2698,20 @@ func test_difficulty():
 	await load_level(2)
 	gm.save_run()
 	gm.difficulty = "story"
-	check(gm.load_run() and gm.difficulty == "hard", "a run remembers its difficulty")
+	check(not gm.load_run() and gm.saved_level("adventure", "hard") == 2, "a run belongs to its difficulty")
+	gm.difficulty = "hard"
 	gm.reset()
 	check(gm.difficulty == "hard", "starting over keeps it")
+	gm.difficulty = "normal"
 	for line in ["", "difficulty=\"nonsense\"\n", "difficulty=7\n"]:
 		var out = FileAccess.open(gm.save_files.adventure, FileAccess.WRITE)
 		out.store_string("[run]\ncurrent_level=4\n" + line)
 		out.close()
+		gm._ready()
 		check(gm.load_run() and gm.difficulty == "normal" and gm.current_level == 4, "a save with '%s' is normal, got %s" % [line.strip_edges(), gm.difficulty])
+
+func title_texts() -> Array:
+	return current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
 
 func test_difficulty_title():
 	gm.current_level = 6
@@ -2704,18 +2719,15 @@ func test_difficulty_title():
 	gm.best_rogue = {}
 	change_scene_to_file("res://scenes/Title.tscn")
 	await frames(4)
-	await press(KEY_LEFT)
-	check(gm.difficulty == "normal", "a run starts on normal")
+	check(gm.difficulty == "normal", "it starts on what was picked last")
 	for i in 5: await press(KEY_DOWN)
 	check(gm.difficulty == "hard", "Down goes up to hard and stops, at %s" % gm.difficulty)
-	await press(KEY_UP)
-	await press(KEY_UP)
+	check("No saved run on Hard" in title_texts() and "Level 6" in title_texts(), "hard is its own run, and the normal one is still shown")
 	await press(KEY_ENTER)
 	await frames(6)
-	check(gm.current_level == 6 and gm.difficulty == "light" and gm.saved_difficulty("adventure") == "light", "an adventure can change under way")
+	check(gm.current_level == 1 and gm.difficulty == "hard" and gm.saved_level("adventure", "normal") == 6, "it starts beside the normal one")
 
 	gm.mode = "rogue"
-	gm.difficulty = "hard"
 	gm.current_level = 3
 	gm.advance_level()
 	check(gm.best_rogue == {"hard": 4}, "the best is kept for its difficulty, %s" % gm.best_rogue)
@@ -2725,23 +2737,329 @@ func test_difficulty_title():
 	change_scene_to_file("res://scenes/Title.tscn")
 	await frames(4)
 	await press(KEY_RIGHT)
-	await press(KEY_UP)
-	check(gm.difficulty == "hard", "a rogue run under way can't be made easier")
 	await press(KEY_N)
 	await press(KEY_UP)
-	check(gm.difficulty == "normal", "a new one can choose")
-	check(current_scene._rogue_status.text == "Saved at level 4 on Hard", "the card still says what Continue resumes: %s" % current_scene._rogue_status.text)
+	await press(KEY_N)
+	check(current_scene.name == "Title" and gm.saved_level("rogue", "hard") == 4, "changing difficulty cancels the erase")
 	await press(KEY_ENTER)
 	await frames(6)
-	check(gm.current_level == 4 and gm.difficulty == "hard", "continuing the old one after all keeps it on hard")
+	check(gm.mode == "rogue" and gm.current_level == 1 and gm.difficulty == "normal", "a second rogue run starts on normal")
+	check(gm.saved_level("rogue", "hard") == 4, "and leaves the hard one alone")
+	gm.best_rogue = {}
+
+func test_runs():
+	var at = 2
+	for mode in ["adventure", "rogue"]:
+		for key in gm.DIFFICULTIES:
+			gm.mode = mode
+			gm.difficulty = key
+			gm._clear()
+			gm.current_level = at
+			gm.orb_count = at
+			gm.save_run()
+			at += 1
+	at = 2
+	for mode in ["adventure", "rogue"]:
+		for key in gm.DIFFICULTIES:
+			gm.mode = mode
+			gm.difficulty = key
+			check(gm.load_run() and gm.current_level == at and gm.orb_count == at and gm.difficulty == key, "%s on %s is at level %d, got %d" % [mode, key, at, gm.current_level])
+			at += 1
+	gm.mode = "rogue"
+	gm.difficulty = "light"
+	gm.load_run()
+	gm.note_damage(1.0)
+	gm.reset()
+	check(gm.saved_level("rogue", "light") == 0 and gm.saved_level("rogue", "normal") == 8 and gm.saved_level("adventure", "light") == 3, "losing one run loses no other")
+
+func test_old_saves():
+	for case in [["adventure", "hard", 12], ["rogue", "story", 9]]:
+		var out = FileAccess.open(gm.save_files[case[0]], FileAccess.WRITE)
+		out.store_string("[run]\ndifficulty=\"%s\"\ncurrent_level=%d\norb_count=7\n" % [case[1], case[2]])
+		out.close()
+		gm._ready()
+		gm.mode = case[0]
+		gm.difficulty = case[1]
+		check(gm.load_run() and gm.current_level == case[2] and gm.orb_count == 7, "an old %s run goes on on %s" % [case[0], case[1]])
+		check(gm.saved_level(case[0], "normal") == 0, "and is not there twice")
+	var file = ConfigFile.new()
+	file.set_value("relics", "best_rogue", 51)
+	file.set_value("relics", "best_rogue_hard", 50)
+	file.set_value("relics", "beaten_adventure", ["story", "nonsense", 3])
+	file.save(gm.relic_file)
+	gm._ready()
+	check(gm.beaten == {"adventure": ["story"], "rogue": ["normal"]}, "an old finished rogue run counts, got %s" % [gm.beaten])
+	DirAccess.remove_absolute(gm.relic_file)
+	gm._ready()
+
+func test_easing():
+	gm.difficulty = "normal"
+	gm.save_run()
+	gm.difficulty = "hard"
+	gm.current_level = 4
+	gm.orb_count = 5
+	gm.checkpoint = 1
+	gm.save_run()
+	await load_level(4)
+	await press(KEY_ESCAPE)
+	await press(KEY_L)
+	check(paused and gm.difficulty == "hard", "one press only asks")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	await press(KEY_L)
+	check(paused and gm.difficulty == "hard", "leaving the menu forgets it")
+	await press(KEY_L)
+	await frames(6)
+	check(not paused and current_scene.name == "World" and gm.difficulty == "normal" and gm.current_level == 4 and gm.checkpoint == 1, "the run goes on a step easier")
+	check(gm.saved_level("adventure", "hard") == 0 and gm.saved_level("adventure", "normal") == 4 and settings.values.difficulty == "normal", "it moved")
+	for item in [["adventure", "story", false], ["rogue", "hard", false], ["adventure", "hard", true]]:
+		gm.mode = item[0]
+		gm.difficulty = item[1]
+		gm.practice = item[2]
+		check(gm.easier() == "", "no way down for %s" % [item])
+
+func test_tenth():
+	for key in gm.DIFFICULTIES:
+		check(not gm.has_beaten_all("adventure"), "not all beaten before %s" % key)
+		gm.difficulty = key
+		gm.practice = true
+		gm.finish_run("listener")
+		check(key not in gm.beaten.adventure, "practice doesn't count")
+		gm.practice = false
+		settings.values.as_void = true
+		check(not gm.plays_void(), "nobody plays the Void yet")
+		gm.finish_run("listener")
+		gm.finish_run("dark")
+	settings.values.as_void = false
+	gm.beaten.adventure = []
+	gm._ready()
+	check(gm.beaten == {"adventure": gm.DIFFICULTIES.keys(), "rogue": []}, "all four are remembered, for adventure only, got %s" % [gm.beaten])
+	gm.difficulty = "normal"
 	change_scene_to_file("res://scenes/Title.tscn")
 	await frames(4)
-	await press(KEY_RIGHT)
-	await press(KEY_N)
-	await press(KEY_UP)
-	await press(KEY_N)
+	var scene = ending_shown()
+	check(scene != null and scene._ending == "tenth" and paused, "the title opens with the tenth chair")
+	check(current_scene._panels.size() == 2, "and says nothing of the watch")
+	await press(KEY_ESCAPE)
+	check(gm.tenth_seen, "it has been seen")
+	await press(KEY_ENTER)
+	await press(KEY_ENTER)
+	await frames(8)
+	check(current_scene.name == "Title" and ending_shown() == null and not paused, "it comes only once")
+	check(not gm.plays_void(), "the player still goes")
+	await press(KEY_C)
+	check(gm.plays_void() and current_scene._hero.get_script().resource_path.ends_with("VoidBody.gd"), "C sends the Void")
+	await press_pad(JOY_BUTTON_RIGHT_STICK)
+	check(not gm.plays_void() and current_scene._hero.get_script().resource_path.ends_with("PlayerBody.gd"), "R3 changes back")
+	gm.beaten.adventure = ["hard"]
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	await press(KEY_C)
+	check(not settings.values.as_void and "Beaten" in title_texts(), "C does nothing before that")
+	gm.endings = []
+
+func become_void():
+	gm.beaten.adventure = gm.DIFFICULTIES.keys()
+	gm.tenth_seen = true
+	settings.values.as_void = true
+	gm._clear()
+
+func test_as_void():
+	become_void()
+	gm.relics = range(1, 11)
+	await load_level(1)
+	check(player._body.get_script().resource_path.ends_with("VoidBody.gd") and player._body.is_gold(), "the Void plays, in gold with all the embers")
+	check(player.health == 2 and player.owned_weapons == ["void_blade"] and world.get_node("HUD").weapon_label.text == "[Void Blade]", "it starts frailer, with its blade alone")
+	check(world.get_node("WeaponPickups").get_children().filter(func(n): return n.visible and n.get_child_count() > 0).size() == 0, "nothing else lies about")
+	gm.relics = []
+	gm.current_level = 12
+	gm.save_run()
+	check(gm.load_run() and gm.owned_weapons == ["void_blade"], "and never owns another")
+	await load_level(50)
+	check(get_nodes_in_group("bosses")[0].display_name == "What You Were", "somebody else waits at the end")
+	var the_void = await sit_down()
+	await frames(400)
+	check(find_script("Dialogue.gd") != null, "and speaks")
+	await read_all()
+	await frames(3)
+	check(ending_shown()._hero.get_script().resource_path.ends_with("VoidBody.gd"), "the Void is in the ending")
+	paused = false
+	gm.endings = []
+
+func test_void_skills():
+	become_void()
+	await load_level(1)
+	var foe = world.get_node("Enemies/Enemy3")
+	for other in world.get_node("Enemies").get_children():
+		if other != foe: other.free()
+	await put(player, 1300, 470)
+	await put(foe, 1360, 470)
+	foe.health = 9
+	player.dash_charges = 1
+	player._facing = 1.0
+	player._dash_rest = 5.0
+	player._start_dash()
+	await frames(12)
+	check(foe.health == 7 and player.dash_charges == 1, "a dash through a foe cuts it once and comes back, health %d, dashes %d" % [foe.health, player.dash_charges])
+	check(player.global_position.x > foe.global_position.x + 20.0, "and ends behind it")
+	await frames(12)
+	check(player.health == 2, "without being hit in return, health %s" % player.health)
+	await put(player, foe.global_position.x + 120.0, 470)
+
+	var shot = load("res://scripts/Projectile.gd").new()
+	shot.speed = 0.0
+	shot.position = player.global_position + Vector2(100, -200)
+	current_scene.add_child(shot)
+	player.invincible_timer = 0.0
+	await press(KEY_E)
+	await frames(40)
+	check(foe.is_asleep() and not is_instance_valid(shot), "the song puts a foe to sleep and its shots out")
+	player.invincible_timer = 0.0
+	player.health = 1.0
+	await put(player, foe.global_position.x, 470)
+	await frames(20)
+	check(player.health == 1.0, "the sleeping hurt nobody")
+	check(player.song_rest > 4.0, "the song needs a rest")
+	foe.take_damage(1)
+	check(foe.health == 5 and not foe.is_asleep(), "a blow counts twice and wakes it, health %d" % foe.health)
+	player.song_rest = 0.0
+	player.invincible_timer = 99.0
+	player._sing()
+	await frames(20)
+	foe.take_damage(3)
+	check(player.health == 1.25, "the last blow to a sleeper mends, health %s" % player.health)
+
+	await load_level(1)
+	foe = world.get_node("Enemies/Enemy3")
+	await put(player, foe.global_position.x + 60.0, 470)
+	player._sing()
+	await frames(150)
+	player._sing()
+	check(foe.is_asleep(), "it sleeps for a while")
+	await frames(130)
+	check(not foe.is_asleep(), "and wakes by itself")
+
+	await load_level(1)
+	foe = world.get_node("Enemies/Enemy3")
+	for other in world.get_node("Enemies").get_children():
+		if other != foe: other.free()
+	await put(player, 1240, 470)
+	await put(foe, 1440, 420)
+	foe.health = 9
+	foe.set_physics_process(false)
+	player._facing = 1.0
+	await press(KEY_F)
+	check(pieces("Rune.gd").size() == 3 and player.spell_rest > 1.0, "the spell is three runes, and rests")
+	await press(KEY_F)
+	check(pieces("Rune.gd").size() == 3, "it can't be hurried")
+	await frames(60)
+	check(foe.health == 6, "all three find their way, health %d" % foe.health)
+	player.spell_rest = 0.0
+	foe.health = 9
+	foe.lull(4.0)
+	await put(foe, 1440, 130)
+	player._cast()
+	await frames(80)
+	check(foe.health == 9 and foe.is_asleep(), "but let the sleeping lie, health %d" % foe.health)
+
+	var fell = {}
+	for held in [true, false]:
+		await put(player, 1300, -150)
+		player.velocity = Vector2.ZERO
+		if held: Input.action_press("jump")
+		player.jumps_remaining = 0
+		await frames(30)
+		fell[held] = player.velocity.y
+		Input.action_release("jump")
+	check(is_equal_approx(fell[true], player.GLIDE_SPEED) and fell[false] > 400.0, "holding jump glides, %s" % fell)
+
+	await load_level(10)
+	var boss = get_nodes_in_group("bosses")[0]
+	boss.lull(4.0)
+	check(not boss.is_asleep(), "bosses know the song")
+
+	settings.values.as_void = false
+	gm._clear()
+	await load_level(1)
+	await press(KEY_E)
+	await press(KEY_F)
+	check(find_script("Song.gd") == null and find_script("Rune.gd") == null and player.health == 3, "the player can do none of it")
+
+func test_void_runs():
+	gm.current_level = 7
+	gm.save_run()
+	become_void()
+	check(gm.saved_level("adventure") == 0, "the Void has runs of its own")
+	gm.current_level = 3
+	gm.save_run()
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	check("Saved at level 3" in title_texts(), "the title shows its run")
+	await press(KEY_C)
+	check("Saved at level 7" in title_texts() and gm.saved_level("adventure") == 7, "and the player's after changing")
+	settings.values.as_void = true
+	gm.reset()
+	settings.values.as_void = false
+	check(gm.saved_level("adventure") == 7, "erasing one leaves the other")
+
+func test_watch():
+	gm.mode = "rogue"
+	for key in gm.DIFFICULTIES:
+		gm.difficulty = key
+		gm.finish_run("dark")
+	gm.endings = []
+	gm.difficulty = "normal"
+	check(gm.has_beaten_all("rogue") and not gm.has_beaten_all("adventure"), "four rogue runs, no adventure")
+	change_scene_to_file("res://scenes/Title.tscn")
+	await frames(4)
+	check(ending_shown()._ending == "watch", "the title opens with the long watch")
+	await press(KEY_ESCAPE)
+	await press(KEY_ENTER)
+	await press(KEY_ENTER)
+	await frames(8)
+	check(gm.watch_seen and ending_shown() == null and not paused, "once")
+	await press(KEY_C)
+	check(not gm.plays_void(), "it does not wake the Void")
+	for i in 3: await press(KEY_RIGHT)
+	check(current_scene._choice == "watch" and "Not finished on Normal" in title_texts(), "it is past rogue")
+	await press(KEY_ENTER)
 	await frames(6)
-	check(current_scene.name == "World" and gm.current_level == 1 and gm.difficulty == "normal", "the new run starts on what was picked, %s" % gm.difficulty)
+	check(gm.watch and gm.current_level == 5 and gm.owned_weapons.size() == 5, "it starts at the first sentinel, fully armed")
+	var seen = []
+	for i in 9:
+		world = current_scene
+		player = world.get_node("Player")
+		seen.append(gm.current_level)
+		check(get_nodes_in_group("bosses").size() == 1, "a boss in level %d" % gm.current_level)
+		player.invincible_timer = 99.0
+		await frames(20)
+		get_nodes_in_group("bosses")[0].die()
+		await frames(5)
+		await go_to_exit()
+		await press(KEY_ENTER)
+		await frames(6)
+	check(seen == [5, 10, 15, 20, 25, 30, 35, 40, 45] and gm.current_level == 50, "from boss to boss, %s" % [seen])
+	world = current_scene
+	player = world.get_node("Player")
+	get_nodes_in_group("bosses")[0].die()
+	await frames(5)
+	check(pieces("TheVoid.gd").is_empty() and gm.watch_best.has("normal") and gm.watch_time > 1.0, "the last one ends it, in %s" % gm.watch_time)
+	await frames(370)
+	check(current_scene.name == "Title" and not gm.watch, "and leads back to the title")
+	check(gm.saved_level("rogue") == 0 and gm.endings.is_empty(), "it leaves no run and no ending")
+	var best = gm.watch_best.normal
+	gm.watch_best = {}
+	gm._ready()
+	check(is_equal_approx(gm.watch_best.normal, best), "the time is remembered")
+	gm.watch_time = best + 5.0
+	check(not gm.finish_watch() and gm.watch_best.normal == best, "a slower one changes nothing")
+	gm.start_watch()
+	gm.current_level = 20
+	await load_level(20)
+	await kill_player()
+	await frames(6)
+	check(gm.watch and gm.current_level == 5 and gm.watch_time == 0.0, "dying starts the watch again")
+	gm.relics = []
 	gm.best_rogue = {}
 
 func test_carry():
@@ -2925,7 +3243,7 @@ func test_finales():
 	# Every way to go on during the scene also works on the last picture.
 	var ways = [press.bind(KEY_ENTER), press.bind(KEY_SPACE), press.bind(KEY_ESCAPE), press_pad.bind(JOY_BUTTON_A), press_pad.bind(JOY_BUTTON_B), press_pad.bind(JOY_BUTTON_START)]
 	var strays = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
-	for id in gm.ENDINGS:
+	for id in gm.ENDINGS + ["tenth", "watch"]:
 		for patient in [true, false]:
 			gm.endings = [id]
 			change_scene_to_file("res://scenes/Title.tscn")
@@ -2944,7 +3262,7 @@ func test_finales():
 				await press(KEY_ENTER)
 			check(story._after >= 0.0 and is_instance_valid(story), "%s stays on its last picture" % id)
 			await frames(60)
-			var spots = ([story._hero, story._void, story._chair] + story._sowers).filter(func(n): return n != null).map(func(n): return n.position.round())
+			var spots = ([story._hero, story._void, story._chair, story._tenth_chair, story._guest] + story._sowers).filter(func(n): return n != null).map(func(n): return n.position.round())
 			if patient: last[id] = spots
 			else: check(spots == last[id], "%s ends the same, watched or hurried: %s and %s" % [id, last[id], spots])
 			check(story._black.color.a == 0.0 and story._stage.scale == Vector2.ONE, "%s: the whole picture is seen" % id)
