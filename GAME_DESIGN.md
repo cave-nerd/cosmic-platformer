@@ -308,6 +308,8 @@ Nothing in the game or the release notes says that these exist, until they are e
 
 - **Orbs** — scattered through levels and dropped by enemies/bosses
 - Shown in HUD as running count
+- The shop is a place between two gates (`OrbShop.gd`): two stalls on each side of the open gate, and the player walks to whichever is chosen with left and right, the stick or the mouse. Enter, A or a click buys, 1 to 4 buy from anywhere, and at the gate the same button goes on. Start always goes on. Jumping or striking at the gate is ignored for the first moment, so nobody skips the shop by accident
+- **The lamp** (`ShopLamp.gd`) keeps the shop: the Sowers hung one by every gate. It has three greetings for each zone and a word about everything it sells
 - Spent in the shop between levels, one of each item per visit: max HP (8 orbs, then 3 more each time, up to 8 HP) and dash charges (12, then 18, up to 4) last for the run; speed (6) and double damage (10) last for the next level
 - With all 8 HP, the first slot sells shield plates instead (12 orbs, 6 more for each one held, up to 3). A plate blocks one whole hit and then breaks. Plates are kept between levels, and nothing heals them
 

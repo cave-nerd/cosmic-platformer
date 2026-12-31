@@ -8,7 +8,7 @@ const Relics = preload("res://scripts/Relics.gd")
 const Vine = preload("res://scripts/Vine.gd")
 const LoreStone = preload("res://scripts/LoreStone.gd")
 
-const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "finales", "runs", "old_saves", "easing", "tenth", "as_void", "void_skills", "void_runs", "title_fits", "watch", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
+const TESTS = ["melee", "shop", "rogue_death", "checkpoints", "healing", "resume", "boss_retry", "modes", "veil", "patrol", "shots", "hazards", "crumble", "movement", "bosses", "weapons", "saving", "pause", "options", "practice", "hints", "play_log", "sounds", "handmade", "falls", "relics", "seeds", "chimes", "keepsakes", "letters", "relic_stories", "belt", "anvil", "star", "turning_sky", "the_void", "endings", "intro", "scenes", "finales", "runs", "old_saves", "easing", "tenth", "as_void", "void_skills", "void_runs", "title_fits", "watch", "blossom", "vine", "wisp", "hopper", "crusher", "slam", "attack_input", "pads", "dash_jump", "pad_start", "orphans", "respawn_state", "boss_timers", "backtrack", "no_repeats", "garden_repeats", "draw_order", "still_scenery", "plates", "boss_names", "backstab", "dash_charges", "window", "garden_way_in", "garden_climbs", "garden_gift", "heartseed", "garden_quit", "garden_rogue", "garden_flags", "seed_quit", "dialogue", "mushroom", "deflect_once", "garden_log", "stones", "practice_victory", "shop_pace", "boss_phases", "level_1_calm", "level_1_layout", "level_1_routes", "veil_swap", "foes_and_spikes", "wall_dash", "crumble_return", "f11", "boss_sleep", "low_shots", "muzzle", "blade_reach", "jetpack", "dash_rest", "exit_death", "boss_resume", "jump_buffer", "dash_pips", "weapon_keys", "rogue_best", "extras", "wisp_dart", "crushed_foes", "crusher_lure", "wisp_aim", "wisp_bounce", "safe_saves", "log_reader", "embers", "throne_flower", "pad_menus", "shop_keys", "shop_walk", "shop_fits", "rogue_quit", "arenas", "updraft", "lanterns", "wisp_health", "legs", "in_hand", "boss_elements", "boss_shots", "prompts", "plans", "ferries", "difficulty", "difficulty_title", "carry", "carry_on", "shield_share", "levels_0", "levels_1", "levels_2", "levels_3", "levels_4", "levels_5", "victory"]
 
 var gm: Node
 var settings: Node
@@ -2239,22 +2239,104 @@ func test_pad_menus():
 	await press_pad(JOY_BUTTON_B)
 	check(paused and find_script("OptionsMenu.gd") == null, "B leaves the options for the pause menu")
 
+func open_shop(orbs: int) -> Node:
+	await load_level(1)
+	gm.orb_count = orbs
+	await put(player, 3720, 470)
+	await frames(3)
+	return find_script("OrbShop.gd")
+
 func test_shop_keys():
-	for keys in [[KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN], [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4]]:
-		await load_level(1)
-		gm.orb_count = 40
-		await put(player, 3720, 470)
-		await frames(3)
+	for keys in [[KEY_1, KEY_2, KEY_3, KEY_4], [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4]]:
+		var shop = await open_shop(40)
 		check(paused, "shop is open")
 		await press(keys[0])
-		await press_pad(JOY_BUTTON_DPAD_UP)
-		check(gm.orb_count == 40, "a key pressed on the way in buys nothing, %d orbs" % gm.orb_count)
+		await press(KEY_LEFT)
+		await press_pad(JOY_BUTTON_DPAD_LEFT)
+		check(gm.orb_count == 40 and shop._choice == shop.GATE, "a key pressed on the way in does nothing, %d orbs" % gm.orb_count)
 		await frames(30)
-		var shop = find_script("OrbShop.gd")
 		for i in 4:
 			await press(keys[i])
 			check(shop._sold.size() == i + 1 and shop._sold.back() == i + 1, "%s buys item %d" % [OS.get_keycode_string(keys[i]), i + 1])
 		gm.reset()
+
+func test_shop_walk():
+	var shop = await open_shop(20)
+	await frames(30)
+	check(shop._choice == shop.GATE, "the player starts at the gate")
+	await press(KEY_SPACE)
+	await press_pad(JOY_BUTTON_A)
+	check(find_script("OrbShop.gd") == shop, "jumping into the exit does not skip the shop")
+	await press(KEY_LEFT)
+	check(shop._choice == 2 and shop._name_label.text == "Winged boots", "left of the gate are the boots")
+	await press(KEY_A)
+	await press(KEY_A)
+	check(shop._choice == 1, "it ends at the last stall")
+	await frames(70)
+	check(absf(shop._hero.position.x - shop.ITEMS[0].x) < 90.0 and shop._hero.scale.x < 0.0, "the player walks there and looks at it")
+	await press(KEY_ENTER)
+	check(gm.player_max_health == 4 and gm.orb_count == 12 and shop._stalls[1].empty, "Enter buys it")
+	await press(KEY_ENTER)
+	check(gm.orb_count == 12 and shop._lamp._speech.text.begins_with("That was the only one"), "and only once")
+	await frames(80)
+	check(shop._stage.get_children().filter(func(n): return n is Sprite2D).size() == 1, "the orbs that flew over are gone")
+	for i in 3: await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	await press_pad(JOY_BUTTON_A)
+	check(shop._choice == 3 and gm.max_dash_charges == 3 and gm.orb_count == 0, "a gamepad walks and buys too")
+	await press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(shop._action_label.text == "10 more orbs needed", "it says what is missing, %s" % shop._action_label.text)
+	for tilt in [-0.7, -0.9, -1.0, 0.1, -1.0, 0.0]:
+		var e = InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_LEFT_X
+		e.axis_value = tilt
+		Input.parse_input_event(e)
+		await frames(1)
+	check(shop._choice == shop.GATE, "the stick moves one stall for each push, at %d" % shop._choice)
+	await press(KEY_SPACE)
+	await frames(5)
+	check(not paused and gm.current_level == 2, "and the gate leads on")
+
+	shop = await open_shop(20)
+	await frames(30)
+	await point(Vector2(822, 330), false)
+	check(shop._choice == 3 and gm.orb_count == 20, "pointing at a stall walks there")
+	await point(Vector2(1022, 330), true)
+	check(shop._choice == 4 and gm.orb_count == 20, "a click on another one only walks")
+	await point(Vector2(1022, 330), true)
+	check(gm.next_damage_mult == 2 and gm.orb_count == 10, "a click on the chosen one buys")
+	await point(Vector2(576, 560), true)
+	check(shop._choice == 4, "a click elsewhere does nothing")
+
+func point(spot: Vector2, click: bool):
+	var e = InputEventMouseButton.new() if click else InputEventMouseMotion.new()
+	e.position = spot
+	if click:
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = true
+	else: e.relative = Vector2(20, 0)
+	root.push_input(e, true)
+	await frames(2)
+
+func test_shop_fits():
+	var script = load("res://scripts/OrbShop.gd")
+	gm.player_max_health = gm.MAX_HEALTH
+	var said = {}
+	await load_level(1)
+	paused = true
+	for level in range(1, 50):
+		gm.current_level = level
+		var shop = script.new()
+		current_scene.add_child(shop)
+		said[shop._lamp._speech.text] = true
+		for option in shop.ORDER:
+			shop._choose(option, true)
+			for label in shop.find_children("*", "Label", true, false):
+				var room = 680.0 if label.get_parent() is Panel else 1130.0
+				if label.get_parent() != shop._lamp: check(label.get_minimum_size().x <= room, "level %d: '%s' fits" % [level, label.text])
+		check(shop._lamp._speech.size.x < 700.0, "the lamp keeps it short")
+		shop.free()
+	check(said.size() == 15, "the lamp has something to say in every zone, %d lines" % said.size())
+	paused = false
 
 func test_plates():
 	for mode in ["adventure", "rogue"]:
@@ -2280,7 +2362,7 @@ func test_plates():
 			for foe in get_nodes_in_group("bosses"): foe.queue_free()
 			await go_to_exit()
 			await press(KEY_1)
-			check(find_script("OrbShop.gd").get_children().all(func(n): return not n is Label or n.position.x + n.get_minimum_size().x < 336 + 470), "the shop's text fits its box")
+			check(find_script("OrbShop.gd")._item(1).kind == "plate", "the first stall sells plates")
 			check(gm.orb_count == 99 - price, "a plate costs %d, %d orbs left" % [price, gm.orb_count])
 			if price == 24:
 				await press(KEY_1)
